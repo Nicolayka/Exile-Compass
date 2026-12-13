@@ -1,6 +1,6 @@
 {
   "name": "marketritual",
-  "version": "0.1.2",
+  "version": "0.1.1",
   "private": true,
   "description": "Торговый оверлей для Path of Exile 2 1.0",
   "type": "module",
