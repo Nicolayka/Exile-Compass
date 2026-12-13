@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
+import { version } from '../../package.json';
 const bridge = vi.hoisted(() => ({ native: vi.fn(), send: vi.fn() }));
 vi.mock('../../src/tauri/backend/clipboard', () => ({ clipboard: {}, ClipboardItem: class {} }));
 vi.mock('../../src/tauri/backend/transport', async () => ({ ...bridge, messages: new (await import('node:events')).EventEmitter() }));
@@ -14,6 +15,9 @@ beforeEach(async () => {
     if (op === 'shortcut-register') return args.accelerator !== 'Control+Q';
   });
   adapter = await import('../../src/tauri/backend/electron');
+});
+it('reports the release version to settings and the update checker', () => {
+  expect(adapter.app.getVersion()).toBe(version);
 });
 it('preserves window sender identity and arguments for controller handlers', async () => {
   const settings = new adapter.BrowserWindow({ width: 980, height: 740 });

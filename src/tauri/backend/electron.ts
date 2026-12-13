@@ -1,5 +1,6 @@
 /** Compatibility boundary for the existing controller. No Electron runtime is loaded. */
 import { EventEmitter } from 'node:events';
+import { version } from '../../../package.json';
 import { native, messages, send } from './transport';
 export { clipboard, ClipboardItem } from './clipboard';
 type Rect = { x: number; y: number; width: number; height: number };
@@ -11,7 +12,7 @@ class Application extends EventEmitter {
   whenReady() { return Promise.resolve(); }
   getPath(name: string) { if (name !== 'userData') throw new Error('Unsupported path'); return bootstrap.userData; }
   getAppPath() { return bootstrap.appRoot; }
-  getVersion() { return '0.1.0'; }
+  getVersion() { return version; }
   getLocale() { return bootstrap.locale; }
   requestSingleInstanceLock() { return true; } // The Rust host holds the process-wide mutex.
   setAppUserModelId(_id: string) { /* Set by the native host. */ }
