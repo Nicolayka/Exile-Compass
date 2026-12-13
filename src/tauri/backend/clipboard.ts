@@ -2,7 +2,7 @@ import koffi from 'koffi';
 const user = koffi.load('user32.dll');
 const kernel = koffi.load('kernel32.dll');
 // Node has no Electron DPI manifest. Set awareness before creating any native window or reading game coordinates.
-try { user.func('int __stdcall SetProcessDpiAwarenessContext(void *context)')(BigInt.asUintN(64, -4n)); }
+try { user.func('int __stdcall SetProcessDpiAwarenessContext(void *context)')(BigInt.asUintN(process.arch === 'ia32' ? 32 : 64, -4n)); }
 catch { user.func('int __stdcall SetProcessDPIAware()')(); }
 const open = user.func('int __stdcall OpenClipboard(void *window)');
 const close = user.func('int __stdcall CloseClipboard()');
