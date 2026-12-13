@@ -1,4 +1,9 @@
 import type { PriceSearchResult } from '../core/features/price-check/rarity-search';
+import { randomUUID } from 'node:crypto';
+import { FavoriteStore } from './favorite-store';
+import { SearchToolsStore } from './search-tools-store';
+import { accountKey, type SearchToolsAction } from '../core/features/price-check/search-tools';
+import { savedSearchSummary, restoreSavedSearch, validFavoritePatch, type FavoritePatch, type FavoriteResult } from '../core/features/price-check/favorites';
 import { GitHubReleaseChecker, RELEASES_PAGE } from '../core/features/updates/github-releases';
 import type { PriceSort, PriceOrder } from '../core/features/market-api/query';
 import { validCharacterStats } from '../core/features/price-check/requirements';
@@ -25,6 +30,8 @@ import { itemCapturePort } from './item-capture';
 import { OfferBook } from '../core/features/offers/book';
 import { OfferController } from '../core/features/offers/controller';
 import type { OfferAction } from '../core/features/offers/actions';
+import { copiedComparison } from '../core/features/price-check/comparison-snapshots';
+import { validReplyLanguage, type ReplyLanguageMode } from '../core/features/offers/reply-language';
 import { validTabProfile } from '../core/features/stash/offer-highlight';
 import { parseClientLine } from '../core/platform/client-log/line';
 import { parseTradeRequest } from '../core/platform/client-log/trade-line';
@@ -50,7 +57,7 @@ import {
 } from '../shared/ipc';
 import { HotkeyRegistry } from './hotkeys';
 import { createOverlay, type Overlay } from './overlay-window';
-import { openSettingsWindow, hideSettingsForStashFrame, isSettingsSender } from './settings-window';
+import { openSettingsWindow, hideSettingsForStashFrame, isSettingsSender, hideSettingsWindow } from './settings-window';
 import { buildSnapshot } from './snapshot';
 import { Diagnostics, SettingsStore } from './stores';
 
@@ -66,6 +73,12 @@ let stashNavigator: StashNavigator | null = null;
 let stashNavigationBusy = false;
 const navigator = () => stashNavigator ??= new StashNavigator(stashNative().port);
 const settingsStore = new SettingsStore();
+const favoriteStore = new FavoriteStore(path.join(app.getPath('userData'), 'saved-searches.json'));
+const searchToolsStore = new SearchToolsStore(path.join(app.getPath('userData'), 'search-tools.json'));
+function broadcastFavorites(): void {
+  const entries = favoriteStore.list().map(savedSearchSummary);
+  for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send(IpcChannel.favoritesChanged, entries);
+}
 const baseCatalogs = new BaseCatalogCache({
   now: Date.now,
   read: locale => JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'catalogs', `item-bases.${locale}.json`), 'utf8')),
@@ -97,7 +110,7 @@ function observeLeague(raw: string): void {
   const league = leagueFromLog(line.message, entries); if (league) detectedLeague = league;
 }
 let priceSearchId = 0;
-let priceSearch: { id: string; text: string; cursor: { x: number; y: number }; rows: ItemStatRow[]; filters: SelectedStat[]; busy: boolean; version: number; panel: Rect | null; page?: number; sort?: PriceSort; order?: PriceOrder; queryKey?: string; resultQuery?: PriceSearchResult; whispers?: Map<string, string>; sent?: Set<string> } | null = null;
+let priceSearch: { id: string; text: string; cursor: { x: number; y: number }; rows: ItemStatRow[]; filters: SelectedStat[]; busy: boolean; version: number; panel: Rect | null; page?: number; sort?: PriceSort; order?: PriceOrder; queryKey?: string; resultQuery?: PriceSearchResult; whispers?: Map<string, string>; sent?: Set<string>; baseType?: string; league?: string; status?: 'any' | 'online' | 'onlineleague'; actualLeague?: string; actualStatus?: 'any' | 'online' | 'onlineleague'; actualBaseType?: string; favoriteName?: string } | null = null;
 const diag = new Diagnostics();
 const hotkeys = new HotkeyRegistry();
 let overlayInteractive = false;
@@ -120,7 +133,7 @@ const priceShortcut = new PriceShortcut(() => {
 const offers = new OfferBook();
 const tradeLog = new TradeLogMonitor();
 const offerController = new OfferController(offers, {
-  writeClipboard: text => clipboard.writeText(text), language: activeLang,
+  writeClipboard: text => clipboard.writeText(text),
   templates: () => settingsStore.load().quickReplies, now: () => Date.now(),
 });
 let tradeTimer: NodeJS.Timeout | null = null;
@@ -439,6 +452,7 @@ function toView(outcome: PriceCheckOutcome): PriceCheckView {
         column: listing.column,
         row: listing.row,
         tooltip: listing.item.tooltip,
+        comparison: listing.item.comparison,
       })),
     };
   }
@@ -465,27 +479,33 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
   const locale = parsed.locale;
   const context: NonNullable<typeof priceSearch> = existing ?? { id: String(++priceSearchId), text, cursor, rows: matchItemStats(parsed, statCatalogs.get(locale)), filters: [], busy: false, version: 0, panel: null };
   if (!existing) priceSearch = context;
-  const league = settings.leagueMode === 'auto' && detectedLeague ? detectedLeague : settings.league;
-  const queryKey = JSON.stringify([league, settings.priceCheck.status, settings.priceCheck.maxListings, context.filters, context.sort, context.order]);
+  const league = context.league ?? (settings.leagueMode === 'auto' && detectedLeague ? detectedLeague : settings.league);
+  const status = context.status ?? settings.priceCheck.status;
+  context.actualLeague = league; context.actualStatus = status;
+  const queryKey = JSON.stringify([league, status, settings.priceCheck.maxListings, context.filters, context.sort, context.order]);
   if (queryKey !== context.queryKey) { context.resultQuery = undefined; context.page = 0; context.queryKey = queryKey; }
   const version = ++context.version;
   context.whispers = new Map();
   const outcome = await runPriceCheck({
+    excludedAccounts: searchToolsStore.load().excluded,
+    baseType: context.baseType,
     selectedStats: context.filters,
     cancelled: () => priceSearch !== context,
     page: context.page, sort: context.sort, order: context.order, search: context.resultQuery,
     catalog: baseCatalogs.get(locale),
-    client: getTradeClient(settings.leagueMode === 'auto' && detectedLeague ? detectedLeague : settings.league, locale),
+    client: getTradeClient(league, locale),
     readClipboard: () => text,
     now: () => Date.now(),
     maxListings: settings.priceCheck.maxListings,
-    status: settings.priceCheck.status,
+    status,
   });
   void baseCatalogs.refreshIfStale(locale).then(() => statCatalogs.refreshIfStale(locale));
   if (!settingsStore.load().priceCheck.enabled) return { state: 'disabled', ranAt: Date.now() };
   if (outcome.kind === 'ok') context.whispers = new Map(outcome.listings.filter(listing => validTradeWhisper(listing.whisper)).map(listing => [listing.id, listing.whisper!]));
   if (outcome.kind === 'ok') { context.resultQuery = outcome.search; context.page = outcome.page; }
   const view = toView(outcome);
+  if (outcome.kind === 'ok' || outcome.kind === 'no-results') context.actualBaseType = outcome.item.baseType;
+  view.league = league; view.favoriteName = context.favoriteName;
   view.page = outcome.kind === 'ok' ? outcome.page : context.page;
   view.pages = outcome.kind === 'ok' ? outcome.pages : 0;
   view.availableListings = outcome.kind === 'ok' ? outcome.available : 0;
@@ -493,6 +513,7 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
   view.searchVersion = version;
   view.totalMatches = outcome.kind === 'ok' || outcome.kind === 'no-results' ? outcome.total : null;
   view.sourceItem = sourceItemView(parsed, settings.characterStats);
+  view.comparisonItem = copiedComparison(parsed, context.rows, context.filters);
   view.characterStats = { ...settings.characterStats };
   view.checkId = context.id; view.modifiers = context.rows; view.selectedStats = context.filters; view.appliedStats = context.filters.length;
   if (view.item) { view.item.mods = context.rows.length; view.item.unresolved = context.rows.filter(row => !row.candidates.length).length; }
@@ -611,6 +632,87 @@ function registerIpc(): void {
     endStashFrame(anchor);
   });
   const updateSender = (sender: unknown) => isSettingsSender(sender) || sender === overlay?.window.webContents;
+  ipcMain.handle(IpcChannel.searchTools, event => {
+    if (!updateSender(event.sender)) throw new Error('Application window required');
+    return searchToolsStore.load();
+  });
+  ipcMain.handle(IpcChannel.searchToolsChange, (event, action: SearchToolsAction) => {
+    if (!updateSender(event.sender) || !action || typeof action !== 'object') throw new Error('Invalid search tools action');
+    const data = searchToolsStore.load();
+    if (action.kind === 'exclude' || action.kind === 'restore') {
+      if (typeof action.account !== 'string' || !action.account.trim() || action.account.length > 150 || /[\r\n\0]/u.test(action.account)) throw new Error('Invalid account');
+      data.excluded = data.excluded.filter(name => accountKey(name) !== accountKey(action.account));
+      if (action.kind === 'exclude') data.excluded.push(action.account.trim());
+    } else if (action.kind === 'delete') {
+      if (typeof action.id !== 'string') throw new Error('Invalid template');
+      data.templates = data.templates.filter(t => t.id !== action.id);
+    } else if (action.kind === 'save') {
+      const context = priceSearch;
+      if (event.sender !== overlay?.window.webContents || !context || context.id !== action.checkId || context.version !== action.version || context.busy) throw new Error('Stale search');
+      const filters = validateSelectedStats(context.rows, action.filters);
+      if (!filters.length || typeof action.name !== 'string') throw new Error('Invalid template');
+      data.templates.unshift({ id: randomUUID(), name: action.name.trim(), itemClass: parseItemString(context.text).itemClass,
+        filters: filters.map(f => ({ id: f.id, label: context.rows.find(r => r.key === f.row)!.text, ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}) })) });
+    } else throw new Error('Invalid search tools action');
+    searchToolsStore.save(data); return data;
+  });
+  ipcMain.handle(IpcChannel.favoritesList, event => {
+    if (!updateSender(event.sender)) throw new Error('Application window required');
+    return favoriteStore.list().map(savedSearchSummary);
+  });
+  ipcMain.handle(IpcChannel.favoritesSave, (event, id: string, version: number, name: string, filters: unknown): FavoriteResult => {
+    const context = priceSearch;
+    if (event.sender !== overlay?.window.webContents || !context || context.id !== id || context.version !== version) return { ok: false, code: 'stale' };
+    if (context.busy) return { ok: false, code: 'busy' };
+    try {
+      const selected = validateSelectedStats(context.rows, filters), item = parseItemString(context.text);
+      favoriteStore.add({ id: randomUUID(), name, itemText: context.text, baseType: context.baseType ?? context.actualBaseType ?? item.baseType, locale: item.locale,
+        filters: selected, league: context.actualLeague ?? settingsStore.load().league, status: context.actualStatus ?? settingsStore.load().priceCheck.status,
+        sort: context.sort ?? 'price', order: context.order ?? 'asc', savedAt: Date.now() });
+      broadcastFavorites(); return { ok: true, code: 'saved' };
+    } catch { return { ok: false, code: 'error' }; }
+  });
+  ipcMain.handle(IpcChannel.favoritesUpdate, (event, id: string, patch: FavoritePatch): FavoriteResult => {
+    if (!updateSender(event.sender) || typeof id !== 'string' || !validFavoritePatch(patch)) return { ok: false, code: 'invalid' };
+    try {
+      const entry = favoriteStore.list().find(entry => entry.id === id);
+      if (!entry) return { ok: false, code: 'not-found' };
+      if (!savedSearchSummary(entry).sorts.includes(patch.sort)) return { ok: false, code: 'invalid' };
+      favoriteStore.update(id, patch); broadcastFavorites(); return { ok: true, code: 'updated' };
+    } catch { return { ok: false, code: 'error' }; }
+  });
+  ipcMain.handle(IpcChannel.favoritesDelete, (event, id: string): FavoriteResult => {
+    if (!updateSender(event.sender) || typeof id !== 'string') return { ok: false, code: 'invalid' };
+    try {
+      if (!favoriteStore.remove(id)) return { ok: false, code: 'not-found' };
+      broadcastFavorites(); return { ok: true, code: 'deleted' };
+    } catch { return { ok: false, code: 'error' }; }
+  });
+  ipcMain.handle(IpcChannel.favoritesRun, async (event, id: string): Promise<FavoriteResult> => {
+    if (!updateSender(event.sender) || typeof id !== 'string') return { ok: false, code: 'invalid' };
+    if (!settingsStore.load().priceCheck.enabled) return { ok: false, code: 'disabled' };
+    if (priceSearch?.busy || hoveredPriceBusy || frameEditor || stashNavigationBusy || !overlay || !rendererLoadedAt) return { ok: false, code: 'busy' };
+    let restored, entry;
+    try {
+      entry = favoriteStore.list().find(entry => entry.id === id);
+    } catch { return { ok: false, code: 'error' }; }
+    if (!entry) return { ok: false, code: 'not-found' };
+    try {
+      restored = restoreSavedSearch(entry, matchItemStats(parseItemString(entry.itemText), statCatalogs.get(entry.locale)));
+      if (!savedSearchSummary(entry).sorts.includes(restored.sort)) return { ok: false, code: 'unsupported' };
+    } catch { return { ok: false, code: 'unsupported' }; }
+    const context: NonNullable<typeof priceSearch> = { ...restored, id: String(++priceSearchId), cursor: screen.getCursorScreenPoint(), busy: true, version: 0, panel: null, favoriteName: entry.name };
+    priceSearch = context;
+    try {
+      const view = await priceCheckText(context.text, context.cursor, context);
+      if (priceSearch !== context) return { ok: false, code: 'stale' };
+      if (!['ok', 'no-results'].includes(view.state)) return { ok: false, code: 'error' };
+      overlay.setVisible(true);
+      if (isSettingsSender(event.sender)) hideSettingsWindow();
+      return { ok: true, code: 'ready' };
+    } catch { return { ok: false, code: 'error' }; }
+    finally { context.busy = false; }
+  });
   ipcMain.handle(IpcChannel.updatesGet, event => { if (!updateSender(event.sender)) throw new Error('Application window required'); return releaseChecker.snapshot(); });
   ipcMain.handle(IpcChannel.updatesCheck, event => { if (!updateSender(event.sender)) throw new Error('Application window required'); return checkAppUpdates(true); });
   ipcMain.handle(IpcChannel.updatesOpen, async event => {
@@ -723,9 +825,10 @@ function registerIpc(): void {
       return result;
     } finally { resumeOverlay?.(); resumeShortcut(); stashNavigationBusy = false; }
   });
-  ipcMain.handle(IpcChannel.offersAction, async (_event, id: string, action: OfferAction) => {
+  ipcMain.handle(IpcChannel.offersAction, async (_event, id: string, action: OfferAction, language?: ReplyLanguageMode) => {
     if (typeof id !== 'string' || typeof action !== 'string') return { ok: false, code: 'error' };
-    const result = await offerController.perform(id, action);
+    if (language !== undefined && !validReplyLanguage(language)) return { ok: false, code: 'error' };
+    const result = await offerController.perform(id, action, language);
     if (result.ok) broadcastOffers();
     return result;
   });

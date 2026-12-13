@@ -1,0 +1,73 @@
+import type { Lang } from '../../../shared/types';
+import { normalizeRarity, type ParsedItem, type ItemProperty } from './item-parser';
+import { propertyKey, firstNumber, meanDamage, requirementProperties, weaponDamage } from './item-properties';
+import { bundledStats, type ItemStatRow, type SelectedStat } from '../market-api/stat-catalog';
+import { valuesForStatText } from '../market-api/stat-values';
+import { stripBilingual } from './tooltip';
+import type { ComparisonItem, ComparisonMetric, ComparisonModifier } from './comparison';
+import { sourceItemView } from './source-item-view';
+const finite = (values: number[] | null): values is number[] => !!values && values.every(Number.isFinite);
+const round = (value: number) => Math.round(value * 100) / 100;
+const propertyLabel = (label: string) => label.split(':')[0]!.trim();
+
+export function copiedComparison(item: ParsedItem, rows: ItemStatRow[], selected: SelectedStat[] = []): ComparisonItem {
+  const metrics: ComparisonMetric[] = [];
+  for (const row of rows) {
+    const choice = selected.find(filter => filter.row === row.key)?.id ?? row.preferredId;
+    const candidate = row.candidates.find(entry => entry.id === choice) ?? (row.candidates.length === 1 ? row.candidates[0] : undefined);
+    if (!candidate) continue;
+    const label = candidate.id.startsWith('property.')
+      ? propertyLabel(row.text).replace(/\s*[+-]?\d+(?:[.,]\d+)?\s*%?\s*$/u, '').trim()
+      : candidate.text.replace(/#/g, '…');
+    metrics.push({ id: candidate.id, label, values: finite(candidate.values) ? [...candidate.values] : null, template: candidate.text, text: row.text,
+      allowTextMatch: row.candidates.filter(entry => entry.type === candidate.type).length === 1 });
+  }
+  return { title: sourceItemView(item).title, rarity: normalizeRarity(item.rarity), metrics };
+}
+
+/** Builds comparison data from the fetch response already in memory; no additional API requests. */
+export function listingComparison(item: Record<string, any>, lang: Lang): ComparisonItem {
+  const metrics: ComparisonMetric[] = [];
+  const properties: ItemProperty[] = [];
+  const valueText = (values: unknown) => Array.isArray(values) ? values.map(pair => Array.isArray(pair) ? String(pair[0]) : '').filter(Boolean).join(', ') : '';
+  const addProperty = (id: string, label: string, value: number | undefined) => {
+    if (value !== undefined && Number.isFinite(value)) metrics.push({ id: 'property.' + id, label, values: [value] });
+  };
+  for (const property of Array.isArray(item.properties) ? item.properties : []) {
+    if (!property || typeof property.name !== 'string') continue;
+    const label = stripBilingual(property.name, lang), value = stripBilingual(valueText(property.values), lang);
+    properties.push({ label, value, flags: [] });
+    const key = propertyKey(label);
+    if (key) addProperty(key, label, key === 'damage' ? meanDamage(value) : firstNumber(value));
+  }
+  for (const requirement of Array.isArray(item.requirements) ? item.requirements : []) {
+    if (!requirement || typeof requirement.name !== 'string') continue;
+    const label = stripBilingual(requirement.name, lang), value = valueText(requirement.values);
+    for (const part of requirementProperties(label + ' ' + value)) addProperty(part.key, label, part.value);
+  }
+  if (typeof item.ilvl === 'number') addProperty('ilvl', lang === 'ru' ? 'Уровень предмета' : 'Item Level', item.ilvl);
+  const damage = weaponDamage({ properties });
+  if (damage) for (const [index, key] of ['dps', 'pdps', 'edps'].entries()) {
+    const labels = lang === 'ru' ? ['УВС', 'Физический УВС', 'Стихийный УВС'] : ['DPS', 'Physical DPS', 'Elemental DPS'];
+    addProperty(key!, labels[index]!, round(damage[key as 'dps' | 'pdps' | 'edps']));
+  }
+  const rarity = normalizeRarity(String(item.rarity ?? item.frameTypeId ?? ''));
+  if (rarity === 'gem' && Array.isArray(item.sockets) && item.sockets.length <= 5) addProperty('gem_sockets', lang === 'ru' ? 'Гнёзда поддержки' : 'Support sockets', item.sockets.length);
+  const modifiers: ComparisonModifier[] = [];
+  const catalog = new Map(bundledStats(lang).entries.map(entry => [entry.id, entry]));
+  for (const [field, kind] of [['implicitMods', 'implicit'], ['explicitMods', 'explicit'], ['craftedMods', 'crafted'], ['fracturedMods', 'fractured'], ['enchantMods', 'enchant'], ['grantedSkills', 'skill']] as const) {
+    for (const mod of Array.isArray(item[field]) ? item[field] : []) {
+      const description = typeof mod === 'string' ? mod : typeof mod?.description === 'string' ? mod.description
+        : field === 'grantedSkills' && mod?.values ? `${mod.name ?? (lang === 'ru' ? 'Дарует умение' : 'Grants Skill')}: ${valueText(mod.values)}` : '';
+      if (!description) continue;
+      const text = stripBilingual(description, lang);
+      const hash = typeof mod?.hash === 'string' ? mod.hash.replace(/^stat\./, '') : undefined;
+      const id = hash && /^[a-z]+\.[a-zA-Z0-9_]+$/.test(hash) ? hash : undefined;
+      modifiers.push({ id, kind, text });
+      const entry = id && catalog.get(id);
+      if (entry) metrics.push({ id: entry.id, label: entry.text.replace(/#/g, '…'), template: entry.text, text, values: valuesForStatText(entry.text, text) });
+    }
+  }
+  const title = [item.name, item.typeLine ?? item.baseType].filter((value): value is string => typeof value === 'string' && !!value.trim()).map(text => stripBilingual(text, lang));
+  return { title, rarity, metrics, modifiers };
+}

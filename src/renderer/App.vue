@@ -2,6 +2,9 @@
 import UpdateNotice from './UpdateNotice.vue';
 import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import ItemTooltip from './ItemTooltip.vue';
+import ItemComparison from './ItemComparison.vue';
+import InfoTip from './InfoTip.vue';
+import FavoriteSearches from './FavoriteSearches.vue';
 import PriceFilters from './PriceFilters.vue';
 import CurrencyIcon from './CurrencyIcon.vue';
 import StashFrameOverlay from './StashFrameOverlay.vue';
@@ -27,12 +30,25 @@ const sendingWhisper = ref(false);
 const sentWhispers = reactive(new Set<string>());
 const whisperStatus = ref('');
 const openedWhisper = ref<string | null>(null);
+const comparing = ref<string | null>(null);
+const favoritesOpen = ref(false);
+const favoritesPanel = ref<InstanceType<typeof FavoriteSearches> | null>(null);
+function closeFavorites(): void { favoritesOpen.value = false; void api.setPriceInputFocus(false); }
+const comparedListing = computed(() => price.value?.listings?.find(listing => listing.id === comparing.value));
+function showComparison(id: string): void {
+  hover.value = null; openedWhisper.value = null;
+  comparing.value = comparing.value === id ? null : id;
+}
+function moveComparison(position: Point): void {
+  panels.comparison = position;
+  void api.setPanelPosition('comparison', position.x, position.y);
+}
 const whisperListing = computed(() => price.value?.listings?.find(listing => listing.id === openedWhisper.value));
 function showWhisper(id?: string): void {
-  hover.value = null; whisperStatus.value = '';
+  hover.value = null; comparing.value = null; whisperStatus.value = '';
   openedWhisper.value = openedWhisper.value === id ? null : id ?? null;
 }
-watch(() => [price.value?.checkId, price.value?.searchVersion], () => { openedWhisper.value = null; });
+watch(() => [price.value?.checkId, price.value?.searchVersion], () => { openedWhisper.value = null; comparing.value = null; });
 async function writeSeller(listingId?: string): Promise<void> {
   const current = price.value;
   if (!listingId || !current?.checkId || current.searchVersion === undefined || sendingWhisper.value) return;
@@ -47,6 +63,14 @@ async function writeSeller(listingId?: string): Promise<void> {
 watch(() => price.value?.checkId, () => { sentWhispers.clear(); whisperStatus.value = ''; });
 const browsingPrice = ref(false);
 const browseError = ref('');
+const excludingSeller = ref(false);
+async function excludeSeller(account: string) {
+  if (excludingSeller.value || browsingPrice.value || refiningPrice.value) return;
+  excludingSeller.value = true; hover.value = null; comparing.value = null; openedWhisper.value = null;
+  try { await api.changeSearchTools({ kind: 'exclude', account }); await browsePrice({}); }
+  catch { browseError.value = lang.value === 'en' ? 'Could not exclude seller' : 'Не удалось исключить продавца'; }
+  finally { excludingSeller.value = false; }
+}
 async function browsePrice(options: { page?: number; sort?: import('../core/features/market-api/query').PriceSort; order?: 'asc' | 'desc' }): Promise<void> {
   const current = price.value;
   if (!current?.checkId || current.searchVersion === undefined || browsingPrice.value || refiningPrice.value) return;
@@ -108,6 +132,7 @@ type Size = { width: number; height: number };
 const sizes = reactive<Record<string, Size>>({
   price: { width: 420, height: 320 },
   cards: { width: 420, height: 180 },
+  favorites: { width: 480, height: 480 },
 });
 
 const priceEl = ref<HTMLElement | null>(null);
@@ -142,6 +167,11 @@ function place(name: string, fallback: Point): Point {
   const stored = panels[name] ?? snapshot.value?.panels[name] ?? fallback;
   return clampPanelPosition(stored, sizes[name] ?? { width: 400, height: 300 }, stage());
 }
+const favoritesPos = computed(() => place('favorites', { x: (viewport.width - sizes.favorites!.width) / 2, y: (viewport.height - sizes.favorites!.height) / 2 }));
+watch(favoritesOpen, async open => {
+  if (!open) { measureObservers.get('favorites')?.disconnect(); measureObservers.delete('favorites'); return; }
+  await nextTick(); if (favoritesPanel.value) measure('favorites', favoritesPanel.value.$el);
+});
 
 const pricePos = computed(() => {
   // Панель прайс-чека держим в пределах того монитора, где был вызван предмет.
@@ -252,6 +282,7 @@ onBeforeUnmount(() => { if (hoverCloseTimer) clearTimeout(hoverCloseTimer); });
 
 const hoveredTooltip = computed(() => hover.value ? price.value?.listings?.[hover.value.index]?.tooltip ?? null : null);
 function closePrice(): void {
+  favoritesOpen.value = false;
   if (price.value?.checkId) void api.closePrice(price.value.checkId);
   void api.setPriceInputFocus(false);
   endDrag();
@@ -320,25 +351,27 @@ onMounted(async () => {
       <div class="drag" @pointerenter="api.setInteractive(true)" @pointerdown="startDrag($event, 'price', pricePos)">
         ⠿ {{ t('price.title') }}
         <span v-if="price.tookMs" class="muted">{{ t('price.took', { ms: price.tookMs }) }}</span>
+        <span v-if="price.favoriteName" class="muted price-favorite-name" :title="price.favoriteName">★ {{ price.favoriteName }}</span>
         <button class="close" @pointerdown.stop @click="closePrice">×</button>
       </div>
-      <PriceFilters v-if="price.checkId" :key="price.checkId + ':' + (price.searchVersion ?? price.ranAt)" :view="price" :t="t" @searching="refiningPrice = $event" />
+      <PriceFilters v-if="price.checkId" :key="price.checkId + ':' + (price.searchVersion ?? price.ranAt)" :view="price" :language="lang" :t="t" @searching="refiningPrice = $event" @favorites="favoritesOpen = true" @tools-changed="browsePrice({})" />
       <p v-if="price.searchVersion && !refiningPrice && (price.state === 'ok' || price.state === 'no-results')" class="status price-search-receipt" aria-live="polite">{{ t('price.filters.receipt', { version: price.searchVersion, count: price.appliedStats ?? 0 }) }}<template v-if="price.totalMatches !== undefined && price.totalMatches !== null"> · {{ t('price.filters.total', { count: price.totalMatches }) }}</template></p>
       <p v-if="refiningPrice" class="status" role="status">{{ t('price.filters.searching') }}</p>
       <p v-else-if="price.state !== 'ok'" class="status warn">{{ priceStateText(price) }}</p>
       <template v-else>
         <p v-if="!price.sourceItem" class="value">{{ price.item?.baseType }} · {{ price.item?.rarity }}</p>
-        <p class="status" :class="{ warn: !price.appliedStats }">{{ price.appliedStats ? t('price.filters.applied', { count: price.appliedStats }) : t('price.baseOnly') }}</p>
+        <p v-if="price.appliedStats" class="status">{{ t('price.filters.applied', { count: price.appliedStats }) }}</p>
         <p v-for="summary in price.summaries" :key="summary.currency" class="value">
           {{ t('price.stats', { count: summary.stats.count, median: summary.stats.median ?? '—', min: summary.stats.min ?? '—' }) }}
           <CurrencyIcon :currency="summary.currency" :language="lang" />
         </p>
         <div class="price-browse-controls">
           <div class="price-sort-buttons"><span>{{ t('price.sort.label') }}</span><button v-for="field in sortFields" :key="field" :class="{ active: (price.sort ?? 'price') === field }" :disabled="browsingPrice || refiningPrice" @click="browsePrice({ sort: field, order: field === 'price' || field === 'rarity' ? 'asc' : 'desc' })">{{ t('price.sort.' + field) }}</button><button :disabled="browsingPrice || refiningPrice" @click="browsePrice({ order: price.order === 'desc' ? 'asc' : 'desc' })" :title="t(price.order === 'desc' ? 'price.sort.desc' : 'price.sort.asc')">{{ price.order === 'desc' ? '↓' : '↑' }}</button></div>
-          <div class="price-pagination"><button :disabled="browsingPrice || refiningPrice || !(price.page ?? 0)" @click="browsePrice({ page: (price.page ?? 0) - 1 })" :aria-label="t('price.page.previous')">←</button><span>{{ t('price.page.number', { page: (price.page ?? 0) + 1, pages: price.pages ?? 1 }) }}</span><button :disabled="browsingPrice || refiningPrice || (price.page ?? 0) + 1 >= (price.pages ?? 1)" @click="browsePrice({ page: (price.page ?? 0) + 1 })" :aria-label="t('price.page.next')">→</button><span class="muted">{{ t('price.page.available', { count: price.availableListings ?? price.listings?.length ?? 0 }) }}</span></div>
+          <div class="price-pagination"><button :disabled="browsingPrice || refiningPrice || !(price.page ?? 0)" @click="browsePrice({ page: (price.page ?? 0) - 1 })" :aria-label="t('price.page.previous')">←</button><span>{{ t('price.page.number', { page: (price.page ?? 0) + 1, pages: price.pages ?? 1 }) }}</span><button :disabled="browsingPrice || refiningPrice || (price.page ?? 0) + 1 >= (price.pages ?? 1)" @click="browsePrice({ page: (price.page ?? 0) + 1 })" :aria-label="t('price.page.next')">→</button><span class="muted">{{ t('price.page.available', { count: price.availableListings ?? price.listings?.length ?? 0 }) }}</span><InfoTip v-if="!price.appliedStats" :text="t('price.baseOnly')" :label="t('price.info.search')" warning /></div>
           <p v-if="browsingPrice" class="status">{{ t('price.sort.loading') }}</p>
           <p v-if="browseError" class="status warn">{{ browseError }}</p>
         </div>
+        <p v-if="!price.listings?.length" class="status">{{ lang === 'en' ? 'No listings on this page after seller exclusions. Try the next page.' : 'На этой странице нет объявлений после исключения продавцов. Перейдите на следующую.' }}</p>
         <ul class="listings">
           <li
             v-for="(listing, index) in price.listings"
@@ -351,6 +384,10 @@ onMounted(async () => {
               <span class="muted">{{ listing.account }} · {{ listing.online ? t('price.online') : t('price.offline') }}</span>
               <span v-if="listing.ilvl != null || listing.indexed" class="muted"><template v-if="listing.ilvl != null">{{ t('price.listing.level', { level: listing.ilvl }) }}</template><template v-if="listing.indexed"> · {{ listedAge(listing.indexed) }}</template></span>
             </div>
+            <button class="listing-exclude" :disabled="!listing.account || excludingSeller || browsingPrice || refiningPrice" :title="lang === 'en' ? 'Exclude seller' : 'Исключить продавца'" :aria-label="lang === 'en' ? 'Exclude seller' : 'Исключить продавца'" @pointerenter="hover = null" @pointermove.stop @click.stop="listing.account && excludeSeller(listing.account)">⊘</button>
+            <button class="listing-compare" :disabled="!listing.id || !listing.comparison || !price.comparisonItem" :title="t(listing.comparison && price.comparisonItem ? 'price.compare.open' : 'price.compare.empty')" :aria-label="t('price.compare.open')" :aria-expanded="comparing === listing.id" @pointerenter="hover = null" @pointermove.stop @click.stop="listing.id && showComparison(listing.id)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/><path d="M5 8h3m8 0h3M5 12h3m8 0h3M5 16h3m8 0h3"/></svg>
+            </button>
             <button class="listing-whisper" :disabled="!listing.canWhisper || sendingWhisper || sentWhispers.has(price.checkId + ':' + listing.id)" :title="t(listing.canWhisper ? 'price.whisper' : 'price.whisperUnavailable')" :aria-label="t('price.whisper')" :aria-expanded="openedWhisper === listing.id" aria-controls="seller-whisper-popup" @pointerenter="hover = null" @pointermove.stop @click.stop="showWhisper(listing.id)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
             </button>
@@ -367,6 +404,8 @@ onMounted(async () => {
       </template>
     </section>
 
+    <ItemComparison v-if="price?.comparisonItem && comparedListing?.comparison" :own="price.comparisonItem" :found="comparedListing.comparison" :selected="price.selectedStats ?? []" :seller="comparedListing.account" :language="lang" :position="panels.comparison ?? snapshot?.panels.comparison" :t="t" @move="moveComparison" @close="comparing = null" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
+    <FavoriteSearches v-if="favoritesOpen" ref="favoritesPanel" :language="lang" :t="t" overlay :style="{ left: favoritesPos.x + 'px', top: favoritesPos.y + 'px' }" @close="closeFavorites" @run="closeFavorites" @drag-start="startDrag($event, 'favorites', favoritesPos)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
     <OffersPanel
       v-if="trade && offersPanelOpen && !stashFrame?.editable" :trade="trade" :snapshot="snapshot" :viewport="stage()" :language="lang" :t="t"
       @close="offersPanelOpen = false" @highlight="setOfferHighlight"

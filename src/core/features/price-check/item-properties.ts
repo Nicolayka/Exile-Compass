@@ -43,7 +43,7 @@ export function isWeapon(item: ParsedItem): boolean {
   return /(?:wands?|sceptres?|scepters?|warstaves|staves|staff|bows?|crossbows?|daggers?|claws?|swords?|axes?|maces?|spears?|flails?|quarterstaves|traps?|ловушк|жезл|скипетр|посох|луки|арбалет|кинжал|когт|меч|топор|булав|копь|цепи)/iu.test(item.itemClass);
 }
 /** Displayed damage already includes local modifiers/quality. Do not apply them a second time. */
-export function weaponDamage(item: ParsedItem): WeaponDamage | null {
+export function weaponDamage(item: Pick<ParsedItem, 'properties'>): WeaponDamage | null {
   const apsProperty = item.properties.find(p => propertyKey(p.label) === 'aps');
   const aps = apsProperty && firstNumber(apsProperty.value);
   if (!aps || aps <= 0) return null;

@@ -1,5 +1,6 @@
 import type { ParsedItem } from '../price-check/item-parser';
 import type { ItemTooltip } from '../price-check/tooltip';
+import type { ComparisonItem } from '../price-check/comparison';
 
 /** Ответ поиска: `id` нужен как параметр query для fetch. */
 export type SearchResult = {
@@ -33,6 +34,7 @@ export type TradeListing = {
     league: string | null;
     /** Готов к отрисовке в виде, близком к игровому окну предмета. */
     tooltip: ItemTooltip;
+    comparison?: ComparisonItem;
   };
 };
 

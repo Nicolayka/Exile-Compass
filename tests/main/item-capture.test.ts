@@ -19,31 +19,47 @@ vi.mock('koffi', () => ({ default: {
   } }),
 } }));
 import { itemCapturePort } from '../../src/main/item-capture';
-beforeEach(() => { vi.clearAllMocks(); native.keyTap.mockReset(); native.foreground = true; native.cursor = { x: 1500, y: 500 }; native.held.clear(); native.ownerPid = 321; native.owner = 123n; });
+beforeEach(() => { vi.clearAllMocks(); native.keyTap.mockReset(); native.keyToggle.mockReset(); native.foreground = true; native.cursor = { x: 1500, y: 500 }; native.held.clear(); native.ownerPid = 321; native.owner = 123n; });
 
 describe('native item capture adapter (all OS calls mocked)', () => {
-  it('sends advanced Ctrl+Alt+C when the verified game and original target remain current', () => {
+  it('holds advanced-copy modifiers across frames and releases them before returning', async () => {
     const port = itemCapturePort(() => true);
     const target = port.target()!;
-    expect(port.sendCopy(target)).toBe(true);
-    expect(native.keyTap).toHaveBeenCalledExactlyOnceWith(46, [29, 56]);
+    const pending = port.sendCopy(target);
+    expect(native.keyTap).not.toHaveBeenCalled();
+    expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down']]);
+    expect(await pending).toBe(true);
+    expect(native.keyTap).toHaveBeenCalledExactlyOnceWith(46);
+    expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down'], [56, 'up'], [29, 'up']]);
     expect(port.clipboardSequence()).toBe(10);
     expect(port.clipboardOwnerProcess()).toBe(321);
   });
-  it('does not inject input outside the game, with held keys or after cursor movement', () => {
+  it('does not inject input outside the game, with held keys or after cursor movement', async () => {
     const port = itemCapturePort(() => true); const original = port.target()!;
-    native.foreground = false; expect(port.sendCopy(original)).toBe(false);
-    native.foreground = true; native.held.add(16); expect(port.sendCopy(original)).toBe(false);
-    native.held.clear(); native.cursor.x += 50; expect(port.sendCopy(original)).toBe(false);
+    native.foreground = false; expect(await port.sendCopy(original)).toBe(false);
+    native.foreground = true; native.held.add(16); expect(await port.sendCopy(original)).toBe(false);
+    native.held.clear(); native.cursor.x += 50; expect(await port.sendCopy(original)).toBe(false);
     native.cursor = { x: 20, y: 20 }; expect(port.target()).toBeNull();
     expect(native.keyTap).not.toHaveBeenCalled();
   });
-  it('releases injected keys on input failure and distinguishes an unknown owner process', () => {
+  it('releases injected keys on input failure and distinguishes an unknown owner process', async () => {
     const port = itemCapturePort(() => true); const target = port.target()!;
     native.keyTap.mockImplementation(() => { throw new Error('native input failure'); });
-    expect(port.sendCopy(target)).toBe(false);
-    expect(native.keyToggle.mock.calls).toEqual([[46, 'up'], [29, 'up'], [56, 'up']]);
+    expect(await port.sendCopy(target)).toBe(false);
+    expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down'], [46, 'up'], [56, 'up'], [29, 'up']]);
     native.ownerPid = 0; expect(port.clipboardOwnerProcess()).toBe(-1);
     native.owner = null; expect(port.clipboardOwnerProcess()).toBeNull();
+  });
+  it('cancels copying after focus changes during modifier preparation and still releases both modifiers', async () => {
+    const port = itemCapturePort(() => true), target = port.target()!;
+    const pending = port.sendCopy(target); native.foreground = false;
+    expect(await pending).toBe(false); expect(native.keyTap).not.toHaveBeenCalled();
+    expect(native.keyToggle.mock.calls.slice(-2)).toEqual([[56, 'up'], [29, 'up']]);
+  });
+  it('continues releasing Ctrl when releasing Alt fails', async () => {
+    native.keyToggle.mockImplementation((key, action) => { if (key === 56 && action === 'up') throw new Error('release failure'); });
+    const port = itemCapturePort(() => true);
+    expect(await port.sendCopy(port.target()!)).toBe(false);
+    expect(native.keyToggle).toHaveBeenLastCalledWith(29, 'up');
   });
 });

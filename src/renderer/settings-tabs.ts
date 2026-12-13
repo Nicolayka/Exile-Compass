@@ -1,2 +1,2 @@
-export const settingsTabs = ['general', 'price', 'game', 'overlay', 'stash', 'trading', 'about'] as const;
+export const settingsTabs = ['general', 'price', 'overlay', 'stash', 'trading', 'game', 'about'] as const;
 export type SettingsTab = typeof settingsTabs[number];

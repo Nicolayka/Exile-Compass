@@ -6,6 +6,7 @@ import type { SearchBody, TradeListing } from '../market-api/types';
 import { TradeApiError } from '../market-api/client';
 import { priceStats, type PriceStats } from './price-stats';
 import { parseItemString, type ParsedItem } from './item-parser';
+import { accountKey } from './search-tools';
 
 export type PriceCheckClient = PagedTradeClient;
 
@@ -34,6 +35,8 @@ export type PriceCheckOutcome =
   | { kind: 'error'; where: 'search' | 'listings'; message: string };
 
 export type PriceCheckOptions = {
+  excludedAccounts?: string[];
+  baseType?: string;
   cancelled?: () => boolean;
   page?: number;
   sort?: PriceSort;
@@ -64,6 +67,7 @@ export async function runPriceCheck(options: PriceCheckOptions): Promise<PriceCh
   }
 
   const item = parseItemString(text, options.catalog);
+  if (options.baseType) item.baseType = options.baseType;
   if (item.itemClass === 'unknown' || item.baseType === 'unknown') {
     return { kind: 'not-an-item', preview: text.slice(0, 120) };
   }
@@ -92,6 +96,8 @@ export async function runPriceCheck(options: PriceCheckOptions): Promise<PriceCh
     return mapError(error, 'listings');
   }
 
+  const excluded = new Set((options.excludedAccounts ?? []).map(accountKey));
+  listings = listings.filter(listing => !listing.account || !excluded.has(accountKey(listing.account.name)));
   const groups = new Map<string, number[]>();
   for (const { price } of listings) {
     if (!price || !price.currency || !Number.isFinite(price.amount) || price.amount < 0) continue;

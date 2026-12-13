@@ -3,6 +3,17 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseItemString } from '../../../../src/core/features/price-check/item-parser';
 import { sourceItemView } from '../../../../src/core/features/price-check/source-item-view';
+import { matchItemStats } from '../../../../src/core/features/market-api/stat-catalog';
+import { buildTooltip } from '../../../../src/core/features/price-check/tooltip';
+
+it.each([['S', 1], ['S S', 2], ['S S S', 3], ['2', 2]])('renders socket count %s numerically', (value, count) => {
+  const item = parseItemString('Класс предмета: Фокусы\nРедкость: Волшебный\nФокус\n--------\nГнёзда: ' + value);
+  expect(sourceItemView(item).lines?.some(line => line.text === 'Гнёзда: ' + count)).toBe(true);
+  expect(matchItemStats(item).some(row => row.text === 'Гнёзда: ' + count)).toBe(true);
+  const line = buildTooltip({ properties: [{ name: 'Гнёзда', values: [[value, 0]] }] }, null, 'ru').lines[0]!;
+  expect(line.text).toBe('Гнёзда: ' + count);
+  expect(line.segments?.map(segment => segment.text).join('')).toBe(line.text);
+});
 describe('copied item presentation', () => {
   it('keeps the original magic title and requirement instead of replacing it with the resolved base', () => {
     const item = parseItemString(fs.readFileSync('tests/fixtures/magic-wand-ru.txt', 'utf8'));

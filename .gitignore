@@ -106,6 +106,7 @@ desktop.ini
 /.privacy-work/
 /.privacy-local/
 **/settings.json
+**/saved-searches.json*
 **/settings.*.json
 **/config.local.*
 **/calibration*.json
@@ -123,3 +124,5 @@ assets/ICON.md
 /src-tauri-prototype/gen/
 /src-tauri/target/
 /src-tauri/gen/
+
+**/search-tools.json*

@@ -64,3 +64,4 @@ export function hideSettingsForStashFrame(): () => void {
 }
 
 export function isSettingsSender(sender: unknown): boolean { return !!current && !current.isDestroyed() && current.webContents === sender; }
+export function hideSettingsWindow(): void { if (current && !current.isDestroyed()) current.hide(); }

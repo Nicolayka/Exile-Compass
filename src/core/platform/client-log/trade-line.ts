@@ -1,4 +1,5 @@
 import { parseClientLine } from './line';
+import type { Lang } from '../../../shared/types';
 /**
  * Разбор строки входящего торгового запроса из лога клиента (F-20).
  *
@@ -8,8 +9,8 @@ import { parseClientLine } from './line';
  *   хочу купить у вас Прохладный Гремящий скипетр за 999 exalted в лиге Conquerors of Wraeclast
  *   (секция "~price 10 exalted"; позиция: 1 столбец, 1 ряд)
  *
- * Английский вариант не подтверждён: шаблон для него добавляется отдельной строкой в PATTERNS,
- * а не догадкой.
+ * Язык текста запроса определяется отдельно от локализованного префикса входящего сообщения.
+ * Язык игры покупателя в журнале не передаётся.
  */
 
 export type TradeRequestEvent = {
@@ -25,21 +26,27 @@ export type TradeRequestEvent = {
   column: number;
   row: number;
   raw: string;
+  requestLanguage?: Lang | null;
 };
 
-const PATTERNS: RegExp[] = [
-  /^@От кого\s+(.+?):\s+.*?купить у вас\s+(.+?)\s+за\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+в лиге\s+(.+?)\s*\(секция\s+"([^"]+)"\s*;\s*позиция:\s*(\d+)\s+столбец,\s*(\d+)\s+ряд\)/,
+const PATTERNS: Array<{ language: Lang; pattern: RegExp }> = [
+  { language: 'ru', pattern: /^.*?купить у вас\s+(.+?)\s+за\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+в лиге\s+(.+?)\s*\(секция\s+"([^"]+)"\s*;\s*позиция:\s*(\d+)\s+столбец,\s*(\d+)\s+ряд\)/i },
+  { language: 'en', pattern: /^(?:Hi|Hello),?\s+I would like to buy your\s+(.+?)\s+listed for\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+in\s+(.+?)\s*\(stash tab\s+"([^"]+)"\s*;\s*position:\s*left\s+(\d+),\s*top\s+(\d+)\)/i },
 ];
 
 export function parseTradeRequest(line: string): TradeRequestEvent | null {
   if (line.length > 8192) return null;
-  for (const pattern of PATTERNS) {
-    const match = pattern.exec(parseClientLine(line)?.message ?? line);
+  const incoming = /^@(?:От кого|From)\s+([^:\r\n]+):\s+([^\r\n]+)$/i.exec(parseClientLine(line)?.message ?? line);
+  if (!incoming) return null;
+  const buyer = incoming[1]!.trim().replace(/^<[^>]+>\s*/, '');
+  if (!buyer || buyer.length > 120 || /[\r\n\t/@]/.test(buyer)) return null;
+  for (const { language, pattern } of PATTERNS) {
+    const match = pattern.exec(incoming[2]!);
     if (!match) {
       continue;
     }
 
-    const [, buyer, item, amount, currency, league, section, column, row] = match;
+    const [, item, amount, currency, league, section, column, row] = match;
     if (!buyer || !item || !amount || !currency || !league || !section) {
       continue;
     }
@@ -51,7 +58,7 @@ export function parseTradeRequest(line: string): TradeRequestEvent | null {
     if (!Number.isSafeInteger(col) || !Number.isSafeInteger(rowNumber) || col < 1 || rowNumber < 1 || col > 1000 || rowNumber > 1000 || !Number.isFinite(price) || price <= 0) continue;
 
     return {
-      buyer: buyer.trim().replace(/^<[^>]+>\s*/, ''),
+      buyer,
       item: item.trim(),
       amount: price,
       currency: currency.trim(),
@@ -60,6 +67,7 @@ export function parseTradeRequest(line: string): TradeRequestEvent | null {
       column: col,
       row: rowNumber,
       raw: line,
+      requestLanguage: language,
     };
   }
 
@@ -71,5 +79,5 @@ export function parseTradeRequest(line: string): TradeRequestEvent | null {
  * шаблон дорогой, а сообщений в логе много.
  */
 export function looksLikeTradeRequest(line: string): boolean {
-  return line.includes('@От кого') || line.includes('секция "') || line.includes('позиция:');
+  return /@(?:От кого|From)\s/i.test(line);
 }

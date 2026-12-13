@@ -15,6 +15,18 @@ describe('двуязычная разметка ответов сайта', () =
 });
 
 describe('тултип предмета из живого ответа', () => {
+  it('показывает собственные свойства обоих форматов перед явными свойствами', () => {
+    const [listing] = parseListings({ result: [{ id: 'implicit', item: {
+      implicitMods: ['Удары из засады подпитываются Лунарис', { description: '+10 к [Strength|силе]' }, null, {}],
+      explicitMods: [{ description: '20% увеличение физического урона' }],
+    } }] }, 'ru');
+    expect(listing?.item.tooltip.lines).toEqual([
+      { text: 'Удары из засады подпитываются Лунарис', kind: 'mod', affix: 'implicit' },
+      { text: '+10 к силе', kind: 'mod', affix: 'implicit' },
+      { text: '20% увеличение физического урона', kind: 'mod' },
+    ]);
+  });
+
   const listing = parseListings(payload, 'ru')[0];
   if (!listing) throw new Error('в фикстуре нет объявлений');
   const tooltip = listing.item.tooltip;

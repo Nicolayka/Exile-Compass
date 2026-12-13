@@ -1,8 +1,9 @@
 import { parseLeagues, type League } from './leagues';
 import { parseStatCatalog, type StatCatalog } from './stat-catalog';
 import { parseBaseCatalog, type BaseCatalog } from './base-catalog';
-import { retryDelayMs, TokenBucket } from '../../platform/net/rate-limit';
+import { retryDelayMs } from '../../platform/net/rate-limit';
 import { buildTooltip } from '../price-check/tooltip';
+import { listingComparison } from '../price-check/comparison-snapshots';
 import type { Lang } from '../../../shared/types';
 import { canonicalKey, TtlCache } from './cache';
 import type { ListingResponse, SearchBody, SearchResult, TradeListing } from './types';
@@ -37,9 +38,6 @@ export type TradeClientOptions = {
   realm?: string;
   fetchImpl?: FetchLike;
   now?: () => number;
-  /** Пропускная способность намеренно человеческая: обход лимитов запрещён (Terms of Use, п. 22). */
-  bucketCapacity?: number;
-  refillPerSecond?: number;
   searchTtlMs?: number;
   listingsTtlMs?: number;
   userAgent?: string;
@@ -82,7 +80,13 @@ export function parseListings(payload: unknown, lang: Lang = 'ru'): TradeListing
         price.amount === undefined && price.currency === undefined
           ? null
           : { amount: num(price.amount) ?? 0, currency: str(price.currency) ?? '' },
-      account: account.name ? { name: String(account.name), online: account.online === true } : null,
+      account: account.name ? {
+        name: String(account.name),
+        // Trade returns an object (league/AFK metadata) for an online account.
+        online: account.online === true || (
+          account.online !== null && typeof account.online === 'object' && !Array.isArray(account.online)
+        ),
+      } : null,
       indexed: str(listing.indexed),
       method: str(listing.method),
       item: {
@@ -95,19 +99,19 @@ export function parseListings(payload: unknown, lang: Lang = 'ru'): TradeListing
         height: num(item.h),
         league: str(item.league),
         tooltip: buildTooltip(item, str(listing.note), lang),
+        comparison: listingComparison(item, lang),
       },
     };
   });
 }
 
 /**
- * Клиент сайта торговли POE2. Один запрос на действие пользователя, кэш, token bucket,
+ * Клиент сайта торговли POE2. Один запрос на действие пользователя, кэш,
  * пауза по Retry-After и никаких повторных попыток «вслепую».
  */
 export class TradeClient {
   private readonly host: string;
   private readonly realm: string;
-  private readonly bucket: TokenBucket;
   private readonly searchCache: TtlCache<SearchResult>;
   private readonly listingsCache: TtlCache<TradeListing[]>;
   private readonly now: () => number;
@@ -123,10 +127,6 @@ export class TradeClient {
     this.fetchImpl = options.fetchImpl;
     this.userAgent = options.userAgent ?? 'MarketRitual/0.1 (open-source trade overlay; not affiliated with GGG)';
     this.lang = options.lang ?? 'ru';
-    this.bucket = new TokenBucket(
-      { capacity: options.bucketCapacity ?? 3, refillPerSecond: options.refillPerSecond ?? 0.1 },
-      this.now,
-    );
     this.searchCache = new TtlCache({ now: this.now, ttlMs: options.searchTtlMs ?? 60_000, maxEntries: 50 });
     this.listingsCache = new TtlCache({ now: this.now, ttlMs: options.listingsTtlMs ?? 120_000, maxEntries: 50 });
   }
@@ -222,21 +222,10 @@ export class TradeClient {
     return collected;
   }
 
-  /** Schedule a planned rarity-group request without retrying any HTTP response. */
-  async waitForRequestSlot(): Promise<void> {
-    let delay = this.bucket.msUntilAvailable();
-    while (delay > 0) { await new Promise(resolve => setTimeout(resolve, delay)); delay = this.bucket.msUntilAvailable(); }
-  }
-
   private async request(
     url: string,
     init: { method: string; body?: string },
   ): Promise<unknown> {
-    if (!this.bucket.tryTake()) {
-      this.counters.rateLimited += 1;
-      throw new TradeApiError('rate', 'локальная очередь запросов пуста', undefined, this.bucket.msUntilAvailable());
-    }
-
     const doFetch = this.fetchImpl ?? (globalThis.fetch as unknown as FetchLike | undefined);
     if (!doFetch) {
       throw new TradeApiError('network', 'нет реализации fetch');

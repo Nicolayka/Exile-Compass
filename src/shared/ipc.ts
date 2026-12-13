@@ -1,5 +1,8 @@
 import type { UpdateState } from '../core/features/updates/github-releases';
+import type { SearchTools, SearchToolsAction } from '../core/features/price-check/search-tools';
 import type { SourceItemView } from '../core/features/price-check/source-item-view';
+import type { ComparisonItem } from '../core/features/price-check/comparison';
+import type { SavedSearchSummary, FavoritePatch, FavoriteResult } from '../core/features/price-check/favorites';
 import type { ItemStatRow, SelectedStat } from '../core/features/market-api/stat-catalog';
 import type { StashAnchor } from '../core/features/stash/highlight';
 import type { NavigationResult } from '../core/features/stash/navigation';
@@ -7,6 +10,7 @@ import type { TabButton } from '../core/features/stash/offer-highlight';
 import type { CaptureError } from '../core/features/price-check/capture';
 import type { OfferSnapshot } from '../core/features/offers/book';
 import type { OfferAction } from '../core/features/offers/actions';
+import type { ReplyLanguageMode } from '../core/features/offers/reply-language';
 import type { OfferActionResult } from '../core/features/offers/controller';
 import type { StashTabProfile } from '../core/features/stash/offer-highlight';
 import type { Rect } from './types';
@@ -68,11 +72,14 @@ export type DemoCard = {
 };
 
 export type PriceCheckView = {
+  league?: string;
+  favoriteName?: string;
   page?: number; pages?: number; availableListings?: number;
   sort?: import('../core/features/market-api/query').PriceSort;
   order?: import('../core/features/market-api/query').PriceOrder;
   characterStats?: import('../core/features/price-check/requirements').CharacterStats;
   sourceItem?: SourceItemView;
+  comparisonItem?: ComparisonItem;
   checkId?: string;
   modifiers?: ItemStatRow[];
   selectedStats?: SelectedStat[];
@@ -106,6 +113,7 @@ export type PriceCheckView = {
     row: number | null;
     /** Тултип в виде, близком к игровому окну предмета. */
     tooltip: ItemTooltip;
+    comparison?: ComparisonItem;
   }>;
   message?: string;
   retryAfterMs?: number;
@@ -113,6 +121,14 @@ export type PriceCheckView = {
 };
 
 export const IpcChannel = {
+  favoritesList: 'favorites:list',
+  searchTools: 'search-tools:list',
+  searchToolsChange: 'search-tools:change',
+  favoritesSave: 'favorites:save',
+  favoritesUpdate: 'favorites:update',
+  favoritesDelete: 'favorites:delete',
+  favoritesRun: 'favorites:run',
+  favoritesChanged: 'favorites:changed',
   updatesGet: 'updates:get', updatesCheck: 'updates:check', updatesOpen: 'updates:open', updatesChanged: 'updates:changed',
   priceWhisper: 'price-check:whisper',
   leagues: 'trade:leagues',
@@ -213,6 +229,14 @@ export type StashFrameView = { id: number; editable: boolean; draft: StashFrameD
 export type BaseCatalogView = { locale: Lang; count: number; updatedAt: number; statCount?: number; statUpdatedAt?: number };
 
 export type OverlayApi = {
+  searchTools: () => Promise<SearchTools>;
+  changeSearchTools: (action: SearchToolsAction) => Promise<SearchTools>;
+  favoriteSearches: () => Promise<SavedSearchSummary[]>;
+  saveFavorite: (checkId: string, version: number, name: string, filters: SelectedStat[]) => Promise<FavoriteResult>;
+  updateFavorite: (id: string, patch: FavoritePatch) => Promise<FavoriteResult>;
+  deleteFavorite: (id: string) => Promise<FavoriteResult>;
+  runFavorite: (id: string) => Promise<FavoriteResult>;
+  onFavoritesChanged: (handler: (entries: SavedSearchSummary[]) => void) => () => void;
   updates: () => Promise<UpdateState>;
   checkUpdates: () => Promise<UpdateState>;
   openUpdate: () => Promise<void>;
@@ -237,7 +261,7 @@ export type OverlayApi = {
   onShowOffers: (handler: () => void) => void;
   setContentVisible: (visible: boolean) => Promise<void>;
   offers: () => Promise<TradeState>;
-  offerAction: (id: string, action: OfferAction) => Promise<OfferActionResult>;
+  offerAction: (id: string, action: OfferAction, language?: ReplyLanguageMode) => Promise<OfferActionResult>;
   onOffersUpdate: (handler: (state: TradeState) => void) => void;
   snapshot: () => Promise<GameSnapshot>;
   settings: () => Promise<SettingsView>;

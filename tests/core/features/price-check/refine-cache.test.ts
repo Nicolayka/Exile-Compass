@@ -17,7 +17,7 @@ describe('selected ranges through query and both trade caches', () => {
       }
       return { status: 200, headers: { get: () => null }, json: async () => body };
     };
-    const client = new TradeClient({ league: 'test', fetchImpl, now: () => 0, bucketCapacity: 20 });
+    const client = new TradeClient({ league: 'test', fetchImpl, now: () => 0 });
     const base = await runPriceCheck({ client, readClipboard: () => text, now: () => 0 });
     const rows = matchItemStats(parseItemString(text)); const row = rows.find(row => row.text.startsWith('Наносит'))!;
     const choose = (min: number, max?: number) => validateSelectedStats(rows, [{ row: row.key, id: 'explicit.stat_3015669065', min, ...(max !== undefined ? { max } : {}) }]);

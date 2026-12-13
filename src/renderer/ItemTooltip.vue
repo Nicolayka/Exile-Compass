@@ -10,13 +10,13 @@ const root = ref<HTMLElement | null>(null);
 const measuredHeight = ref(0);
 const title = computed(() => props.tooltip.lines.filter(line => line.kind === 'name' || line.kind === 'type'));
 const sections = computed(() => {
-  const sections: Array<{ kind: string; lines: TooltipModel['lines'] }> = [];
+  const sections: Array<{ kind: string; affix?: 'prefix' | 'suffix' | 'implicit'; lines: TooltipModel['lines'] }> = [];
   for (const original of props.tooltip.lines) {
     const line = original.kind === 'requirement' ? { ...original, segments: highlightRequirements(original.segments ?? [{ text: original.text, tone: 'value' as const }], props.characterStats) } : original;
     if (line.kind === 'name' || line.kind === 'type') continue;
     const previous = sections[sections.length - 1];
-    if (previous?.kind === line.kind) previous.lines.push(line);
-    else sections.push({ kind: line.kind, lines: [line] });
+    if (previous?.kind === line.kind && previous.affix === line.affix) previous.lines.push(line);
+    else sections.push({ kind: line.kind, affix: line.affix, lines: [line] });
   }
   return sections;
 });
@@ -52,8 +52,8 @@ onBeforeUnmount(() => observer?.disconnect());
       <GemSockets v-if="tooltip.frameType === 'Gem' && tooltip.sockets !== undefined" :count="tooltip.sockets" :label="language === 'en' ? 'Support sockets' : 'Гнёзда поддержки'" />
     </header>
     <div class="item-tooltip-body">
-      <section v-for="(section, index) in sections" :key="index" class="item-tooltip-section" :class="'section-' + section.kind">
-        <p v-for="(line, lineIndex) in section.lines" :key="lineIndex" class="line" :class="'line-' + line.kind">
+      <section v-for="(section, index) in sections" :key="index" class="item-tooltip-section" :class="['section-' + section.kind, section.affix ? 'affix-' + section.affix : '']">
+        <p v-for="(line, lineIndex) in section.lines" :key="lineIndex" class="line" :class="['line-' + line.kind, line.affix ? 'affix-' + line.affix : '']">
           <template v-if="line.segments?.length"><span v-for="(segment, segmentIndex) in line.segments" :key="segmentIndex" :class="'item-text-' + segment.tone">{{ segment.text }}</span></template>
           <template v-else>{{ line.text }}</template>
         </p>

@@ -29,6 +29,24 @@ const REAL_LINE =
   '2026-12-13 00:31:08 23292281 3ef23181 [INFO Client 13712] @От кого Покупатель: Здравствуйте, хочу купить у вас Прохладный Гремящий скипетр за 999 exalted в лиге Conquerors of Wraeclast (секция "~price 10 exalted"; позиция: 1 столбец, 1 ряд)';
 
 describe('parseTradeRequest', () => {
+  it('detects the request text independently of incoming chat prefix and nickname', () => {
+    const english = 'Hi, I would like to buy your Iron Ring listed for 1.5 exalted in Standard (stash tab "Sale"; position: left 12, top 11)';
+    for (const prefix of ['@От кого', '@From']) {
+      expect(parseTradeRequest(`${prefix} <Guild> Покупатель: ${english}`)).toMatchObject({ buyer: 'Покупатель', item: 'Iron Ring', amount: 1.5, column: 12, row: 11, requestLanguage: 'en' });
+      const russian = REAL_LINE.slice(REAL_LINE.indexOf('Здравствуйте'));
+      expect(parseTradeRequest(`${prefix} EnglishName: ${russian}`)?.requestLanguage).toBe('ru');
+      expect(looksLikeTradeRequest(`${prefix} Buyer: ${english}`)).toBe(true);
+    }
+  });
+  it('handles English requests inside client log records', () => {
+    const english = REAL_LINE.replace('@От кого Покупатель:', '@From Buyer:').replace(/Здравствуйте.*$/, 'Hi, I would like to buy your Iron Ring listed for 2 chaos in Standard (stash tab "Trade"; position: left 1, top 2)');
+    expect(parseTradeRequest(english)).toMatchObject({ buyer: 'Buyer', section: 'Trade', requestLanguage: 'en', row: 2 });
+  });
+  it('ignores outgoing whispers, ordinary chat and malformed prices or coordinates', () => {
+    const message = '@From Buyer: Hi, I would like to buy your Iron Ring listed for 2 chaos in Standard (stash tab "Trade"; position: left 1, top 2)';
+    for (const bad of [message.replace('@From', '@To'), message.replace('@From', '@Кому'), message.replace('2 chaos', '0 chaos'), message.replace('left 1', 'left 0'), message.replace('top 2', 'top 1001'), message.replace('listed for', 'not priced at'), message + '\n/exit']) expect(parseTradeRequest(bad)).toBeNull();
+    expect(parseTradeRequest('@From Buyer: Hello!')).toBeNull();
+  });
   it('разбирает подтверждённую строку запроса целиком', () => {
     const event = parseTradeRequest(REAL_LINE);
 

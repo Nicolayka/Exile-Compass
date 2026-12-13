@@ -1,4 +1,5 @@
 import type { Lang } from '../../../shared/types';
+import { socketCountText } from './item-text';
 
 /**
  * Ответ сайта торговли выдаёт имена свойств и тексты модификаторов с двуязычной разметкой:
@@ -35,7 +36,7 @@ function resolveFrameType(item: Record<string, any>): string | null {
 }
 
 export type TooltipSegment = { text: string; tone: 'label' | 'value' | 'augmented' | 'unmet' };
-export type TooltipLine = { text: string; kind: 'name' | 'type' | 'property' | 'requirement' | 'mod' | 'skill' | 'meta' | 'note'; segments?: TooltipSegment[] };
+export type TooltipLine = { text: string; kind: 'name' | 'type' | 'property' | 'requirement' | 'mod' | 'skill' | 'meta' | 'note'; segments?: TooltipSegment[]; affix?: 'prefix' | 'suffix' | 'implicit' };
 
 export type ItemTooltip = {
   lines: TooltipLine[];
@@ -69,8 +70,12 @@ export function buildTooltip(item: Record<string, any>, note: string | null, lan
 
   for (const property of item.properties ?? []) {
     const label = stripBilingual(String(property.name ?? ''), lang);
-    const values = stripBilingual(valuesToString(property.values), lang);
-    const segments: TooltipSegment[] | undefined = values === '' ? undefined : [
+    const rawValues = stripBilingual(valuesToString(property.values), lang);
+    const socketText = socketCountText(`${label}: ${rawValues}`);
+    const values = socketText.slice(label.length + 2);
+    const segments: TooltipSegment[] | undefined = values === '' ? undefined : socketText !== `${label}: ${rawValues}` ? [
+      { text: `${label}: `, tone: 'label' }, { text: values, tone: 'value' },
+    ] : [
       { text: `${label}: `, tone: 'label' },
       ...(Array.isArray(property.values) ? property.values : []).flatMap((pair: unknown, index: number) => {
         const value = Array.isArray(pair) ? String(pair[0]) : String(pair);
@@ -94,10 +99,22 @@ export function buildTooltip(item: Record<string, any>, note: string | null, lan
     lines.push({ text: `${lang === 'ru' ? 'Уровень предмета' : 'Item Level'}: ${item.ilvl}`, kind: 'meta' });
   }
 
+  for (const mod of Array.isArray(item.implicitMods) ? item.implicitMods : []) {
+    const description = typeof mod === 'string' ? mod : typeof mod?.description === 'string' ? mod.description : '';
+    if (description.trim()) lines.push({ text: stripBilingual(description, lang), kind: 'mod', affix: 'implicit' });
+  }
   for (const mod of item.explicitMods ?? []) {
     const description = typeof mod.description === 'string' ? mod.description : '';
     if (description === '') continue;
-    lines.push({ text: stripBilingual(description, lang), kind: 'mod' });
+    const kinds = new Set<string>();
+    let unknown = false;
+    for (const part of Array.isArray(mod.mods) ? mod.mods : []) {
+      const tier = typeof part?.tier === 'string' ? /^([PS])\d+$/i.exec(part.tier) : null;
+      if (tier) kinds.add(tier[1]!.toUpperCase() === 'P' ? 'prefix' : 'suffix');
+      else unknown = true;
+    }
+    const affix = !unknown && kinds.size === 1 ? [...kinds][0] as 'prefix' | 'suffix' : undefined;
+    lines.push({ text: stripBilingual(description, lang), kind: 'mod', ...(affix ? { affix } : {}) });
   }
 
   const skills = (item.grantedSkills ?? [])

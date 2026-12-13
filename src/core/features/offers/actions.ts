@@ -4,7 +4,7 @@ import { prepareReply, type QuickReplyTemplate } from './quick-replies';
 
 export const replyActions = ['sold', 'no', 'wait', 'fixed', 'thanks', 'invite', 'trade', 'kick'] as const;
 export type ReplyAction = typeof replyActions[number];
-export type OfferAction = ReplyAction | 'select' | 'dismiss';
+export type OfferAction = ReplyAction | 'select' | 'dismiss' | 'reply-language';
 
 /** Produces clipboard text only. Sending it remains an explicit player action. */
 export function offerReply(offer: Offer, action: ReplyAction, lang: Lang, templates: QuickReplyTemplate[]): string {

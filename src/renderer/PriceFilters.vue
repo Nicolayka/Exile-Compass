@@ -1,21 +1,73 @@
 <script setup lang="ts">
 import { highlightRequirements } from '../core/features/price-check/requirements';
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { PriceCheckView } from '../shared/ipc';
 import GemSockets from './GemSockets.vue';
 import ItemFrameOrnament from './ItemFrameOrnament.vue';
+import InfoTip from './InfoTip.vue';
+import SearchToolsManager from './SearchToolsManager.vue';
+import { applySearchTemplate, type SearchTemplate } from '../core/features/price-check/search-tools';
+import { bundledLeagues, leagueLabel } from '../core/features/market-api/leagues';
+import type { Lang } from '../shared/types';
 import type { ItemTextSegment } from '../core/features/price-check/item-text';
 import type { ItemStatRow, SelectedStat } from '../core/features/market-api/stat-catalog';
-const props = defineProps<{ view: PriceCheckView; t: (key: string, vars?: Record<string, string | number>) => string }>();
-const emit = defineEmits<{ searching: [busy: boolean] }>();
+const props = defineProps<{ view: PriceCheckView; language?: Lang; t: (key: string, vars?: Record<string, string | number>) => string }>();
+const emit = defineEmits<{ searching: [busy: boolean]; favorites: []; toolsChanged: [] }>();
 const api = window.marketRitual;
 const busy = ref(false), error = ref('');
+const toolsOpen = ref(false), templateDialog = ref(false), templateName = ref(''), templateSaving = ref(false), templateNotice = ref('');
+const toolsManager = ref<InstanceType<typeof SearchToolsManager> | null>(null);
+const toolsMode = ref<'templates' | 'excluded'>('templates');
+function showTools(mode: 'templates' | 'excluded') { toolsOpen.value = toolsMode.value === mode ? !toolsOpen.value : true; toolsMode.value = mode; }
+const l = (ru: string, en: string) => props.language === 'en' ? en : ru;
+async function saveTemplate() {
+  const filters = collectFilters();
+  if (!filters || !props.view.checkId || props.view.searchVersion === undefined || templateSaving.value) return;
+  if (!templateName.value.trim()) { error.value = l('Введите название шаблона', 'Enter a template name'); return; }
+  templateSaving.value = true;
+  try {
+    await api.changeSearchTools({ kind: 'save', checkId: props.view.checkId, version: props.view.searchVersion, name: templateName.value.trim(), filters });
+    templateDialog.value = false; toolsMode.value = 'templates'; toolsOpen.value = true; await nextTick(); await toolsManager.value?.load();
+    templateNotice.value = l('Шаблон сохранён', 'Template saved'); void api.setPriceInputFocus(false);
+  } catch { error.value = l('Не удалось сохранить шаблон. Проверьте текущий поиск.', 'Could not save template. Check the current search.'); }
+  finally { templateSaving.value = false; }
+}
+function useTemplate(template: SearchTemplate) {
+  if (busy.value || template.itemClass !== props.view.sourceItem?.itemClass) return;
+  const result = applySearchTemplate(template, rows.value);
+  // Do not silently broaden the search by dropping unavailable or ambiguous filters.
+  if (result.missing.length) { templateNotice.value = l('Шаблон не применён. Недоступные свойства: ', 'Template not applied. Unavailable properties: ') + result.missing.join('; '); return; }
+  for (const choice of Object.values(choices)) { choice.enabled = false; choice.expanded = false; }
+  for (const filter of result.filters) Object.assign(choices[filter.row]!, { enabled: true, id: filter.id, min: filter.min?.toString() ?? '', max: filter.max?.toString() ?? '' });
+  templateNotice.value = l('Применён шаблон: ', 'Applied template: ') + template.name;
+}
+const favoriteLeagueLabel = computed(() => {
+  const language = props.language ?? 'ru', entries = bundledLeagues(language), id = props.view.league ?? '';
+  return leagueLabel(entries.find(entry => entry.id === id) ?? { id, text: id, realm: 'poe2' }, language, entries);
+});
+const favoriteDialog = ref(false), favoriteName = ref(''), favoriteSaving = ref(false), favoriteSaved = ref(false);
+const favoriteInput = ref<HTMLInputElement | null>(null);
+function closeFavorite(): void { favoriteDialog.value = false; void api.setPriceInputFocus(false); }
+function openFavorites(): void { closeFavorite(); emit('favorites'); }
+async function persistFavorite(): Promise<void> {
+  if (favoriteSaving.value || !props.view.checkId || props.view.searchVersion === undefined) return;
+  if (!favoriteName.value.trim()) { error.value = props.t('favorites.invalid'); return; }
+  const filters = collectFilters(false, true); if (!filters) return;
+  favoriteSaving.value = true; error.value = '';
+  try {
+    const result = await api.saveFavorite(props.view.checkId, props.view.searchVersion, favoriteName.value.trim(), filters);
+    if (!result.ok) { error.value = props.t('favorites.' + result.code); return; }
+    favoriteSaved.value = true; closeFavorite();
+  } catch { error.value = props.t('favorites.error'); }
+  finally { favoriteSaving.value = false; }
+}
 const editingCombined = ref<number | null>(null);
 const choices = reactive<Record<number, { enabled: boolean; id: string; min: string; max: string; expanded: boolean }>>({});
 for (const row of props.view.modifiers ?? []) {
   const selected = props.view.selectedStats?.find(filter => filter.row === row.key);
   choices[row.key] = { enabled: !!selected, id: selected?.id ?? row.preferredId ?? (row.candidates.length === 1 ? row.candidates[0]!.id : ''), min: selected?.min?.toString() ?? '', max: selected?.max?.toString() ?? '', expanded: false };
 }
+watch(choices, () => { favoriteSaved.value = false; }, { deep: true });
 const rows = computed(() => props.view.modifiers ?? []);
 const displaySegments = (row: ItemStatRow) => row.candidates.some(candidate => /^property\.(lvl|str|dex|int)$/.test(candidate.id))
   ? highlightRequirements(row.segments ?? [{ text: row.text, tone: 'normal' as const }], props.view.characterStats) : row.segments;
@@ -104,26 +156,35 @@ async function inputFocus(event: Event): Promise<void> {
   await api.setPriceInputFocus(true); if (input.isConnected) input.focus();
 }
 onBeforeUnmount(() => { emit('searching', false); void api.setPriceInputFocus(false); });
-async function search(baseOnly = false): Promise<void> {
-  if (busy.value || !props.view.checkId) return;
+function collectFilters(baseOnly = false, allowEmpty = false): SelectedStat[] | null {
   error.value = '';
   const filters: SelectedStat[] = [];
   if (!baseOnly) for (const row of rows.value) {
     const choice = choices[row.key]!; if (!choice.enabled) continue;
-    if (!selectedCandidate(row.key)) { error.value = props.t('price.filters.choose'); return; }
+    if (!selectedCandidate(row.key)) { error.value = props.t('price.filters.choose'); return null; }
     const filter: SelectedStat = { row: row.key, id: choice.id };
     for (const bound of ['min', 'max'] as const) if (choice[bound].trim() !== '') {
       const value = Number(choice[bound].replace(',', '.'));
-      if (!Number.isFinite(value)) { error.value = props.t('price.filters.invalid'); return; }
-      if (isLevel(row.key) && (!Number.isInteger(value) || value < 1)) { error.value = props.t('price.filters.levelInvalid'); return; }
-      if (selectedCandidate(row.key)?.type === 'gem-sockets' && (!Number.isInteger(value) || value < 0 || value > 5)) { error.value = props.t('price.socketInvalid'); return; }
+      if (!Number.isFinite(value)) { error.value = props.t('price.filters.invalid'); return null; }
+      if (isLevel(row.key) && (!Number.isInteger(value) || value < 1)) { error.value = props.t('price.filters.levelInvalid'); return null; }
+      if (selectedCandidate(row.key)?.type === 'gem-sockets' && (!Number.isInteger(value) || value < 0 || value > 5)) { error.value = props.t('price.socketInvalid'); return null; }
       filter[bound] = value;
     }
-    if (filter.min !== undefined && filter.max !== undefined && filter.min > filter.max) { error.value = props.t('price.filters.invalid'); return; }
-    if ((selectedCandidate(row.key)?.id ?? '').startsWith('property.') && selectedCandidate(row.key)?.values.length === 1 && filter.min === undefined && filter.max === undefined) { error.value = props.t('price.filters.levelInvalid'); return; }
+    if (filter.min !== undefined && filter.max !== undefined && filter.min > filter.max) { error.value = props.t('price.filters.invalid'); return null; }
+    if ((selectedCandidate(row.key)?.id ?? '').startsWith('property.') && selectedCandidate(row.key)?.values.length === 1 && filter.min === undefined && filter.max === undefined) { error.value = props.t('price.filters.levelInvalid'); return null; }
     filters.push(filter);
   }
-  if (filters.filter(filter => !filter.id.startsWith('property.')).length > 10 || (!baseOnly && !filters.length)) { error.value = props.t('price.filters.limit'); return; }
+  if (filters.filter(filter => !filter.id.startsWith('property.')).length > 10 || (!baseOnly && !allowEmpty && !filters.length)) { error.value = props.t('price.filters.limit'); return null; }
+  return filters;
+}
+async function search(baseOnly = false, favorite = false): Promise<void> {
+  if (busy.value || !props.view.checkId) return;
+  const filters = collectFilters(baseOnly, favorite);
+  if (!filters) return;
+  if (favorite) {
+    favoriteName.value = props.view.favoriteName ?? props.view.item?.baseType ?? props.view.sourceItem?.title.at(-1) ?? ''; favoriteDialog.value = true;
+    await api.setPriceInputFocus(true); await nextTick(); if (favoriteDialog.value) favoriteInput.value?.focus(); return;
+  }
   busy.value = true; emit('searching', true);
   try { await api.setPriceInputFocus(false); const result = await api.refinePrice(props.view.checkId, filters); if (!result.ok) error.value = props.t('price.filters.' + (result.code === 'invalid' ? 'invalidSelection' : result.code)); }
   catch { error.value = props.t('price.filters.error'); }
@@ -131,6 +192,7 @@ async function search(baseOnly = false): Promise<void> {
 }
 </script>
 <template>
+  <div class="price-filter-block">
   <section class="price-filters price-item-details" :class="'rarity-' + (view.sourceItem?.rarity ?? 'normal')">
     <header v-if="itemTitle.length" class="price-item-header" :class="{ 'single-title': itemTitle.length === 1 }">
       <ItemFrameOrnament :variant="view.sourceItem?.rarity" /><div><p v-for="(line, index) in itemTitle" :key="index">{{ line }}</p></div><ItemFrameOrnament :variant="view.sourceItem?.rarity" class="item-frame-ornament-right" />
@@ -163,9 +225,21 @@ async function search(baseOnly = false): Promise<void> {
     </div>
       </template>
     </template>
-    <p class="status price-filter-help">{{ t('price.filters.clickHint') }}</p>
     <p v-if="!rows.length" class="status">{{ t('price.filters.empty') }}</p>
-    <p v-if="error" class="status warn price-filter-error" role="alert">{{ error }}</p>
-    <div class="buttons price-filter-actions"><button :disabled="busy" @click="search(false)">{{ t(busy ? 'price.filters.searching' : 'price.filters.search') }}</button><button :disabled="busy" @click="search(true)">{{ t('price.filters.base') }}</button></div>
   </section>
+    <div class="buttons price-filter-actions"><button :disabled="busy || favoriteSaving" @click="search(false)">{{ t(busy ? 'price.filters.searching' : 'price.filters.search') }}</button><button :disabled="busy || favoriteSaving" @click="search(true)">{{ t('price.filters.base') }}</button><InfoTip :text="t('price.filters.clickHint')" :label="t('price.info.properties')" /><button class="favorite-add" :disabled="busy || favoriteSaving || view.searchVersion === undefined" :title="t('favorites.add')" :aria-label="t('favorites.add')" @click="search(false, true)">{{ favoriteSaved ? '★' : '☆' }}</button><button class="favorites-open" @click="openFavorites">★ {{ t('favorites.short') }}</button></div>
+    <div class="buttons price-filter-actions"><button :disabled="busy || templateSaving" @click="templateDialog = !templateDialog">{{ l('Сохранить шаблон', 'Save template') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'templates'" @click="showTools('templates')">{{ l('Шаблоны', 'Templates') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'excluded'" @click="showTools('excluded')">{{ l('Исключённые продавцы', 'Excluded sellers') }}</button></div>
+    <form v-if="templateDialog" class="favorite-save-dialog" @submit.prevent="saveTemplate">
+      <label>{{ l('Название шаблона', 'Template name') }}<input v-model="templateName" maxlength="80" @pointerdown="inputFocus" @blur="api.setPriceInputFocus(false)" /></label>
+      <div class="buttons"><button :disabled="busy || templateSaving" type="submit">{{ l('Сохранить', 'Save') }}</button><button type="button" @click="templateDialog = false; api.setPriceInputFocus(false)">{{ l('Отмена', 'Cancel') }}</button></div>
+    </form>
+    <SearchToolsManager v-if="toolsOpen" ref="toolsManager" :mode="toolsMode" :language="language" :item-class="view.sourceItem?.itemClass" @apply="useTemplate" @changed="emit('toolsChanged')" />
+    <p v-if="templateNotice" class="status" role="status">{{ templateNotice }}</p>
+    <section v-if="favoriteDialog" class="favorite-save-dialog" role="dialog" :aria-label="t('favorites.add')" @keydown.esc.stop="closeFavorite">
+      <label>{{ t('favorites.name') }}<input ref="favoriteInput" v-model="favoriteName" maxlength="80" :disabled="favoriteSaving" @pointerdown="inputFocus" @blur="api.setPriceInputFocus(false)" @keydown.enter.prevent="persistFavorite" /></label>
+      <p v-if="view.league" class="status">{{ t('favorites.league') }}: {{ favoriteLeagueLabel }}</p>
+      <div class="buttons"><button :disabled="favoriteSaving" @click="persistFavorite">{{ t('favorites.save') }}</button><button :disabled="favoriteSaving" @click="closeFavorite">{{ t('favorites.cancel') }}</button></div>
+    </section>
+    <p v-if="error" class="status warn price-filter-error" role="alert">{{ error }}</p>
+  </div>
 </template>

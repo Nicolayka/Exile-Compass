@@ -11,7 +11,7 @@ if (getCurrentWindow().label === 'overlay') {
   let last = '';
   // Unlike Electron, an ignored WebView receives no forwarded mousemove. Rust hit-tests the actual DOM regions.
   const update = () => {
-    const regions = Array.from(document.querySelectorAll<HTMLElement>('.card, .stash-grid-handle, .item-tooltip')).map(element => {
+    const regions = Array.from(document.querySelectorAll<HTMLElement>('.card, .stash-grid-handle, .item-tooltip, .info-popover')).map(element => {
       const rect = element.getBoundingClientRect(); return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
     }).filter(rect => rect.width > 0 && rect.height > 0);
     const signature = JSON.stringify(regions);

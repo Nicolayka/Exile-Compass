@@ -1,5 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+function Get-RuntimeSha256([string]$FilePath) {
+    $stream = [System.IO.File]::OpenRead($FilePath)
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    try { return [System.BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '') }
+    finally { $algorithm.Dispose(); $stream.Dispose() }
+}
 $repo = Split-Path -Parent $PSScriptRoot
 $stage = Join-Path $repo '.privacy-work/windows-x86'
 New-Item -ItemType Directory -Force $stage | Out-Null
@@ -7,7 +13,7 @@ $node = Join-Path $stage 'node-v22.24.0-win-x86/node.exe'
 if (-not (Test-Path -LiteralPath $node)) {
     $zip = Join-Path $stage 'node-v22.24.0-win-x86.zip'
     Invoke-WebRequest 'https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x86.zip' -OutFile $zip
-    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '84d57b85e8e4feb8331359194863713979278f5d27e1c50a2cd9a83aacfb532d') { throw 'Node archive hash mismatch' }
+    if ((Get-RuntimeSha256 $zip) -ne '84d57b85e8e4feb8331359194863713979278f5d27e1c50a2cd9a83aacfb532d') { throw 'Node archive hash mismatch' }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
     try {
@@ -20,7 +26,7 @@ if (-not (Test-Path -LiteralPath $node)) {
         }
     } finally { $archive.Dispose() }
 }
-if ((Get-FileHash -LiteralPath $node -Algorithm SHA256).Hash -ne '028b5b7034737b404997f65a9f594100d8cd39e0f138e0aaa56f2c991d16909d') { throw 'Node executable hash mismatch' }
+if ((Get-RuntimeSha256 $node) -ne '028b5b7034737b404997f65a9f594100d8cd39e0f138e0aaa56f2c991d16909d') { throw 'Node executable hash mismatch' }
 $addon = Join-Path $stage 'node_modules/uiohook-napi/build/Release/uiohook_napi.node'
 if (-not (Test-Path -LiteralPath $addon)) {
     & npm install --prefix $stage --ignore-scripts --no-audit --no-fund --cpu=ia32 --os=win32 --save-exact koffi@3.5.0 uiohook-napi@1.5.5 node-gyp@12.1.0

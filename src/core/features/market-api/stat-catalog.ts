@@ -1,3 +1,4 @@
+import { compileStatTemplate as compile } from './stat-values';
 import { propertyKey, firstNumber, meanDamage, requirementProperties, weaponDamage, isWeapon, propertyFilters } from '../price-check/item-properties';
 import { copiedGemSockets } from '../price-check/gem-sockets';
 import { normalizeRarity, type ItemModGroup } from '../price-check/item-parser';
@@ -50,17 +51,6 @@ function patterns(catalog: StatCatalog) {
   }
   return result;
 }
-function compile(template: string): RegExp {
-  let expression = '', start = 0;
-  for (let index = 0; index < template.length; index++) if (template[index] === '#') {
-    let literal = template.slice(start, index);
-    if (literal.endsWith('+')) literal = literal.slice(0, -1);
-    expression += literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([+-]?\\d+(?:[.,]\\d+)?)';
-    start = index + 1;
-  }
-  expression += template.slice(start).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp('^' + expression + '$', 'u');
-}
 export function matchItemStats(item: ParsedItem, catalog: StatCatalog = bundledStats(item.locale)): ItemStatRow[] {
   if (catalog.locale !== item.locale) catalog = bundledStats(item.locale);
   const index = patterns(catalog);
@@ -101,12 +91,12 @@ export function matchItemStats(item: ParsedItem, catalog: StatCatalog = bundledS
   if (isWeapon(item)) {
     const damage = weaponDamage(item);
     const labels = item.locale === 'ru' ? ['УВС', 'Физический УВС', 'Стихийный УВС'] : ['DPS', 'Physical DPS', 'Elemental DPS'];
-    for (const [position, key] of ['dps', 'pdps', 'edps'].entries()) {
-      const value = damage ? Math.round(damage[key as 'dps' | 'pdps' | 'edps'] * 100) / 100 : undefined;
-      const text = labels[position] + ': ' + (value === undefined ? '—' : value);
+    for (const [position, key] of (damage ? ['dps', 'pdps', 'edps'] : []).entries()) {
+      const value = Math.round(damage![key as 'dps' | 'pdps' | 'edps'] * 100) / 100;
+      const text = labels[position] + ': ' + value;
       rows.push({ key: rows.length, text, computed: true, lineIndex: -3 + position,
-        candidates: value === undefined ? [] : [{ id: 'property.' + key, type: 'property', text: labels[position]!, values: [value] }],
-        ...(value === undefined ? {} : { preferredId: 'property.' + key }) });
+        candidates: [{ id: 'property.' + key, type: 'property', text: labels[position]!, values: [value] }],
+        preferredId: 'property.' + key });
     }
   }
   if (normalizeRarity(item.rarity) === 'gem' && !/support|поддерж/i.test(item.itemClass)) {

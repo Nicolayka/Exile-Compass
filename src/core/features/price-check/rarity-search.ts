@@ -4,7 +4,6 @@ export type PriceSearchResult = { id: string; result: string[]; total?: number |
 export type PagedTradeClient = {
   search: (body: SearchBody) => Promise<PriceSearchResult>;
   listings: (ids: string[], queryId: string) => Promise<TradeListing[]>;
-  waitForRequestSlot?: () => Promise<void>;
 };
 export async function searchByRarity(client: PagedTradeClient, body: SearchBody, item: ParsedItem, direction: 'asc'|'desc', cancelled?: () => boolean): Promise<PriceSearchResult> {
   const rarity = normalizeRarity(item.rarity);
@@ -13,8 +12,6 @@ export async function searchByRarity(client: PagedTradeClient, body: SearchBody,
   if (direction === 'desc') kinds.reverse();
   const result: PriceSearchResult = { id:'rarity',result:[],total:0,queryById:{} };
   for (const kind of kinds) {
-    if (cancelled?.()) throw new Error('Search cancelled');
-    await client.waitForRequestSlot?.();
     if (cancelled?.()) throw new Error('Search cancelled');
     const query = structuredClone(body);
     query.sort = {price:'asc'};
@@ -33,8 +30,6 @@ export async function fetchRarityPage(client: PagedTradeClient, search: PriceSea
   for (const id of ids) { const query = search.queryById?.[id]; if (!query) throw new Error('Missing rarity query'); const group = groups.get(query) ?? [];group.push(id);groups.set(query,group); }
   const found: TradeListing[] = [];
   for (const [query,group] of groups) {
-    if (cancelled?.()) throw new Error('Search cancelled');
-    await client.waitForRequestSlot?.();
     if (cancelled?.()) throw new Error('Search cancelled');
     found.push(...await client.listings(group,query));
   }

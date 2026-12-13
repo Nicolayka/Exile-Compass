@@ -12,6 +12,18 @@ import {
 } from '../shared/ipc';
 
 const api: OverlayApi = {
+  searchTools: () => ipcRenderer.invoke(IpcChannel.searchTools),
+  changeSearchTools: action => ipcRenderer.invoke(IpcChannel.searchToolsChange, action),
+  favoriteSearches: () => ipcRenderer.invoke(IpcChannel.favoritesList),
+  saveFavorite: (id, version, name, filters) => ipcRenderer.invoke(IpcChannel.favoritesSave, id, version, name, filters),
+  updateFavorite: (id, patch) => ipcRenderer.invoke(IpcChannel.favoritesUpdate, id, patch),
+  deleteFavorite: id => ipcRenderer.invoke(IpcChannel.favoritesDelete, id),
+  runFavorite: id => ipcRenderer.invoke(IpcChannel.favoritesRun, id),
+  onFavoritesChanged: handler => {
+    const listener = (_event: unknown, entries: Parameters<typeof handler>[0]) => handler(entries);
+    ipcRenderer.on(IpcChannel.favoritesChanged, listener);
+    return () => { ipcRenderer.off(IpcChannel.favoritesChanged, listener); };
+  },
   updates: () => ipcRenderer.invoke(IpcChannel.updatesGet),
   checkUpdates: () => ipcRenderer.invoke(IpcChannel.updatesCheck),
   openUpdate: () => ipcRenderer.invoke(IpcChannel.updatesOpen),
@@ -36,7 +48,9 @@ const api: OverlayApi = {
   onShowOffers: (handler) => { ipcRenderer.on(IpcChannel.offersWindowShow, handler); },
   setContentVisible: (visible) => ipcRenderer.invoke(IpcChannel.overlayContentVisible, visible),
   offers: () => ipcRenderer.invoke(IpcChannel.offersGet) as Promise<TradeState>,
-  offerAction: (id, action) => ipcRenderer.invoke(IpcChannel.offersAction, id, action),
+  offerAction: (id, action, language) => language === undefined
+    ? ipcRenderer.invoke(IpcChannel.offersAction, id, action)
+    : ipcRenderer.invoke(IpcChannel.offersAction, id, action, language),
   onOffersUpdate: (handler) => {
     ipcRenderer.on(IpcChannel.offersUpdated, (_event, payload) => handler(payload as TradeState));
   },

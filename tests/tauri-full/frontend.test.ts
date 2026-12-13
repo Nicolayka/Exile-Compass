@@ -28,3 +28,19 @@ it('delivers price results and queue updates with their original payloads', () =
   expect(price).toHaveBeenCalledWith({ checkId: 'item', searchVersion: 3, appliedStats: 2 });
   expect(offers).toHaveBeenCalledWith({ revision: 7 });
 });
+it('preserves ordinary offer calls and carries an explicit reply language through JSON', async () => {
+  native.invoke.mockClear();
+  await window.marketRitual.offerAction('buyer-1', 'thanks');
+  expect(JSON.parse(JSON.stringify(native.invoke.mock.calls[0]![1]))).toEqual({ channel: IpcChannel.offersAction, args: ['buyer-1', 'thanks'] });
+  await window.marketRitual.offerAction('buyer-1', 'reply-language', 'en');
+  expect(JSON.parse(JSON.stringify(native.invoke.mock.calls[1]![1]))).toEqual({ channel: IpcChannel.offersAction, args: ['buyer-1', 'reply-language', 'en'] });
+});
+it('unsubscribes saved search updates when their panel is closed', () => {
+  const changed = vi.fn();
+  const stop = window.marketRitual.onFavoritesChanged(changed);
+  native.callback!({ payload: { channel: IpcChannel.favoritesChanged, payload: [{ id: 'one' }] } });
+  expect(changed).toHaveBeenCalledOnce();
+  stop();
+  native.callback!({ payload: { channel: IpcChannel.favoritesChanged, payload: [] } });
+  expect(changed).toHaveBeenCalledOnce();
+});

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import UpdateNotice from './UpdateNotice.vue';
+import FavoriteSearches from './FavoriteSearches.vue';
+import SearchToolsManager from './SearchToolsManager.vue';
 import { computed, watch, onMounted, onBeforeUnmount, reactive, ref } from 'vue';
 import GameInfo from './GameInfo.vue';
 import appIcon from '../../assets/marketritual-icon-256.png';
@@ -390,6 +392,9 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <details class="currency-legend"><summary>{{ t('price.currencies') }}</summary>
               <div v-for="currency in currencies.entries" :key="currency.id" class="currency-legend-row"><CurrencyIcon :currency="currency.id" :language="lang" /><span>{{ lang === 'ru' ? currency.ru : currency.en }}</span><code>{{ currency.id }}</code></div>
             </details>
+            <SearchToolsManager :language="lang" mode="excluded" />
+            <FavoriteSearches :language="lang" :t="t" />
+            <SearchToolsManager :language="lang" mode="templates" />
           </section>
           <section v-else-if="activeTab === 'game'">
             <h2>{{ t('section.client') }}</h2>
@@ -454,10 +459,10 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             </section>
           </template>
           <section v-else-if="activeTab === 'about'" class="about-app">
-            <UpdateNotice :t="t" />
-            <img :src="appIcon" class="about-app-icon" alt="MarketRitual" />
-            <h2>MarketRitual</h2>
-            <p>{{ t('about.description') }}</p>
+            <header class="about-app-header">
+              <img :src="appIcon" class="about-app-icon" alt="MarketRitual" />
+              <div class="about-app-intro"><h2>MarketRitual</h2><p>{{ t('about.description') }}</p></div>
+            </header>
             <dl class="about-details">
               <dt>{{ t('about.developer') }}</dt><dd>Nicolayka</dd>
               <dt>{{ t('about.version') }}</dt><dd>{{ appVersion }}</dd>
@@ -466,6 +471,7 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <h3>{{ t('about.community') }}</h3>
             <a href="https://discord.gg/9kdv7sntmn" @click.prevent="openSupport">Discord · discord.gg/9kdv7sntmn</a>
             <p v-if="supportError" class="status warn" role="alert">{{ supportError }}</p>
+            <UpdateNotice :t="t" />
           </section>
           <section v-else-if="activeTab === 'trading'">
             <h2>{{ t('settings.section.trading') }}</h2><p class="status">{{ t('settings.tradingHint') }}</p>

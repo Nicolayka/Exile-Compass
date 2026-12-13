@@ -8,7 +8,7 @@ import { defaultSettings } from '../../../../src/core/platform/settings';
 const message = '@От кого Покупатель: Здравствуйте, хочу купить у вас Тестовый шлем за 2 divine в лиге Тест (секция "Продажа"; позиция: 2 столбец, 3 ряд)';
 const event = parseTradeRequest(message)!;
 function makeController(book: OfferBook, write: (text: string) => void | Promise<void>) {
-  return new OfferController(book, { writeClipboard: write, language: () => 'ru', templates: () => defaultSettings().quickReplies, now: () => 2000 });
+  return new OfferController(book, { writeClipboard: write, templates: () => defaultSettings().quickReplies, now: () => 2000 });
 }
 
 describe('incoming offer queue', () => {
@@ -55,6 +55,38 @@ describe('incoming offer queue', () => {
 });
 
 describe('explicit offer actions', () => {
+  it('uses the request language independently of the buyer name', async () => {
+    const book = new OfferBook();
+    const copied: string[] = [];
+    const ru = book.ingest({ ...event, buyer: 'EnglishName' }, 'ru', 1)!.offer;
+    const en = book.ingest({ ...event, buyer: 'РусскоеИмя', requestLanguage: 'en' }, 'en', 2)!.offer;
+    const unknown = book.ingest({ ...event, buyer: 'Unknown', requestLanguage: null }, 'unknown', 3)!.offer;
+    const controller = makeController(book, text => { copied.push(text); });
+    await controller.perform(ru.id, 'thanks');
+    await controller.perform(en.id, 'thanks');
+    await controller.perform(unknown.id, 'thanks');
+    expect(copied).toEqual(['@EnglishName Спасибо за сделку!', '@РусскоеИмя Thanks for the trade!', '@Unknown Thanks for the trade!']);
+  });
+  it('overrides each card independently and restores automatic detection', async () => {
+    const book = new OfferBook();
+    const first = book.ingest(event, 'a', 1)!.offer;
+    const second = book.ingest({ ...event, buyer: 'Second' }, 'b', 2)!.offer;
+    const copied: string[] = [];
+    const controller = makeController(book, text => { copied.push(text); });
+    expect(await controller.perform(first.id, 'reply-language', 'en')).toEqual({ ok: true, code: 'updated' });
+    expect(copied).toEqual([]);
+    await controller.perform(first.id, 'thanks');
+    await controller.perform(second.id, 'thanks');
+    expect(copied).toEqual(['@Покупатель Thanks for the trade!', '@Second Спасибо за сделку!']);
+    book.ingest(event, 'repeat', 3);
+    expect(book.get(first.id)?.replyLanguage).toBe('en');
+    await controller.perform(first.id, 'reply-language', 'auto');
+    await controller.perform(first.id, 'thanks');
+    expect(copied.at(-1)).toBe('@Покупатель Спасибо за сделку!');
+    expect(await controller.perform(first.id, 'reply-language', 'xx' as 'en')).toMatchObject({ ok: false, code: 'error' });
+    expect(await controller.perform('closed', 'reply-language', 'ru')).toMatchObject({ ok: false, code: 'not-found' });
+    expect(await controller.perform(first.id, 'thanks', 'en')).toMatchObject({ ok: false, code: 'error' });
+  });
   it('prepares addressed replies and game commands, without sending them', () => {
     const book = new OfferBook();
     const offer = book.ingest(event, 'a', 1)!.offer;
@@ -87,6 +119,7 @@ describe('explicit offer actions', () => {
     const controller = makeController(book, () => new Promise<void>(resolve => { release = resolve; }));
     const pending = controller.perform(id, 'sold');
     expect(await controller.perform(id, 'dismiss')).toMatchObject({ code: 'busy' });
+    expect(await controller.perform(id, 'reply-language', 'en')).toMatchObject({ code: 'busy' });
     release();
     await pending;
     expect(book.snapshot().history).toHaveLength(1);

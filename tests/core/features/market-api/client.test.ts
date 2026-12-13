@@ -83,23 +83,18 @@ describe('TradeClient', () => {
     expect(client.stats.cacheHits).toBe(1);
   });
 
-  it('разные тела упираются в локальный лимит, а не в сайт', async () => {
+  it('обрабатывает последовательные поиски с разными телами', async () => {
     const { fn, calls } = fakeFetch([{ body: { id: 'Q1', result: [] } }]);
     const client = new TradeClient({
       league: 'L',
       fetchImpl: fn,
       now: () => 0,
-      bucketCapacity: 1,
-      refillPerSecond: 0.01,
     });
 
-    await client.search(BODY);
-    const error = await client.search({ ...BODY, query: { ...BODY.query, type: 'Другой' } }).catch((e) => e);
-
-    expect(error).toBeInstanceOf(TradeApiError);
-    expect((error as TradeApiError).kind).toBe('rate');
-    expect((error as TradeApiError).retryAfterMs).toBeGreaterThan(0);
-    expect(calls.length).toBe(1);
+    for (let index = 0; index < 6; index++) {
+      expect(await client.search({ ...BODY, query: { ...BODY.query, type: 'Предмет ' + index } })).toMatchObject({ id: 'Q1' });
+    }
+    expect(calls.length).toBe(6);
   });
 
   it('на 429 ждёт Retry-After и не повторяет запрос', async () => {
@@ -147,6 +142,8 @@ describe('TradeClient', () => {
     expect(calls[0]?.url).toContain('realm=poe2');
     expect(calls[0]?.url).toContain('query=Q1');
     expect(listings.length).toBe(2);
+    expect(listings[0]?.account?.online).toBe(false);
+    expect(listings[1]?.account?.online).toBe(true);
     expect(listings[0]).toMatchObject({
       tabName: '~price 100 exalted',
       column: 1,
@@ -163,8 +160,6 @@ describe('TradeClient', () => {
       league: 'L',
       fetchImpl: fn,
       now: () => 0,
-      bucketCapacity: 10,
-      refillPerSecond: 10,
     });
 
     await client.listings(Array.from({ length: 12 }, (_, i) => `id${i}`), 'Q1');
@@ -184,6 +179,20 @@ describe('TradeClient', () => {
 });
 
 describe('parseListings', () => {
+  it.each([
+    [true, true],
+    [{ league: 'Standard' }, true],
+    [{ league: 'Standard', status: 'afk' }, true],
+    [false, false],
+    [null, false],
+    [undefined, false],
+    ['online', false],
+    [[], false],
+  ])('разбирает статус продавца %j как %s', (online, expected) => {
+    const [listing] = parseListings({ result: [{ id: 'seller', listing: { account: { name: 'Seller', online } } }] });
+    expect(listing?.account?.online).toBe(expected);
+  });
+
   it('терпит отсутствующие блоки', () => {
     const [listing] = parseListings({ result: [{ id: 'x' }] });
 

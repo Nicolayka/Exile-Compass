@@ -19,7 +19,7 @@ while (true) {
   const size = Number(raw.readBigUInt64LE(offset)); offset += 8;
   const name = raw.subarray(offset, offset + length).toString(); offset += length;
   assert(!name.includes('..') && !name.includes('\\') && !name.startsWith('/'), name);
-  assert(!/(?:^|\/)(?:settings(?:\..*)?\.json|\.env|\.privacy[^/]*|logs|fixtures|screenshots|calibration[^/]*|stash-tabs[^/]*|window-state[^/]*)(?:\/|$)|\.ini$/i.test(name), name);
+  assert(!/(?:^|\/)(?:settings(?:\..*)?\.json|saved-searches\.json[^/]*|search-tools\.json[^/]*|\.env|\.privacy[^/]*|logs|fixtures|screenshots|calibration[^/]*|stash-tabs[^/]*|window-state[^/]*)(?:\/|$)|\.ini$/i.test(name), name);
   assert(!/electron|chromium/i.test(name), name);
   entries.set(name, raw.subarray(offset, offset + size)); offset += size;
 }
@@ -30,7 +30,7 @@ for (const [name, bytes] of entries) if (/\.(exe|node)$/i.test(name)) {
   assert.equal(bytes.subarray(0,2).toString(), 'MZ', name);
   assert.equal(bytes.readUInt16LE(bytes.readUInt32LE(0x3c) + 4), machine, name + ' architecture');
 }
-const file = path.join(root, `release/tauri/MarketRitual-${version}-tauri-win-${arch}.exe`);
+const file = path.join(root, `release/windows/MarketRitual-${version}-win-${arch}.exe`);
 const exe = fs.readFileSync(file);
 assert.equal(exe.subarray(0,2).toString(), 'MZ');
 const pe = exe.readUInt32LE(0x3c); assert.equal(exe.readUInt16LE(pe+4), machine);

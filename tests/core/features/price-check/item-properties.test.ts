@@ -18,8 +18,9 @@ it('sums multiple elemental ranges and includes chaos in total DPS', () => {
 it('does not fabricate zero DPS for caster weapons without attack data', () => {
   const item = parseItemString('Класс предмета: Жезлы\nРедкость: Волшебный\nЖезл\n--------\nДарует умение: Умение 7 уровня');
   expect(weaponDamage(item)).toBeNull();
-  const row = matchItemStats(item).find(row => row.text.startsWith('УВС:'))!;
-  expect(row.text).toBe('УВС: —'); expect(row.candidates).toEqual([]);
+  expect(matchItemStats(item).filter(row => row.computed)).toEqual([]);
+  expect(matchItemStats(weapon('Physical Damage: 10-20')).filter(row => row.computed)).toEqual([]);
+  expect(matchItemStats(weapon('Physical Damage: unknown\nAttacks per Second: 2')).filter(row => row.computed)).toEqual([]);
 });
 it('routes defences, quality and separate requirements to official filter groups', () => {
   const item = parseItemString('Класс предмета: Нательные доспехи\nРедкость: Редкий\nSynthetic\nОдеяние аскета\n--------\nКачество: +20%\nУклонение: 197\nЭнергетический щит: 63\nТребуется: Уровень 51, 65 Ловк, 65 Инт');

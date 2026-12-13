@@ -4,6 +4,7 @@ import type { GameSnapshot, TradeState } from '../shared/ipc';
 import type { Lang, Point, Rect } from '../shared/types';
 import type { Offer } from '../core/features/offers/book';
 import type { OfferAction } from '../core/features/offers/actions';
+import { validReplyLanguage } from '../core/features/offers/reply-language';
 import { highlightOffer } from '../core/features/stash/offer-highlight';
 import { clampPanelPosition } from '../core/platform/window/panels';
 
@@ -50,6 +51,21 @@ const highlightReason = computed(() => selected.value ? highlightOffer(props.sna
 
 function age(offer: Offer): string { return props.t('offers.age', { seconds: Math.max(0, Math.floor((now.value - offer.receivedAt) / 1000)) }); }
 function conflicts(offer: Offer): number { return props.trade.active.filter(other => other.id !== offer.id && other.league === offer.league && other.section === offer.section && other.column === offer.column && other.row === offer.row).length; }
+function autoReplyLabel(offer: Offer): string {
+  return props.t(offer.requestLanguage ? 'offers.reply.autoDetected' : 'offers.reply.autoFallback', { language: props.t(offer.requestLanguage === 'ru' ? 'offers.reply.ru' : 'offers.reply.en') });
+}
+async function changeReplyLanguage(id: string, event: Event): Promise<void> {
+  const select = event.target as HTMLSelectElement;
+  if (busy.value || !validReplyLanguage(select.value)) return;
+  busy.value = id; feedback.value = ''; copiedText.value = '';
+  try {
+    const result = await api.offerAction(id, 'reply-language', select.value);
+    if (!result.ok) throw new Error('Language update failed');
+  } catch {
+    feedback.value = props.t('offers.actionError');
+    select.value = props.trade.active.find(offer => offer.id === id)?.replyLanguage ?? 'auto';
+  } finally { busy.value = null; }
+}
 async function act(id: string, action: OfferAction): Promise<void> {
   if (busy.value) return;
   if (action === 'select' || action === 'dismiss' || action === 'sold') { confirmed.value = false; emit('highlight', null); }
@@ -132,6 +148,14 @@ onBeforeUnmount(() => { disarm(); if (timer) clearInterval(timer); observer?.dis
         <p class="status">{{ t('offers.location', { tab: offer.section, column: offer.column, row: offer.row }) }}</p>
         <p v-if="conflicts(offer)" class="status warn">{{ t('offers.conflict', { count: conflicts(offer) }) }}</p>
         <template v-if="offer.id === trade.selectedId">
+          <div class="offer-reply-language" @click.stop>
+            <label>{{ t('offers.reply.language') }}<select :value="offer.replyLanguage ?? 'auto'" :disabled="busy !== null" @change="changeReplyLanguage(offer.id, $event)">
+              <option value="auto">{{ autoReplyLabel(offer) }}</option>
+              <option value="ru">{{ t('offers.reply.ru') }}</option>
+              <option value="en">{{ t('offers.reply.en') }}</option>
+            </select></label>
+            <p class="status">{{ t('offers.reply.hint') }}</p>
+          </div>
           <div class="buttons" @click.stop>
             <button v-for="action in ['invite', 'trade', 'wait', 'thanks', 'sold', 'no', 'fixed', 'kick'] as const" :key="action" :disabled="busy !== null" @click="act(offer.id, action)">{{ t('offers.action.' + action) }}</button>
             <button :disabled="busy !== null" @click="act(offer.id, 'dismiss')">{{ t('offers.action.dismiss') }}</button>

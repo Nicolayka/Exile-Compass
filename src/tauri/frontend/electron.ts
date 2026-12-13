@@ -8,4 +8,5 @@ export const contextBridge = { exposeInMainWorld: (name: string, value: unknown)
 export const ipcRenderer = {
   invoke: (channel: string, ...args: unknown[]) => invoke('application_call', { channel, args }),
   on: (channel: string, handler: (...args: any[]) => void) => { const list = handlers.get(channel) ?? []; list.push(handler); handlers.set(channel, list); },
+  off: (channel: string, handler: (...args: any[]) => void) => { handlers.set(channel, (handlers.get(channel) ?? []).filter(entry => entry !== handler)); },
 };

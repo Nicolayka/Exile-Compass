@@ -34,18 +34,38 @@ export function itemCapturePort(enabled: () => boolean): CapturePort {
       target, keysReleased, clipboardSequence: () => sequence(),
       clipboardOwnerProcess: () => { const window = owner(); if (!window) return null; const pid = [0]; processId(window, pid); return pid[0] || -1; },
       readText: () => clipboard.readText(),
-      sendCopy: original => {
+      sendCopy: async original => {
         // Recheck synchronously immediately before sending the single copy command.
         const current = target();
         if (!current || current.identity !== original.identity || current.processId !== original.processId || !keysReleased()) return false;
         if (Math.hypot(current.cursor.x - original.cursor.x, current.cursor.y - original.cursor.y) > 4) return false;
         if (JSON.stringify(current.bounds) !== JSON.stringify(original.bounds)) return false;
-        try { uIOhook.keyTap(UiohookKey.C, [UiohookKey.Ctrl, UiohookKey.Alt]); }
-        catch {
-          try { uIOhook.keyToggle(UiohookKey.C, 'up'); uIOhook.keyToggle(UiohookKey.Ctrl, 'up'); uIOhook.keyToggle(UiohookKey.Alt, 'up'); } catch { /* Best effort release after native input failure. */ }
-          return false;
+        const waitFrame = () => new Promise(resolve => setTimeout(resolve, 40));
+        let copied = false, releaseFailed = false;
+        try {
+          uIOhook.keyToggle(UiohookKey.Ctrl, 'down');
+          uIOhook.keyToggle(UiohookKey.Alt, 'down');
+          await waitFrame();
+          // A frame may have elapsed during Alt+Tab or a mouse movement: never copy another target.
+          const current = target();
+          if (current && current.identity === original.identity && current.processId === original.processId &&
+            JSON.stringify(current.bounds) === JSON.stringify(original.bounds) &&
+            Math.hypot(current.cursor.x - original.cursor.x, current.cursor.y - original.cursor.y) <= 4) {
+            uIOhook.keyTap(UiohookKey.C);
+            copied = true;
+            await waitFrame();
+          }
+        } catch {
+          try { uIOhook.keyToggle(UiohookKey.C, 'up'); } catch { /* Continue releasing the modifiers. */ }
+        } finally {
+          // Release each key independently, including cancellation and native-input failures.
+          for (const key of [UiohookKey.Alt, UiohookKey.Ctrl]) {
+            try { uIOhook.keyToggle(key, 'up'); } catch { releaseFailed = true; }
+          }
         }
-        return true;
+        // Keep the game foreground while it consumes key-up events and clears advanced tooltips.
+        await waitFrame();
+        return copied && !releaseFailed;
       },
       now: () => Date.now(), wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
     };

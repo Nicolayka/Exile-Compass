@@ -1,8 +1,10 @@
 import type { TradeRequestEvent } from '../../platform/client-log/trade-line';
+import { validReplyLanguage, type ReplyLanguageMode } from './reply-language';
 
 export type Offer = Omit<TradeRequestEvent, 'raw'> & {
   id: string; receivedAt: number; lastReceivedAt: number; repeats: number;
   status: 'pending' | 'sold' | 'dismissed' | 'overflow'; closedAt?: number;
+  replyLanguage?: ReplyLanguageMode;
 };
 export type OfferSnapshot = { active: Offer[]; history: Offer[]; selectedId: string | null; overflow: number };
 
@@ -25,6 +27,7 @@ export class OfferBook {
       offer.league === event.league && offer.currency === event.currency && offer.amount === event.amount);
     if (existing) {
       existing.repeats += 1; existing.lastReceivedAt = at;
+      if (event.requestLanguage) existing.requestLanguage = event.requestLanguage;
       return { offer: { ...existing }, repeated: true };
     }
     if (this.active.length >= this.limit) { this.close(this.active[0]!.id, 'overflow', at); this.overflow += 1; }
@@ -39,6 +42,12 @@ export class OfferBook {
     this.selectedId = id; return true;
   }
   get(id: string): Offer | null { const offer = this.active.find(offer => offer.id === id); return offer ? { ...offer } : null; }
+  setReplyLanguage(id: string, language: ReplyLanguageMode): boolean {
+    const offer = this.active.find(entry => entry.id === id);
+    if (!offer || !validReplyLanguage(language)) return false;
+    offer.replyLanguage = language;
+    return true;
+  }
   close(id: string, status: 'sold' | 'dismissed' | 'overflow', at: number): boolean {
     const index = this.active.findIndex(offer => offer.id === id);
     if (index < 0) return false;

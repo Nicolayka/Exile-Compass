@@ -11,7 +11,7 @@ export type CapturePort = {
   clipboardSequence: () => number;
   clipboardOwnerProcess: () => number | null;
   readText: () => Promise<string>;
-  sendCopy: (target: CaptureTarget) => boolean;
+  sendCopy: (target: CaptureTarget) => boolean | Promise<boolean>;
   now: () => number;
   wait: (ms: number) => Promise<void>;
 };
@@ -44,7 +44,7 @@ export async function captureHoveredItem(port: CapturePort): Promise<CaptureResu
     const error = check(); if (error) return failure(error);
     if (!port.keysReleased()) return failure('keys-held');
     const previousSequence = port.clipboardSequence();
-    if (!port.sendCopy(initial)) return failure('input-error');
+    if (!await port.sendCopy(initial)) return failure('input-error');
     const copyDeadline = port.now() + 1200;
     let readFailed = false;
     while (port.now() < copyDeadline) {
