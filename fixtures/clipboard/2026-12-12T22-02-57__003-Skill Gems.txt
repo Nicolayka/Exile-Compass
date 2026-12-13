@@ -1,0 +1,45 @@
+Item Class: Skill Gems
+Rarity: Gem
+Skeletal Sniper
+--------
+Minion, Persistent, Physical, Fire, Chaos, Undead
+Level: 2
+Reservation: 65 Spirit
+--------
+Requires: Level 3, 9 Int
+--------
+Sockets: G G 
+--------
+Activate to summon long-ranged, Reviving Skeletal Snipers that can fire a gas arrow on Command.
+--------
+Minion Info
+--------
+--------
+Command: Gas Arrow 
+--------
+Impact
+--------
+Cooldown Time: 4.00s
+Attack Speed: 120% of base
+Attack Damage: 80%
+--------
+Rain an arrow down from above, creating a cloud of flammable gas that inflicts Necrotic Poison on enemies within it. The cloud will explode if hit by a Detonator Skill, creating a fiery explosion.
+--------
+Impact radius is 1.4 metres
+--------
+Gas Cloud
+--------
+Attack Damage: 220%
+--------
+Inflicts Necrotic Poison on targets within the cloud as though Hitting them
+Gains 20% more Radius per second, up to a maximum of 80%
+Cloud duration is 8 seconds
+Cloud radius is 1.4 metres
+--------
+Explosion
+--------
+Attack Damage: 630%
+--------
+Converts 100% of Physical damage to Fire damage
+--------
+Skills can be managed in the Skills Panel.

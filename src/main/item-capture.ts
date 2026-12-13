@@ -1,0 +1,54 @@
+import koffi from 'koffi';
+import { uIOhook, UiohookKey } from 'uiohook-napi';
+import { clipboard } from 'electron';
+import { createGameWindowReader } from './native-game-window';
+import type { CapturePort, CaptureTarget } from '../core/features/price-check/capture';
+
+let nativePort: Omit<CapturePort, 'enabled'> | null = null;
+
+/** Created on first explicit price request, never used by tests without native mocks. */
+export function itemCapturePort(enabled: () => boolean): CapturePort {
+  if (!nativePort) {
+    if (process.platform !== 'win32') throw new Error('Item capture requires Windows');
+    const user32 = koffi.load('user32.dll');
+    koffi.struct('MR_CAPTURE_POINT', { x: 'long', y: 'long' });
+    const getCursor = user32.func('int __stdcall GetCursorPos(_Out_ MR_CAPTURE_POINT *point)');
+    const keyState = user32.func('short __stdcall GetAsyncKeyState(int key)');
+    const sequence = user32.func('uint32_t __stdcall GetClipboardSequenceNumber()');
+    const owner = user32.func('void * __stdcall GetClipboardOwner()');
+    const processId = user32.func('uint32_t __stdcall GetWindowThreadProcessId(void *window, _Out_ uint32_t *pid)');
+    const readGame = createGameWindowReader();
+    const target = (): CaptureTarget | null => {
+      const game = readGame();
+      if (!game.foreground || game.minimized || !game.bounds || !game.identity || !game.processId) return null;
+      const cursor = { x: 0, y: 0 };
+      if (!getCursor(cursor)) return null;
+      if (cursor.x < game.bounds.x || cursor.y < game.bounds.y || cursor.x >= game.bounds.x + game.bounds.width || cursor.y >= game.bounds.y + game.bounds.height) return null;
+      return { identity: game.identity, processId: game.processId, bounds: game.bounds, cursor };
+    };
+    const keysReleased = (): boolean => {
+      for (let key = 8; key <= 254; key++) if ((keyState(key) & 0x8000) !== 0) return false;
+      return true;
+    };
+    nativePort = {
+      target, keysReleased, clipboardSequence: () => sequence(),
+      clipboardOwnerProcess: () => { const window = owner(); if (!window) return null; const pid = [0]; processId(window, pid); return pid[0] || -1; },
+      readText: () => clipboard.readText(),
+      sendCopy: original => {
+        // Recheck synchronously immediately before sending the single copy command.
+        const current = target();
+        if (!current || current.identity !== original.identity || current.processId !== original.processId || !keysReleased()) return false;
+        if (Math.hypot(current.cursor.x - original.cursor.x, current.cursor.y - original.cursor.y) > 4) return false;
+        if (JSON.stringify(current.bounds) !== JSON.stringify(original.bounds)) return false;
+        try { uIOhook.keyTap(UiohookKey.C, [UiohookKey.Ctrl, UiohookKey.Alt]); }
+        catch {
+          try { uIOhook.keyToggle(UiohookKey.C, 'up'); uIOhook.keyToggle(UiohookKey.Ctrl, 'up'); uIOhook.keyToggle(UiohookKey.Alt, 'up'); } catch { /* Best effort release after native input failure. */ }
+          return false;
+        }
+        return true;
+      },
+      now: () => Date.now(), wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
+    };
+  }
+  return { ...nativePort, enabled };
+}

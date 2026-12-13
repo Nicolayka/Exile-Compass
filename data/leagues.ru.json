@@ -1,0 +1,25 @@
+{
+  "retrievedOn": "2026-12-13",
+  "entries": [
+    {
+      "id": "Conquerors of Wraeclast",
+      "realm": "poe2",
+      "text": "Завоеватели Рэкласта"
+    },
+    {
+      "id": "HC Conquerors of Wraeclast",
+      "realm": "poe2",
+      "text": "HC Conquerors of Wraeclast"
+    },
+    {
+      "id": "Standard",
+      "realm": "poe2",
+      "text": "Стандарт"
+    },
+    {
+      "id": "Hardcore",
+      "realm": "poe2",
+      "text": "Одна жизнь"
+    }
+  ]
+}

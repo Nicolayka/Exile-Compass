@@ -1,0 +1,15 @@
+Item Class: Rings
+Rarity: Magic
+Cobalt Ruby Ring of the Brute
+--------
+Requires: Level 8
+--------
+Item Level: 9
+--------
+{ Implicit Modifier — Elemental, Fire, Resistance }
++26(20-30)% to Fire Resistance
+--------
+{ Prefix Modifier "Cobalt" (Tier: 11) — Mana }
++15(15-24) to maximum Mana
+{ Suffix Modifier "of the Brute" (Tier: 8) — Attribute }
++6(5-8) to Strength

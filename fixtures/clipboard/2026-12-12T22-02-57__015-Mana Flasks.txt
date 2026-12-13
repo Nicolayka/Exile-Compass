@@ -1,0 +1,16 @@
+Item Class: Mana Flasks
+Rarity: Magic
+Grand Mana Flask of the Foliage
+--------
+Recovers 110 Mana over 2,50 Seconds
+Consumes 10 of 75 Charges on use
+Currently has 0 Charges
+--------
+Requires: Level 16
+--------
+Item Level: 17
+--------
+{ Suffix Modifier "of the Foliage" (Tier: 3) }
+Gains 0.15 Charges per Second
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.

@@ -1,0 +1,48 @@
+{
+  "appId": "io.github.nicolayka.marketritual",
+  "productName": "MarketRitual",
+  "directories": {
+    "output": "release/compact",
+    "buildResources": "assets"
+  },
+  "electronDist": "node_modules/electron/dist",
+  "asar": true,
+  "npmRebuild": false,
+  "files": [
+    "dist/main/**/*",
+    "dist/renderer/**/*",
+    "assets/marketritual.ico",
+    "assets/marketritual-icon-256.png",
+    "data/tab-grids.json",
+    "LICENSE",
+    "assets/game-launcher.ps1",
+    "!**/*.map",
+    "!node_modules/uiohook-napi/prebuilds/{darwin-*,linux-*,win32-arm64}/**/*",
+    "!node_modules/uiohook-napi/libuiohook/**/*",
+    "!node_modules/uiohook-napi/src/**/*",
+    "!node_modules/koffi/**/*.{cc,hh,h,c,inc,def}"
+  ],
+  "asarUnpack": [
+    "node_modules/koffi/**/*",
+    "node_modules/@koromix/**/*",
+    "node_modules/uiohook-napi/**/*",
+    "node_modules/node-gyp-build/**/*"
+  ],
+  "win": {
+    "icon": "assets/marketritual.ico",
+    "target": [
+      {
+        "target": "portable",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "artifactName": "MarketRitual-${version}-win-${arch}.${ext}"
+  },
+  "compression": "maximum",
+  "electronLanguages": [
+    "ru",
+    "en-US"
+  ]
+}

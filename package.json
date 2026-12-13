@@ -1,0 +1,54 @@
+{
+  "name": "marketritual",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Торговый оверлей для Path of Exile 2 1.0",
+  "type": "module",
+  "main": "dist/main/index.cjs",
+  "scripts": {
+    "build:main": "vite build --config vite.main.config.ts",
+    "build:renderer": "vite build --config vite.renderer.config.ts",
+    "build": "npm run build:main && npm run build:renderer",
+    "start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-tauri.ps1",
+    "dev": "npm start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "vue-tsc --noEmit",
+    "dist:win": "npm run typecheck && npm run build && electron-builder --win portable --x64 --publish never",
+    "tauri:build:frontend": "vite build --config vite.tauri-full.config.ts",
+    "tauri:build": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-tauri-full.ps1",
+    "tauri:test": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-tauri-full.ps1 -Check",
+    "tauri:full:prepare": "vite build --config vite.tauri-full.config.ts && vite build --config vite.tauri-backend.config.ts && node scripts/pack-tauri-runtime.mjs",
+    "tauri:full:build": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-tauri-full.ps1",
+    "tauri:full:test": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-tauri-full.ps1 -Check",
+    "tauri:prototype:build": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-tauri.ps1",
+    "tauri:prototype:test": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-tauri.ps1 -Check",
+    "tauri:prototype:frontend": "vite build --config vite.tauri.config.ts",
+    "tauri:audit": "node scripts/audit-tauri.mjs",
+    "start:electron": "electron ."
+  },
+  "dependencies": {
+    "koffi": "^3.5.0",
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "electron": "^45.7.0",
+    "electron-builder": "26.18.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.4.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "author": "Nicolayka"
+}

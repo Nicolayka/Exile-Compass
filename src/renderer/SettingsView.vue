@@ -1,0 +1,483 @@
+<script setup lang="ts">
+import UpdateNotice from './UpdateNotice.vue';
+import { computed, watch, onMounted, onBeforeUnmount, reactive, ref } from 'vue';
+import GameInfo from './GameInfo.vue';
+import appIcon from '../../assets/marketritual-icon-256.png';
+import { version as packageVersion } from '../../package.json';
+import StashFrameFields from './StashFrameFields.vue';
+import type { StashAnchor } from '../core/features/stash/highlight';
+import type { StashFrameDraft } from '../shared/ipc';
+import KeyPairInput from './KeyPairInput.vue';
+import { bundledLeagues, leagueLabel, type League } from '../core/features/market-api/leagues';
+import HotkeyInput from './HotkeyInput.vue';
+import CurrencyIcon from './CurrencyIcon.vue';
+import currencies from '../../data/currencies.json';
+import { settingsTabs, type SettingsTab } from './settings-tabs';
+import { validTabProfile, type StashTabProfile } from '../core/features/stash/offer-highlight';
+import { I18n, type Dictionary } from '../core/platform/i18n';
+import en from '../../locales/en.json';
+import ru from '../../locales/ru.json';
+import type { BaseCatalogView, GameSnapshot, SettingsPatch, SettingsView as SettingsModel } from '../shared/ipc';
+import type { Lang } from '../shared/types';
+
+const i18n = new I18n({ ru: ru as Dictionary, en: en as Dictionary }, 'ru');
+const api = window.marketRitual;
+
+const t = (key: string, vars: Record<string, string | number> = {}): string => i18n.t(key, vars);
+const lang = ref<Lang>('ru');
+const saved = ref(false);
+const saving = ref(false);
+const appVersion = ref(packageVersion);
+const gameAutostartAvailable = ref(false);
+const supportError = ref('');
+async function openSupport(): Promise<void> {
+  supportError.value = '';
+  try { await api.openSupport(); } catch { supportError.value = t('about.openFailed'); }
+}
+const saveError = ref('');
+const snapshot = ref<GameSnapshot | null>(null);
+const activeTab = ref<SettingsTab>('general');
+const loaded = ref(false);
+const loadError = ref('');
+const refreshing = ref(false);
+const leagueEntries = ref<League[]>(bundledLeagues('ru'));
+const detectedLeague = ref<string | null>(null);
+const leagueLoading = ref(false), leagueStale = ref(false);
+async function loadLeagues(refresh = false) {
+  if (!api.leagues) return;
+  leagueLoading.value = true;
+  const requested = lang.value;
+  try { const result = await api.leagues(requested, refresh); if (lang.value !== requested) return; leagueEntries.value = result.entries; detectedLeague.value = result.detected; leagueStale.value = result.stale; }
+  catch { leagueStale.value = true; leagueEntries.value = bundledLeagues(lang.value); }
+  finally { leagueLoading.value = false; }
+}
+watch(lang, () => { leagueEntries.value = bundledLeagues(lang.value); void loadLeagues(); });
+const catalogViews = ref<BaseCatalogView[]>([]);
+const updatingCatalogs = ref(false);
+const catalogError = ref('');
+async function updateCatalogs(refresh = false): Promise<void> {
+  if (updatingCatalogs.value) return;
+  updatingCatalogs.value = true; catalogError.value = '';
+  try { catalogViews.value = await api.baseCatalogs(refresh); }
+  catch { catalogError.value = t('settings.catalogError'); }
+  finally { updatingCatalogs.value = false; }
+}
+const pendingOffers = ref(0);
+function onTabKey(event: KeyboardEvent, tab: SettingsTab): void {
+  const index = settingsTabs.indexOf(tab);
+  let next = index;
+  if (event.key === 'ArrowDown') next = (index + 1) % settingsTabs.length;
+  else if (event.key === 'ArrowUp') next = (index - 1 + settingsTabs.length) % settingsTabs.length;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = settingsTabs.length - 1;
+  else return;
+  event.preventDefault();
+  activeTab.value = settingsTabs[next]!;
+  document.getElementById('settings-tab-' + activeTab.value)?.focus();
+}
+function previewLanguage(): void {
+  i18n.setLang(form.uiLanguage === 'auto' ? (navigator.language.startsWith('ru') ? 'ru' : 'en') : form.uiLanguage);
+  lang.value = i18n.language;
+}
+
+const form = reactive({
+  uiLanguage: 'auto' as 'auto' | Lang,
+  league: '',
+  manualInstallDir: '',
+  readLog: false,
+  readConfig: false,
+  priceCheckEnabled: true,
+  characterLevel: '' as number | string, characterStrength: '' as number | string, characterDexterity: '' as number | string, characterIntelligence: '' as number | string,
+  launchWithGame: false,
+  leagueMode: 'auto' as 'auto' | 'manual',
+  openSettingsHotkey: 'Shift+Space',
+  priceCheckHotkey: 'Shift+E',
+  priceMaxListings: 10,
+  priceStatus: 'online' as 'any' | 'online' | 'onlineleague',
+  pricePlacement: 'center' as 'center' | 'cursor',
+  windowX: 0,
+  windowY: 0,
+  windowW: 1920,
+  windowH: 1080,
+  hasWindow: false,
+  correctionX: 0,
+  correctionY: 0,
+  correctionW: 0,
+  correctionH: 0,
+  showWindowFrame: false,
+  stashTabs: [] as StashTabProfile[],
+  doNotDisturb: false,
+  soundEnabled: true,
+  soundVolume: 0.6,
+  anchorOriginX: 0.6,
+  anchorOriginY: 0.25,
+  anchorCellW: 0.025,
+  anchorCellH: 0.045,
+  hasAnchor: false,
+});
+
+const frameSize = computed(() => snapshot.value?.gameWindow ? { width: snapshot.value.gameWindow.width, height: snapshot.value.gameWindow.height } : null);
+const defaultAnchor = computed<StashAnchor>({
+  get: () => ({ originX: form.anchorOriginX, originY: form.anchorOriginY, cellWidth: form.anchorCellW, cellHeight: form.anchorCellH }),
+  set: anchor => { form.hasAnchor = true; form.anchorOriginX = anchor.originX; form.anchorOriginY = anchor.originY; form.anchorCellW = anchor.cellWidth; form.anchorCellH = anchor.cellHeight; },
+});
+const frameTarget = ref<StashTabProfile | 'default' | null>(null);
+const frameEditing = ref(false);
+const frameError = ref('');
+const frameDraft = computed<StashFrameDraft | null>(() => {
+  const target = frameTarget.value;
+  if (target === null || activeTab.value !== 'stash') return null;
+  const draft = target === 'default' ? { label: t('stashFrame.default'), kind: 'normal' as const, anchor: defaultAnchor.value } : { label: target.name || t('stashFrame.unnamed'), kind: target.kind, anchor: target.anchor };
+  if (!validTabProfile({ ...draft, name: 'frame' })) return null;
+  return draft;
+});
+watch(frameDraft, async draft => {
+  try { await api.previewStashFrame(draft ? JSON.parse(JSON.stringify(draft)) : null); }
+  catch { frameError.value = t('stashFrame.error'); }
+}, { deep: true });
+async function editFrame(target: StashTabProfile | 'default', anchor: StashAnchor): Promise<void> {
+  if (frameEditing.value) return;
+  frameTarget.value = null; frameEditing.value = true; frameError.value = '';
+  try {
+    await api.previewStashFrame(null);
+    const result = await api.editStashFrame({ label: target === 'default' ? t('stashFrame.default') : target.name || t('stashFrame.unnamed'), kind: target === 'default' ? 'normal' : target.kind, anchor: { ...anchor } });
+    if (result) {
+      if (target === 'default') { defaultAnchor.value = result; form.hasAnchor = true; }
+      else if (form.stashTabs.includes(target)) target.anchor = result;
+      frameTarget.value = target;
+    }
+  } catch { frameError.value = t('stashFrame.error'); }
+  finally { frameEditing.value = false; }
+}
+onBeforeUnmount(() => { void api.previewStashFrame(null).catch(() => {}); });
+
+function apply(model: SettingsModel): void {
+  form.uiLanguage = model.uiLanguage;
+  form.league = model.league;
+  form.manualInstallDir = model.manualInstallDir ?? '';
+  form.readLog = model.gameFiles.readLog;
+  form.readConfig = model.gameFiles.readConfig;
+  form.priceCheckEnabled = model.priceCheckEnabled;
+  form.openSettingsHotkey = model.openSettingsHotkey ?? model.hotkeys.openSettings ?? 'Shift+Space';
+  appVersion.value = model.appVersion ?? packageVersion;
+  form.characterLevel = model.characterStats?.level ?? ''; form.characterStrength = model.characterStats?.strength ?? ''; form.characterDexterity = model.characterStats?.dexterity ?? ''; form.characterIntelligence = model.characterStats?.intelligence ?? '';
+  form.launchWithGame = model.launchWithGame ?? false;
+  gameAutostartAvailable.value = model.gameAutostartAvailable ?? false;
+  form.leagueMode = model.leagueMode ?? 'auto';
+  detectedLeague.value = model.detectedLeague ?? null;
+  form.priceCheckHotkey = model.priceCheckHotkey;
+  form.priceMaxListings = model.priceMaxListings;
+  form.priceStatus = model.priceStatus;
+  form.pricePlacement = model.pricePlacement;
+  form.hasWindow = Boolean(model.gameWindow);
+  form.hasAnchor = Boolean(model.anchor);
+  form.correctionX = model.windowCorrection.x;
+  form.correctionY = model.windowCorrection.y;
+  form.correctionW = model.windowCorrection.width;
+  form.correctionH = model.windowCorrection.height;
+  form.showWindowFrame = model.showWindowFrame;
+  form.stashTabs = structuredClone(model.stashTabs);
+  form.doNotDisturb = model.doNotDisturb;
+  form.soundEnabled = model.sound.enabled;
+  form.soundVolume = model.sound.volume;
+  if (model.gameWindow) {
+    form.hasWindow = true;
+    form.windowX = model.gameWindow.x;
+    form.windowY = model.gameWindow.y;
+    form.windowW = model.gameWindow.width;
+    form.windowH = model.gameWindow.height;
+  }
+  if (model.anchor) {
+    form.hasAnchor = true;
+    form.anchorOriginX = model.anchor.originX;
+    form.anchorOriginY = model.anchor.originY;
+    form.anchorCellW = model.anchor.cellWidth;
+    form.anchorCellH = model.anchor.cellHeight;
+  }
+  i18n.setLang(model.uiLanguage === 'auto' ? (navigator.language.startsWith('ru') ? 'ru' : 'en') : model.uiLanguage);
+  lang.value = i18n.language;
+}
+
+function useDetected(): void {
+  const rect = snapshot.value?.windowState.detected;
+  if (!rect) return;
+  form.windowX = rect.x; form.windowY = rect.y;
+  form.windowW = rect.width; form.windowH = rect.height;
+  form.hasWindow = true;
+}
+
+async function resetFrame(): Promise<void> {
+  form.hasWindow = false;
+  form.correctionX = form.correctionY = form.correctionW = form.correctionH = 0;
+  await save();
+}
+
+function addStashTab(): void {
+  form.stashTabs.push({ name: '', kind: 'normal', anchor: {
+    originX: form.hasAnchor ? form.anchorOriginX : 0,
+    originY: form.hasAnchor ? form.anchorOriginY : 0,
+    cellWidth: form.hasAnchor ? form.anchorCellW : 0,
+    cellHeight: form.hasAnchor ? form.anchorCellH : 0,
+  } });
+}
+const calibrating = ref(false);
+const calibrationMessage = ref('');
+async function captureTab(tab: StashTabProfile, folder = false): Promise<void> {
+  if (calibrating.value) return;
+  calibrating.value = true; calibrationMessage.value = t(folder ? 'settings.folderCaptureWait' : 'settings.tabCaptureWait');
+  try {
+    const button = await api.stashCapture();
+    if (button && form.stashTabs.includes(tab)) { if (folder && tab.folder) tab.folder.button = button; else if (!folder) tab.button = button; calibrationMessage.value = t('settings.tabCaptureDone'); }
+    else calibrationMessage.value = t('settings.tabCaptureError');
+  } catch { calibrationMessage.value = t('settings.tabCaptureError'); }
+  finally { calibrating.value = false; }
+}
+function changeTabKind(tab: StashTabProfile): void {
+  const factor = tab.kind === 'quad' ? 0.5 : 2;
+  tab.anchor.cellWidth *= factor;
+  tab.anchor.cellHeight *= factor;
+}
+
+async function save(): Promise<void> {
+  if (saving.value) return;
+  saveError.value = '';
+  if (form.hasAnchor && !validTabProfile({ name: 'default', kind: 'normal', anchor: defaultAnchor.value })) { activeTab.value = 'stash'; saveError.value = t('stashFrame.invalid'); return; }
+  if (form.stashTabs.length > 100 || !form.stashTabs.every(validTabProfile) || new Set(form.stashTabs.map(tab => tab.name.trim())).size !== form.stashTabs.length) { activeTab.value = 'stash'; saveError.value = t('settings.invalidTabs'); return; }
+  saving.value = true;
+  try {
+    const patch: SettingsPatch = {
+      priceCheckEnabled: form.priceCheckEnabled,
+      characterStats: { level: form.characterLevel === '' ? null : Number(form.characterLevel), strength: form.characterStrength === '' ? null : Number(form.characterStrength), dexterity: form.characterDexterity === '' ? null : Number(form.characterDexterity), intelligence: form.characterIntelligence === '' ? null : Number(form.characterIntelligence) },
+      launchWithGame: form.launchWithGame,
+      leagueMode: form.leagueMode,
+      openSettingsHotkey: form.openSettingsHotkey.trim(),
+      priceCheckHotkey: form.priceCheckHotkey.trim(),
+      priceMaxListings: form.priceMaxListings,
+      priceStatus: form.priceStatus,
+      stashTabs: form.stashTabs.map(tab => ({ ...tab, name: tab.name.trim(), anchor: { ...tab.anchor }, ...(tab.folder ? { folder: { ...tab.folder, name: tab.folder.name.trim() } } : {}) })),
+      doNotDisturb: form.doNotDisturb,
+      sound: { enabled: form.soundEnabled, volume: form.soundVolume },
+      windowCorrection: { x: form.correctionX, y: form.correctionY, width: form.correctionW, height: form.correctionH },
+      showWindowFrame: form.showWindowFrame,
+      uiLanguage: form.uiLanguage,
+      league: form.league,
+      gameFiles: { readLog: form.readLog, readConfig: form.readConfig },
+      pricePlacement: form.pricePlacement,
+      manualInstallDir: form.manualInstallDir.trim() === '' ? null : form.manualInstallDir.trim(),
+      gameWindow: form.hasWindow
+        ? { x: form.windowX, y: form.windowY, width: form.windowW, height: form.windowH }
+        : null,
+      anchor: form.hasAnchor
+        ? { originX: form.anchorOriginX, originY: form.anchorOriginY, cellWidth: form.anchorCellW, cellHeight: form.anchorCellH }
+        : null,
+    };
+    await api.updateSettings(JSON.parse(JSON.stringify(patch)) as SettingsPatch);
+    snapshot.value = await api.snapshot();
+    saved.value = true;
+    setTimeout(() => (saved.value = false), 2000);
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : String(error)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '').slice(0, 300);
+    saveError.value = /clone/i.test(message) ? t('settings.saveTransferError') : t('settings.saveErrorDetail', { message });
+  } finally { saving.value = false; }
+}
+
+async function pickDir(): Promise<void> {
+  snapshot.value = await api.pickGameDir();
+  form.manualInstallDir = snapshot.value?.installDir ?? form.manualInstallDir;
+}
+
+
+async function reload(): Promise<void> {
+  try {
+    const [settings, state, offers] = await Promise.all([api.settings(), api.snapshot(), api.offers()]);
+    apply(settings); snapshot.value = state; pendingOffers.value = offers.active.length;
+    loaded.value = true; loadError.value = '';
+  } catch { loadError.value = t('settings.loadError'); }
+}
+async function refreshData(): Promise<void> {
+  refreshing.value = true;
+  try { snapshot.value = await api.snapshot(); loadError.value = ''; }
+  catch { loadError.value = t('settings.loadError'); }
+  finally { refreshing.value = false; }
+}
+
+onMounted(() => {
+  void loadLeagues();
+  void updateCatalogs();
+  document.body.classList.add('settings-window');
+  void reload();
+  api.onOffersUpdate(state => { pendingOffers.value = state.active.length; });
+  api.onSnapshotUpdate(state => { snapshot.value = state; });
+  api.onGameWindowUpdate((state) => {
+    if (snapshot.value) {
+      snapshot.value.windowState = state;
+      snapshot.value.gameWindow = state.bounds;
+    }
+  });
+});
+
+onBeforeUnmount(() => document.body.classList.remove('settings-window'));
+</script>
+
+<template>
+  <div class="settings settings-shell" :data-language="lang">
+    <aside class="settings-sidebar">
+      <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" />MarketRitual<small>{{ form.openSettingsHotkey.split('+').join(' + ') }}</small></div>
+      <nav class="settings-nav" role="tablist" aria-orientation="vertical" :aria-label="t('settings.title')">
+        <button v-for="tab in settingsTabs" :id="'settings-tab-' + tab" :key="tab" role="tab" :aria-controls="'settings-panel-' + tab" :aria-selected="activeTab === tab" :tabindex="activeTab === tab ? 0 : -1" :class="{ active: activeTab === tab }" @click="activeTab = tab" @keydown="onTabKey($event, tab)">{{ t('settings.tab.' + tab) }}</button>
+      </nav>
+    </aside>
+    <main class="settings-main">
+      <header class="settings-header"><h1>{{ t('settings.tab.' + activeTab) }}</h1><span class="muted">{{ t('settings.title') }}</span></header>
+      <div class="settings-content">
+        <UpdateNotice v-if="activeTab !== 'about'" compact :t="t" />
+        <p v-if="loadError" class="status warn">{{ loadError }}</p>
+        <div :id="'settings-panel-' + activeTab" role="tabpanel" :aria-labelledby="'settings-tab-' + activeTab" tabindex="0">
+          <template v-if="activeTab === 'general'">
+            <section>
+              <h2>{{ t('settings.startup') }}</h2>
+              <label class="check"><input v-model="form.launchWithGame" data-setting="launch-with-game" type="checkbox" :disabled="!gameAutostartAvailable" />{{ t('settings.launchWithGame') }}</label>
+              <p class="status">{{ t('settings.launchWithGameHint') }}</p>
+              <p v-if="!gameAutostartAvailable" class="status">{{ t('settings.autostartPackagedOnly') }}</p>
+            </section>
+            <section>
+              <h2>{{ t('ui.language') }}</h2>
+              <label>{{ t('ui.language') }}<select v-model="form.uiLanguage" @change="previewLanguage"><option value="auto">{{ t('settings.languageAuto') }}</option><option value="ru">Русский</option><option value="en">English</option></select></label>
+              <h2>{{ t('settings.settingsHotkey') }}</h2>
+              <HotkeyInput v-model="form.openSettingsHotkey" :t="t" />
+              <p class="status">{{ t('settings.openHint') }}</p>
+            </section>
+            <section>
+              <h2>{{ t('settings.section.game') }}</h2>
+              <label>{{ t('settings.gameDir') }}<div class="row"><input v-model="form.manualInstallDir" :placeholder="t('settings.gameDirPlaceholder')" /><button @click="pickDir">{{ t('settings.pickDir') }}</button></div></label>
+            </section>
+            <section>
+              <h2>{{ t('gameFiles.title') }}</h2>
+              <label class="check"><input v-model="form.readConfig" type="checkbox" />{{ t('gameFiles.enableConfig') }}</label>
+              <label class="check"><input v-model="form.readLog" type="checkbox" />{{ t('gameFiles.enableLog') }}</label>
+              <p class="status warn">{{ t('gameFiles.warn') }}</p>
+            </section>
+          </template>
+          <section v-else-if="activeTab === 'price'">
+            <h2>{{ t('settings.section.priceCheck') }}</h2>
+            <p class="status">{{ t('settings.catalogHint') }}</p>
+            <p v-for="entry in catalogViews" :key="entry.locale" class="status">{{ entry.locale.toUpperCase() }}: {{ entry.count }} · {{ new Date(entry.updatedAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB') }}<span v-if="entry.statCount"> · {{ t('settings.statCatalogCount') }}: {{ entry.statCount }}<span v-if="entry.statUpdatedAt"> · {{ new Date(entry.statUpdatedAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB') }}</span></span></p>
+            <button :disabled="updatingCatalogs" @click="updateCatalogs(true)">{{ t(updatingCatalogs ? 'settings.catalogUpdating' : 'settings.catalogRefresh') }}</button>
+            <p v-if="catalogError" class="status warn" role="alert">{{ catalogError }}</p>
+            <label class="check"><input v-model="form.priceCheckEnabled" type="checkbox" />{{ t('settings.priceEnabled') }}</label>
+            <h2>{{ t('settings.priceHotkey') }}</h2>
+            <KeyPairInput v-model="form.priceCheckHotkey" :disabled="!form.priceCheckEnabled" :t="t" />
+            <p class="status">{{ t('settings.priceHotkeyHint') }}</p>
+            <label>{{ t('settings.leagueMode') }}<select v-model="form.leagueMode"><option value="auto">{{ t('settings.leagueAuto') }}</option><option value="manual">{{ t('settings.leagueManual') }}</option></select></label>
+            <p v-if="form.leagueMode === 'auto'" class="status">{{ detectedLeague ? t('settings.leagueDetected') + ': ' + leagueLabel(leagueEntries.find(entry => entry.id === detectedLeague) ?? { id: detectedLeague, text: detectedLeague, realm: 'poe2' }, lang, leagueEntries) : t('settings.leagueUnknown') }}</p>
+            <label>{{ t(form.leagueMode === 'auto' ? 'settings.leagueFallback' : 'settings.league') }}<select v-model="form.league" :disabled="!form.priceCheckEnabled"><option v-if="!leagueEntries.some(entry => entry.id === form.league)" :value="form.league">{{ form.league }}</option><option v-for="entry in leagueEntries" :key="entry.id" :value="entry.id">{{ leagueLabel(entry, lang, leagueEntries) }}</option></select></label>
+            <button :disabled="leagueLoading" @click="loadLeagues(true)">{{ t('settings.leagueRefresh') }}</button>
+            <p v-if="leagueStale" class="status warn">{{ t('settings.leagueStale') }}</p>
+            <label>{{ t('settings.priceStatus') }}<select v-model="form.priceStatus" :disabled="!form.priceCheckEnabled"><option value="online">{{ t('settings.priceStatus.online') }}</option><option value="onlineleague">{{ t('settings.priceStatus.onlineleague') }}</option><option value="any">{{ t('settings.priceStatus.any') }}</option></select></label>
+            <label>{{ t('settings.priceListings') }}<input v-model.number="form.priceMaxListings" type="number" min="1" max="10" :disabled="!form.priceCheckEnabled" /></label>
+            <p class="status">{{ t('settings.hoverCaptureHint') }}</p>
+            <label>{{ t('settings.pricePlacement') }}<select v-model="form.pricePlacement"><option value="center">{{ t('settings.priceCenter') }}</option><option value="cursor">{{ t('settings.priceCursor') }}</option></select></label>
+            <p class="status">{{ t('settings.priceCloseHint') }}</p>
+            <p class="status warn">{{ t('price.baseOnly') }}</p>
+            <h2>{{ t('settings.characterStats') }}</h2>
+            <p class="status">{{ t('settings.characterStatsHint') }}</p>
+            <div class="grid4 character-stats">
+              <label>{{ t('settings.characterLevel') }}<input v-model="form.characterLevel" data-character="level" type="number" min="1" max="100" step="1" /></label>
+              <label>{{ t('settings.characterStrength') }}<input v-model="form.characterStrength" data-character="strength" type="number" min="0" max="20000" step="1" /></label>
+              <label>{{ t('settings.characterDexterity') }}<input v-model="form.characterDexterity" data-character="dexterity" type="number" min="0" max="20000" step="1" /></label>
+              <label>{{ t('settings.characterIntelligence') }}<input v-model="form.characterIntelligence" data-character="intelligence" type="number" min="0" max="20000" step="1" /></label>
+            </div>
+            <details class="currency-legend"><summary>{{ t('price.currencies') }}</summary>
+              <div v-for="currency in currencies.entries" :key="currency.id" class="currency-legend-row"><CurrencyIcon :currency="currency.id" :language="lang" /><span>{{ lang === 'ru' ? currency.ru : currency.en }}</span><code>{{ currency.id }}</code></div>
+            </details>
+          </section>
+          <section v-else-if="activeTab === 'game'">
+            <h2>{{ t('section.client') }}</h2>
+            <div class="buttons"><button :disabled="refreshing" @click="refreshData">{{ refreshing ? t('settings.loading') : t('settings.refreshGame') }}</button></div>
+            <p class="status">{{ t('settings.refreshHint') }}</p>
+            <GameInfo :snapshot="snapshot" :t="t" />
+          </section>
+          <section v-else-if="activeTab === 'overlay'">
+            <h2>{{ t('settings.section.window') }}</h2>
+            <p class="status">{{ t('window.' + (snapshot?.windowState.source ?? 'unavailable')) }}</p>
+            <p v-if="snapshot?.gameWindow" class="status">X: {{ snapshot.gameWindow.x }} · Y: {{ snapshot.gameWindow.y }} · {{ snapshot.gameWindow.width }} × {{ snapshot.gameWindow.height }}</p>
+            <p v-if="snapshot?.windowState.error" class="status warn">{{ t('window.readError') }}</p>
+            <label class="check"><input v-model="form.showWindowFrame" type="checkbox" />{{ t('settings.showFrame') }}</label>
+            <h2>{{ t('settings.correction') }}</h2>
+            <div class="grid4">
+              <label>Δ X<input v-model.number="form.correctionX" type="number" min="-10000" max="10000" /></label>
+              <label>Δ Y<input v-model.number="form.correctionY" type="number" min="-10000" max="10000" /></label>
+              <label>{{ t('settings.width') }} Δ<input v-model.number="form.correctionW" type="number" min="-10000" max="10000" /></label>
+              <label>{{ t('settings.height') }} Δ<input v-model.number="form.correctionH" type="number" min="-10000" max="10000" /></label>
+            </div>
+            <p class="status">{{ t('settings.correctionHint') }}</p>
+            <div class="buttons"><button @click="resetFrame">{{ t('settings.resetFrame') }}</button><button :disabled="!snapshot?.windowState.detected" @click="useDetected">{{ t('settings.copyDetected') }}</button></div>
+            <label class="check"><input v-model="form.hasWindow" type="checkbox" />{{ t('settings.useWindowRect') }}</label>
+            <div class="grid4">
+              <label>X<input v-model.number="form.windowX" type="number" :disabled="!form.hasWindow" /></label>
+              <label>Y<input v-model.number="form.windowY" type="number" :disabled="!form.hasWindow" /></label>
+              <label>{{ t('settings.width') }}<input v-model.number="form.windowW" type="number" :disabled="!form.hasWindow" /></label>
+              <label>{{ t('settings.height') }}<input v-model.number="form.windowH" type="number" :disabled="!form.hasWindow" /></label>
+            </div>
+            <p class="status">{{ t('settings.windowHint') }}</p>
+          </section>
+          <template v-else-if="activeTab === 'stash'">
+            <section>
+              <h2>{{ t('settings.section.anchor') }}</h2>
+              <label class="check"><input v-model="form.hasAnchor" type="checkbox" />{{ t('settings.useAnchor') }}</label>
+              <StashFrameFields v-model="defaultAnchor" kind="normal" :size="frameSize" :label="t('stashFrame.default')" :t="t" @preview="frameTarget = $event ? 'default' : null" @edit="editFrame('default', $event)" />
+              <p class="status">{{ t('settings.anchorHint') }}</p>
+            </section>
+            <section>
+              <p v-if="frameError" class="status warn" role="alert">{{ frameError }}</p>
+              <h2>{{ t('settings.stashTabs') }}</h2><p class="status">{{ t('settings.stashTabsHint') }}</p>
+              <fieldset v-for="(tab, index) in form.stashTabs" :key="index" class="stash-profile">
+                <label>{{ t('settings.tabName') }}<input v-model="tab.name" maxlength="200" /></label>
+                <label>{{ t('settings.tabKind') }}<select v-model="tab.kind" @change="changeTabKind(tab)"><option value="normal">12 × 12</option><option value="quad">24 × 24</option></select></label>
+                <StashFrameFields v-model="tab.anchor" :kind="tab.kind" :size="frameSize" :label="tab.name" :t="t" @preview="frameTarget = $event ? tab : null" @edit="editFrame(tab, $event)" />
+                <label class="check"><input type="checkbox" :checked="!!tab.folder" @change="($event.target as HTMLInputElement).checked ? tab.folder = { name: 'Trade', delayMs: 350 } : delete tab.folder" />{{ t('settings.inFolder') }}</label>
+                <div v-if="tab.folder" class="stash-folder">
+                  <label>{{ t('settings.folderName') }}<input v-model="tab.folder.name" data-profile-field="folder-name" maxlength="200" :placeholder="t('settings.folderPlaceholder')" /></label>
+                  <p class="status">{{ t('settings.folderHint') }}</p>
+                  <button :disabled="calibrating" @click="captureTab(tab, true)">{{ t('settings.folderCapture') }}</button>
+                  <p v-if="tab.folder.button" class="status">{{ t('settings.folderButtonSaved') }} {{ Math.round(tab.folder.button.x * 1000) / 10 }}%, {{ Math.round(tab.folder.button.y * 1000) / 10 }}%</p>
+                  <label>{{ t('settings.folderDelay') }}<input v-model.number="tab.folder.delayMs" type="number" min="100" max="2000" step="50" /></label>
+                </div>
+                <p class="status">{{ t('settings.tabCaptureHint') }}</p>
+                <button :disabled="calibrating" @click="captureTab(tab)">{{ t('settings.tabCapture') }}</button>
+                <p v-if="tab.button" class="status">{{ t('settings.tabButtonSaved') }} {{ Math.round(tab.button.x * 1000) / 10 }}%, {{ Math.round(tab.button.y * 1000) / 10 }}% · {{ tab.button.windowWidth }} × {{ tab.button.windowHeight }}</p>
+                <button v-if="tab.button" @click="delete tab.button">{{ t('settings.tabButtonRemove') }}</button>
+                <button @click="frameTarget = null; form.stashTabs.splice(index, 1)">{{ t('settings.removeTab') }}</button>
+              </fieldset>
+              <p v-if="calibrationMessage" class="status" role="status">{{ calibrationMessage }}</p>
+              <button @click="addStashTab">{{ t('settings.addTab') }}</button>
+            </section>
+          </template>
+          <section v-else-if="activeTab === 'about'" class="about-app">
+            <UpdateNotice :t="t" />
+            <img :src="appIcon" class="about-app-icon" alt="MarketRitual" />
+            <h2>MarketRitual</h2>
+            <p>{{ t('about.description') }}</p>
+            <dl class="about-details">
+              <dt>{{ t('about.developer') }}</dt><dd>Nicolayka</dd>
+              <dt>{{ t('about.version') }}</dt><dd>{{ appVersion }}</dd>
+              <dt>{{ t('about.license') }}</dt><dd>MIT</dd>
+            </dl>
+            <h3>{{ t('about.community') }}</h3>
+            <a href="https://discord.gg/9kdv7sntmn" @click.prevent="openSupport">Discord · discord.gg/9kdv7sntmn</a>
+            <p v-if="supportError" class="status warn" role="alert">{{ supportError }}</p>
+          </section>
+          <section v-else-if="activeTab === 'trading'">
+            <h2>{{ t('settings.section.trading') }}</h2><p class="status">{{ t('settings.tradingHint') }}</p>
+            <label class="check"><input v-model="form.doNotDisturb" type="checkbox" />{{ t('settings.dnd') }}</label>
+            <label class="check"><input v-model="form.soundEnabled" type="checkbox" />{{ t('settings.tradeSound') }}</label>
+            <label>{{ t('settings.soundVolume') }}<input v-model.number="form.soundVolume" type="range" min="0" max="1" step="0.05" /></label>
+            <p class="status">{{ t('offers.pending') }}: {{ pendingOffers }}</p>
+            <button @click="api.showOffers()">{{ t('settings.openOffers') }}</button>
+          </section>
+        </div>
+      </div>
+      <footer class="settings-footer"><p v-if="saveError" class="status warn" role="alert">{{ saveError }}</p><span v-else-if="saved" class="status ok">{{ t('settings.saved') }}</span><span v-else class="muted">{{ t('settings.saveHint') }}</span><button class="primary" :disabled="!loaded || saving" @click="save">{{ t('settings.save') }}</button></footer>
+    </main>
+  </div>
+</template>

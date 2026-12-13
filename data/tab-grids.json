@@ -1,0 +1,84 @@
+{
+  "$comment": "Logical grid types only. User pixel geometry and calibration are not stored here.",
+  "gameVersion": "1.0",
+  "source": "Application grid definitions; no user configuration.",
+  "tabs": [
+    {
+      "kind": "standard",
+      "columns": 12,
+      "rows": 12,
+      "verified": true,
+      "note": "Regular grid model."
+    },
+    {
+      "kind": "double",
+      "columns": 24,
+      "rows": 24,
+      "verified": true,
+      "note": "Regular grid model."
+    },
+    {
+      "kind": "currency",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "stack",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "essence",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "fragment",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "maps",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "flask",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "unique",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "gem",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    },
+    {
+      "kind": "cabinet",
+      "columns": null,
+      "rows": null,
+      "verified": false,
+      "note": "Requires a separate layout model and user calibration."
+    }
+  ]
+}

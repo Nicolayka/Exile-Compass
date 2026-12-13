@@ -1,0 +1,18 @@
+Item Class: Life Flasks
+Rarity: Magic
+Simmering Greater Life Flask of the Foliage
+--------
+Recovers 150 Life over 4 Seconds
+Consumes 10 of 70 Charges on use
+Currently has 70 Charges
+--------
+Requires: Level 10
+--------
+Item Level: 17
+--------
+{ Prefix Modifier "Simmering" (Tier: 3) }
+22(20-23)% of Recovery applied Instantly
+{ Suffix Modifier "of the Foliage" (Tier: 3) }
+Gains 0.15 Charges per Second
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.

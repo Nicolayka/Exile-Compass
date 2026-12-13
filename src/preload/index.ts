@@ -1,0 +1,87 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import {
+  IpcChannel,
+  type DemoCard,
+  type GameSnapshot,
+  type TradeState,
+  type GameWindowView,
+  type OverlayApi,
+  type PriceCheckView,
+  type SettingsPatch,
+  type SettingsView,
+} from '../shared/ipc';
+
+const api: OverlayApi = {
+  updates: () => ipcRenderer.invoke(IpcChannel.updatesGet),
+  checkUpdates: () => ipcRenderer.invoke(IpcChannel.updatesCheck),
+  openUpdate: () => ipcRenderer.invoke(IpcChannel.updatesOpen),
+  onUpdateAvailable: handler => { ipcRenderer.on(IpcChannel.updatesChanged, (_event, state) => handler(state)); },
+  browsePrice: (id, version, options) => ipcRenderer.invoke(IpcChannel.priceBrowse, id, version, options),
+  openSupport: () => ipcRenderer.invoke(IpcChannel.supportOpen),
+  leagues: (lang, refresh) => ipcRenderer.invoke(IpcChannel.leagues, lang, refresh),
+  whisperPrice: (id, version, listingId) => ipcRenderer.invoke(IpcChannel.priceWhisper, id, version, listingId),
+  setPricePanelBounds: (id, rect) => ipcRenderer.invoke(IpcChannel.pricePanelBounds, id, rect),
+  setPriceInputFocus: focused => ipcRenderer.invoke(IpcChannel.priceInputFocus, focused),
+  refinePrice: (id, filters) => ipcRenderer.invoke(IpcChannel.priceCheckRefine, id, filters),
+  closePrice: id => ipcRenderer.invoke(IpcChannel.priceCheckClose, id),
+  previewStashFrame: draft => ipcRenderer.invoke(IpcChannel.stashFramePreview, draft),
+  editStashFrame: draft => ipcRenderer.invoke(IpcChannel.stashFrameEdit, draft),
+  finishStashFrame: (id, anchor) => ipcRenderer.invoke(IpcChannel.stashFrameFinish, id, anchor),
+  onStashFrame: handler => { ipcRenderer.on(IpcChannel.stashFrameChanged, (_event, session) => handler(session)); },
+  baseCatalogs: refresh => ipcRenderer.invoke(IpcChannel.baseCatalogs, refresh),
+  stashArm: (open, folder) => ipcRenderer.invoke(IpcChannel.stashArm, open, folder),
+  stashNavigate: id => ipcRenderer.invoke(IpcChannel.stashNavigate, id),
+  stashCapture: () => ipcRenderer.invoke(IpcChannel.stashCapture),
+  showOffers: () => ipcRenderer.invoke(IpcChannel.offersShow),
+  onShowOffers: (handler) => { ipcRenderer.on(IpcChannel.offersWindowShow, handler); },
+  setContentVisible: (visible) => ipcRenderer.invoke(IpcChannel.overlayContentVisible, visible),
+  offers: () => ipcRenderer.invoke(IpcChannel.offersGet) as Promise<TradeState>,
+  offerAction: (id, action) => ipcRenderer.invoke(IpcChannel.offersAction, id, action),
+  onOffersUpdate: (handler) => {
+    ipcRenderer.on(IpcChannel.offersUpdated, (_event, payload) => handler(payload as TradeState));
+  },
+  snapshot: () => ipcRenderer.invoke(IpcChannel.gameSnapshot) as Promise<GameSnapshot>,
+  settings: () => ipcRenderer.invoke(IpcChannel.settingsGet) as Promise<SettingsView>,
+  updateSettings: (patch: SettingsPatch) => ipcRenderer.invoke(IpcChannel.settingsUpdate, patch) as Promise<SettingsView>,
+  pickGameDir: () => ipcRenderer.invoke(IpcChannel.gameDirPick) as Promise<GameSnapshot>,
+  openSettingsWindow: async () => {
+    await ipcRenderer.invoke(IpcChannel.settingsWindowOpen);
+  },
+  setPanelPosition: async (name, x, y) => {
+    await ipcRenderer.invoke(IpcChannel.panelPositionSet, name, x, y);
+  },
+  setGameFiles: (readLog, readConfig) =>
+    ipcRenderer.invoke(IpcChannel.gameFilesSet, readLog, readConfig) as Promise<GameSnapshot>,
+  priceCheck: () => ipcRenderer.invoke(IpcChannel.priceCheckRun) as Promise<PriceCheckView>,
+  setUiLanguage: async (lang) => {
+    await ipcRenderer.invoke(IpcChannel.uiLanguageSet, lang);
+  },
+  setVisible: async (visible) => {
+    await ipcRenderer.invoke(IpcChannel.overlayVisible, visible);
+  },
+  setInteractive: async (interactive) => {
+    await ipcRenderer.invoke(IpcChannel.overlayInteractive, interactive);
+  },
+  showDemoCard: async () => {
+    await ipcRenderer.invoke(IpcChannel.demoCard);
+  },
+  dumpDiagnostics: () => ipcRenderer.invoke(IpcChannel.diagnosticsDump) as Promise<string | null>,
+  onDemoCard: (handler) => {
+    ipcRenderer.on(IpcChannel.demoCard, (_event, payload) => handler(payload as DemoCard));
+  },
+  onVisibility: (handler) => {
+    ipcRenderer.on(IpcChannel.overlayVisible, (_event, payload) => handler(Boolean(payload)));
+  },
+  onGameWindowUpdate: (handler) => {
+    ipcRenderer.on(IpcChannel.gameWindowUpdated, (_event, payload) => handler(payload as GameWindowView));
+  },
+  onSnapshotUpdate: (handler) => {
+    ipcRenderer.on(IpcChannel.snapshotUpdated, (_event, payload) => handler(payload as GameSnapshot));
+  },
+  onPriceClear: (handler) => { ipcRenderer.on(IpcChannel.priceCheckClear, handler); },
+  onPriceResult: (handler) => {
+    ipcRenderer.on(IpcChannel.priceCheckResult, (_event, payload) => handler(payload as PriceCheckView));
+  },
+};
+
+contextBridge.exposeInMainWorld('marketRitual', api);

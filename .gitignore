@@ -1,0 +1,125 @@
+# ============================================================
+# Секреты и локальные конфигурации — никогда не попадают в git
+# ============================================================
+.env
+.env.*
+!.env.example
+!.env.sample
+*.token
+*token*.json
+*secret*.json
+credentials.json
+credentials.*.json
+secrets/
+secrets.*.json
+config.local.json
+*.local
+.netrc
+_auth.json
+auth.json
+
+# Сертификаты и ключи подписи сборки
+*.pfx
+*.p12
+*.key
+*.pkcs12
+*.kdbx
+
+# ============================================================
+# Локальные данные приложения: токен сайта торговли, профили,
+# журнал переписки и сделок, калибровки
+# ============================================================
+apt-data/
+marketritual-data/
+storage/
+userdata/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-journal
+
+# ============================================================
+# Логи, дампы, отчёты диагностики (могут содержать ник и переписку)
+# ============================================================
+logs/
+*.log
+*.stackdump
+crash-reports/
+diagnostics/
+report-*.zip
+
+# ============================================================
+# Фикстуры: в репозиторий идут только обезличенные образцы
+# ============================================================
+fixtures/private/
+fixtures/raw/
+fixtures/**/*.real.*
+fixtures/**/*pii*
+
+# ============================================================
+# Артефакты сборки и кэши
+# ============================================================
+node_modules/
+dist/
+out/
+build/
+bin/
+release/
+releases/
+*.asar
+*.exe
+*.msi
+*.AppImage
+*.deb
+coverage/
+.nyc_output/
+.cache/
+.vite/
+*.tsbuildinfo
+
+# ============================================================
+# Инструменты, IDE и ОС
+# ============================================================
+# Локальный файл рабочей области VS Code — не публикуем
+MarketRitual.code-workspace
+# Внутренние заметки, план и разбор правил — не публикуются
+/DOCS.md
+
+# Локальные временные каталоги инструментов разработки
+/.q*/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Результаты патчей и слияний
+*.orig
+*.rej
+
+# User settings and privacy-maintenance files (never publish)
+/DOCS/
+/data/README.md
+/PRODUCT.md
+/.privacy-work/
+/.privacy-local/
+**/settings.json
+**/settings.*.json
+**/config.local.*
+**/calibration*.json
+**/stash-tabs*.json
+**/window-state*.json
+*.code-workspace
+*.ini
+!tests/fixtures/config-example.ini
+screenshots/
+assets/ICON.md
+
+# Tauri build outputs and generated schemas
+/src-tauri-prototype/
+/src-tauri-prototype/target/
+/src-tauri-prototype/gen/
+/src-tauri/target/
+/src-tauri/gen/

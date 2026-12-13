@@ -1,0 +1,6 @@
+{
+  "identifier": "ui",
+  "description": "Application windows can call the bounded application bridge; no shell or filesystem plugin.",
+  "windows": ["settings", "overlay"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

@@ -1,0 +1,19 @@
+Item Class: Mana Flasks
+Rarity: Magic
+Dense Medium Mana Flask of the Constant
+--------
+Quality: +10% (augmented)
+Recovers 77 (augmented) Mana over 2,10 (augmented) Seconds
+Consumes 10 of 65 Charges on use
+Currently has 65 Charges
+--------
+Requires: Level 4
+--------
+Item Level: 5
+--------
+{ Prefix Modifier "Dense" (Tier: 6) }
+41(41-45)% increased Recovery rate
+{ Suffix Modifier "of the Constant" (Tier: 6) }
+27(23-30)% increased Charges gained
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.

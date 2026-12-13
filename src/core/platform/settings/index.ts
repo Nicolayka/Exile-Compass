@@ -1,0 +1,330 @@
+import { emptyCharacterStats, validCharacterStats, type CharacterStats } from '../../features/price-check/requirements';
+import { normalizeAccelerator } from '../hotkeys';
+import { parseKeyPair } from '../hotkeys/key-pair';
+import { validTabProfile, type StashTabProfile } from '../../features/stash/offer-highlight';
+import { zeroCorrection, type WindowCorrection } from '../window/game-window';
+import type { CalibrationPreset } from '../../features/stash/geometry';
+import type { QuickReplyTemplate } from '../../features/offers/quick-replies';
+import type { Lang } from '../../../shared/types';
+
+export const SETTINGS_VERSION = 1;
+export type { QuickReplyTemplate };
+
+export type OverlaySettings = {
+  /** Legacy mode retained for profile compatibility; the overlay now follows the game client area. */
+  mode: 'workarea' | 'window';
+  scale: number;
+  hideWhenGameNotFocused: boolean;
+};
+
+export type Settings = {
+  version: number;
+  uiLanguage: 'auto' | Lang;
+  launchWithGame: boolean;
+  characterStats: CharacterStats;
+  overlay: OverlaySettings;
+  sound: { enabled: boolean; volume: number };
+  doNotDisturb: boolean;
+  /**
+   * Доступ к файлам игры. По умолчанию выключено: поддержка GGG 13.12.2026 советует не использовать
+   * инструменты, которые «interact with the game files». Включается осознанно, с предупреждением в UI.
+   */
+  gameFiles: { readLog: boolean; readConfig: boolean };
+  /** Лига для запросов к сайту торговли. Подтверждена живым ответом 13.12.2026. */
+  league: string;
+  leagueMode: 'auto' | 'manual';
+  /** Значения на случай, когда Config.ini не читается, и папка игры, указанная вручную. */
+  manual: {
+    resolution: { width: number; height: number } | null;
+    uiScale: number;
+    /** Игра может стоять на любом диске и вне Steam — тогда каталог задаётся здесь. */
+    installDir: string | null;
+  };
+  /**
+   * Прямоугольник окна игры в экранных координатах. Нужен, чтобы рамка ячейки тайника попадала
+   * в нужное место независимо от расположения панелей. null включает автоматическое определение игровой области через Win32.
+   * Непустое значение включает ручной режим.
+   */
+  gameWindow: { x: number; y: number; width: number; height: number } | null;
+  windowCorrection: WindowCorrection;
+  showWindowFrame: boolean;
+  /** Якорь сетки тайника в долях окна игры. Появляет рамку ячейки; без него подсветка не рисуется. */
+  stashAnchor: { originX: number; originY: number; cellWidth: number; cellHeight: number } | null;
+  stashTabs: StashTabProfile[];
+  priceCheck: { enabled: boolean; placement: 'center' | 'cursor'; maxListings: number; status: 'any' | 'online' | 'onlineleague' };
+  /** Позиции панелей внутри оверлея: игрок держит окно игры сбоку и ставит панели рядом. */
+  panels: Record<string, { x: number; y: number }>;
+  overlayHotkeys: {
+    openSettings: string;
+    priceCheck: string;
+    hideAll: string;
+    openHistory: string;
+    diagnostics: string;
+    demoCard: string;
+  };
+  quickReplies: QuickReplyTemplate[];
+  /** Ключ пресета: `${ширина}x${высота}@ui${масштаб}`. */
+  stashCalibration: Record<string, CalibrationPreset>;
+};
+
+export function defaultSettings(): Settings {
+  return {
+    version: SETTINGS_VERSION,
+    uiLanguage: 'auto',
+    launchWithGame: false,
+    characterStats: emptyCharacterStats(),
+    overlay: { mode: 'window', scale: 1, hideWhenGameNotFocused: true },
+    sound: { enabled: true, volume: 0.6 },
+    doNotDisturb: false,
+    gameFiles: { readLog: false, readConfig: false },
+    league: 'Conquerors of Wraeclast',
+    leagueMode: 'auto',
+    manual: { resolution: null, uiScale: 1, installDir: null },
+    gameWindow: null,
+    windowCorrection: zeroCorrection(),
+    showWindowFrame: false,
+    stashAnchor: null,
+    stashTabs: [],
+    priceCheck: { enabled: true, placement: 'center', maxListings: 10, status: 'online' },
+    panels: {},
+    overlayHotkeys: {
+      openSettings: 'Shift+Space',
+      priceCheck: 'Shift+E',
+      hideAll: 'CommandOrControl+Alt+H',
+      openHistory: 'CommandOrControl+Alt+Y',
+      diagnostics: 'CommandOrControl+Alt+D',
+      demoCard: 'CommandOrControl+Alt+K',
+    },
+    quickReplies: [
+      { id: 'sold', accelerator: 'CommandOrControl+Alt+1', text: { ru: 'Продано, спасибо!', en: 'Sold, thanks!' } },
+      { id: 'no', accelerator: 'CommandOrControl+Alt+2', text: { ru: 'Нет, спасибо.', en: 'No, thanks.' } },
+      {
+        id: 'wait',
+        accelerator: 'CommandOrControl+Alt+3',
+        text: { ru: 'Подожди {time}, я в бою.', en: 'Wait {time}, I am in a fight.' },
+      },
+    ],
+    stashCalibration: {},
+  };
+}
+
+export type MergeResult = { settings: Settings; problems: string[] };
+
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const isString = (value: unknown): value is string => typeof value === 'string';
+
+function mergeCalibration(raw: unknown, problems: string[]): Record<string, CalibrationPreset> {
+  if (typeof raw !== 'object' || raw === null) {
+    problems.push('stashCalibration: не объект, сброшено к пустому');
+    return {};
+  }
+
+  const result: Record<string, CalibrationPreset> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value !== 'object' || value === null) {
+      problems.push(`stashCalibration.${key}: не объект, пропущено`);
+      continue;
+    }
+    const candidate = value as Record<string, unknown>;
+    if (
+      !isNumber(candidate.cellWidth) ||
+      !isNumber(candidate.cellHeight) ||
+      !isNumber(candidate.originX) ||
+      !isNumber(candidate.originY)
+    ) {
+      problems.push(`stashCalibration.${key}: нет числовых cellWidth/cellHeight/originX/originY, пропущено`);
+      continue;
+    }
+    result[key] = {
+      cellWidth: candidate.cellWidth,
+      cellHeight: candidate.cellHeight,
+      originX: candidate.originX,
+      originY: candidate.originY,
+    };
+  }
+  return result;
+}
+
+/** Сборка настроек из произвольного JSON: известные поля берём, неизвестные игнорируем, битые логируем. */
+export function mergeSettings(raw: unknown, base: Settings = defaultSettings()): MergeResult {
+  const problems: string[] = [];
+  if (typeof raw !== 'object' || raw === null) {
+    return { settings: base, problems: ['settings.json не является объектом — применены значения по умолчанию'] };
+  }
+
+  const source = raw as Record<string, unknown>;
+  const settings: Settings = structuredClone(base);
+
+  if (source.uiLanguage === 'auto' || source.uiLanguage === 'ru' || source.uiLanguage === 'en') {
+    settings.uiLanguage = source.uiLanguage;
+  } else if (source.uiLanguage !== undefined) {
+    problems.push('uiLanguage: допустимы auto, ru, en');
+  }
+
+  const overlay = source.overlay as Record<string, unknown> | undefined;
+  if (overlay) {
+    if (overlay.mode === 'workarea' || overlay.mode === 'window') settings.overlay.mode = overlay.mode;
+    if (isNumber(overlay.scale) && overlay.scale >= 0.5 && overlay.scale <= 3) settings.overlay.scale = overlay.scale;
+    else if (overlay.scale !== undefined) problems.push('overlay.scale: диапазон 0.5–3');
+    if (typeof overlay.hideWhenGameNotFocused === 'boolean')
+      settings.overlay.hideWhenGameNotFocused = overlay.hideWhenGameNotFocused;
+  }
+
+  const sound = source.sound as Record<string, unknown> | undefined;
+  if (sound) {
+    if (typeof sound.enabled === 'boolean') settings.sound.enabled = sound.enabled;
+    if (isNumber(sound.volume) && sound.volume >= 0 && sound.volume <= 1) settings.sound.volume = sound.volume;
+  }
+
+  if (validCharacterStats(source.characterStats)) settings.characterStats = { ...source.characterStats };
+  if (typeof source.launchWithGame === 'boolean') settings.launchWithGame = source.launchWithGame;
+  if (typeof source.doNotDisturb === 'boolean') settings.doNotDisturb = source.doNotDisturb;
+
+  const gameFiles = source.gameFiles as Record<string, unknown> | undefined;
+  if (gameFiles) {
+    if (typeof gameFiles.readLog === 'boolean') settings.gameFiles.readLog = gameFiles.readLog;
+    else if (gameFiles.readLog !== undefined) problems.push('gameFiles.readLog: ожидался true или false');
+    if (typeof gameFiles.readConfig === 'boolean') settings.gameFiles.readConfig = gameFiles.readConfig;
+    else if (gameFiles.readConfig !== undefined) problems.push('gameFiles.readConfig: ожидался true или false');
+  }
+
+  if (source.leagueMode === 'manual') settings.leagueMode = 'manual';
+  if (isString(source.league) && source.league.trim() !== '') settings.league = source.league.trim();
+
+  const manual = source.manual as Record<string, unknown> | undefined;
+  if (manual) {
+    const resolution = manual.resolution as Record<string, unknown> | null | undefined;
+    if (resolution && isNumber(resolution.width) && isNumber(resolution.height)) {
+      settings.manual.resolution = { width: resolution.width, height: resolution.height };
+    } else if (resolution !== null && resolution !== undefined) {
+      problems.push('manual.resolution: нужны числовые width и height');
+    }
+    if (isNumber(manual.uiScale) && manual.uiScale >= 0.5 && manual.uiScale <= 3) settings.manual.uiScale = manual.uiScale;
+    else if (manual.uiScale !== undefined) problems.push('manual.uiScale: диапазон 0.5–3');
+
+    if (manual.installDir === null) settings.manual.installDir = null;
+    else if (isString(manual.installDir) && manual.installDir.trim() !== '')
+      settings.manual.installDir = manual.installDir.trim();
+    else if (manual.installDir !== undefined) problems.push('manual.installDir: ожидалась строка или null');
+  }
+
+  const gameWindow = source.gameWindow as Record<string, unknown> | null | undefined;
+  if (gameWindow === null) {
+    settings.gameWindow = null;
+  } else if (gameWindow) {
+    if (
+      isNumber(gameWindow.x) &&
+      isNumber(gameWindow.y) &&
+      isNumber(gameWindow.width) &&
+      isNumber(gameWindow.height) &&
+      gameWindow.width > 0 &&
+      gameWindow.height > 0
+    ) {
+      settings.gameWindow = {
+        x: gameWindow.x,
+        y: gameWindow.y,
+        width: gameWindow.width,
+        height: gameWindow.height,
+      };
+    } else {
+      problems.push('gameWindow: нужны числовые x, y, width, height с width и height больше нуля');
+    }
+  }
+
+  if (typeof source.showWindowFrame === 'boolean') settings.showWindowFrame = source.showWindowFrame;
+  if (source.windowCorrection && typeof source.windowCorrection === 'object') {
+    const correction = source.windowCorrection as Record<string, unknown>;
+    if (['x', 'y', 'width', 'height'].every(key => isNumber(correction[key]) && Math.abs(correction[key] as number) <= 10000)) {
+      settings.windowCorrection = { x: correction.x as number, y: correction.y as number, width: correction.width as number, height: correction.height as number };
+    } else problems.push('windowCorrection: нужны конечные числа от -10000 до 10000');
+  }
+
+  const priceCheck = source.priceCheck as Record<string, unknown> | undefined;
+  if (priceCheck && typeof priceCheck.enabled === 'boolean') settings.priceCheck.enabled = priceCheck.enabled;
+  if (priceCheck && Number.isInteger(priceCheck.maxListings) && (priceCheck.maxListings as number) >= 1 && (priceCheck.maxListings as number) <= 10) settings.priceCheck.maxListings = priceCheck.maxListings as number;
+  else if (priceCheck?.maxListings !== undefined) problems.push('priceCheck.maxListings: нужно целое число от 1 до 10');
+  if (priceCheck && ['any', 'online', 'onlineleague'].includes(priceCheck.status as string)) settings.priceCheck.status = priceCheck.status as Settings['priceCheck']['status'];
+  else if (priceCheck?.status !== undefined) problems.push('priceCheck.status: допустимы any, online, onlineleague');
+  if (priceCheck?.placement === 'center' || priceCheck?.placement === 'cursor') settings.priceCheck.placement = priceCheck.placement;
+  else if (priceCheck?.placement !== undefined) problems.push('priceCheck.placement: center/cursor');
+
+  const anchor = source.stashAnchor as Record<string, unknown> | null | undefined;
+  if (anchor === null) {
+    settings.stashAnchor = null;
+  } else if (anchor) {
+    const values = [anchor.originX, anchor.originY, anchor.cellWidth, anchor.cellHeight];
+    if (values.every((value) => isNumber(value)) && (anchor.cellWidth as number) > 0 && (anchor.cellHeight as number) > 0) {
+      settings.stashAnchor = {
+        originX: anchor.originX as number,
+        originY: anchor.originY as number,
+        cellWidth: anchor.cellWidth as number,
+        cellHeight: anchor.cellHeight as number,
+      };
+    } else {
+      problems.push('stashAnchor: нужны доли originX, originY и положительные cellWidth, cellHeight');
+    }
+  }
+
+  if (Array.isArray(source.stashTabs)) {
+    settings.stashTabs = [];
+    const names = new Set<string>();
+    for (const profile of source.stashTabs) {
+      if (!validTabProfile(profile) || names.has(profile.name.trim())) {
+        problems.push('stashTabs: пропущена некорректная или повторная вкладка');
+        continue;
+      }
+      names.add(profile.name.trim());
+      settings.stashTabs.push({ name: profile.name.trim(), kind: profile.kind, anchor: { ...profile.anchor }, ...(profile.button ? { button: { ...profile.button } } : {}), ...(profile.folder ? { folder: { ...profile.folder, name: profile.folder.name.trim(), ...(profile.folder.button ? { button: { ...profile.folder.button } } : {}) } } : {}) });
+    }
+  }
+
+  const panels = source.panels as Record<string, unknown> | undefined;
+  if (panels) {
+    for (const [name, value] of Object.entries(panels)) {
+      const pos = value as Record<string, unknown> | null;
+      if (pos && isNumber(pos.x) && isNumber(pos.y)) settings.panels[name] = { x: pos.x, y: pos.y };
+      else problems.push(`panels.${name}: нужны числовые x и y`);
+    }
+  }
+
+  const hotkeys = source.overlayHotkeys as Record<string, unknown> | undefined;
+  if (hotkeys) {
+    for (const key of Object.keys(settings.overlayHotkeys) as (keyof Settings['overlayHotkeys'])[]) {      const value = hotkeys[key];
+      if (isString(value) && value.length > 0) settings.overlayHotkeys[key] = value;
+      else if (value !== undefined) problems.push(`overlayHotkeys.${key}: ожидалась строка`);
+    }
+  }
+
+  settings.overlayHotkeys.openSettings = normalizeAccelerator(settings.overlayHotkeys.openSettings) ?? 'Shift+Space';
+
+  // Legacy three-key accelerators migrate to the new two-key default.
+  const pair = parseKeyPair(settings.overlayHotkeys.priceCheck);
+  const signature = (raw: string) => raw.replace('CommandOrControl', 'Ctrl').toLowerCase().split('+').sort().join('+');
+  if (!pair || signature(pair.join('+')) === signature(settings.overlayHotkeys.openSettings)) {
+    settings.overlayHotkeys.priceCheck = signature(settings.overlayHotkeys.openSettings) === signature('Shift+E') ? 'Q+E' : 'Shift+E';
+  } else settings.overlayHotkeys.priceCheck = pair.join('+');
+
+  if (Array.isArray(source.quickReplies)) {
+    const accepted: QuickReplyTemplate[] = [];
+    for (const item of source.quickReplies as unknown[]) {
+      const candidate = item as Record<string, unknown>;
+      const text = candidate?.text as Record<string, unknown> | undefined;
+      if (isString(candidate?.id) && isString(candidate?.accelerator) && isString(text?.ru) && isString(text?.en)) {
+        accepted.push({
+          id: candidate.id,
+          accelerator: candidate.accelerator,
+          text: { ru: text.ru, en: text.en },
+        });
+      } else {
+        problems.push('quickReplies: пропущен шаблон без id/accelerator/text.ru/text.en');
+      }
+    }
+    if (accepted.length > 0) settings.quickReplies = accepted;
+  }
+
+  if (source.stashCalibration !== undefined) {
+    settings.stashCalibration = mergeCalibration(source.stashCalibration, problems);
+  }
+
+  return { settings, problems };
+}

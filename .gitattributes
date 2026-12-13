@@ -1,0 +1,41 @@
+# Нормализация переводов строк: в индексе всегда LF
+* text=auto eol=lf
+
+# Файлы, где CRLF нужен явно
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Бинарные форматы
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.7z binary
+*.zip binary
+*.exe binary
+*.dll binary
+*.node binary
+*.pdb binary
+*.sqlite binary
+
+# Явные текстовые правила
+*.md text eol=lf
+*.json text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.vue text eol=lf
+*.css text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Снапшоты тестов не показывать в diff целиком
+*.snap -diff

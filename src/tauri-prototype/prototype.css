@@ -1,0 +1,13 @@
+html, body { background: transparent; }
+.prototype-settings { min-height: 100vh; box-sizing: border-box; padding: 24px; background: #10151e; color: #dce5f2; }
+.prototype-settings header { display: flex; align-items: center; gap: 16px; }
+.prototype-settings header img { width: 56px; height: 56px; }
+.prototype-settings h1 { margin: 0; font-size: 24px; }
+.prototype-settings section { margin-top: 20px; padding: 16px; border: 1px solid #354159; border-radius: 8px; }
+.prototype-settings textarea { width: 100%; min-height: 160px; resize: vertical; box-sizing: border-box; padding: 10px; background: #080d15; color: #ddd; border: 1px solid #43516c; }
+.prototype-settings .row { flex-wrap: wrap; }
+.prototype-overlay { position: fixed; inset: 0; pointer-events: none; }
+.prototype-price { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; pointer-events: auto; padding: 10px; background: #10151ef5; border: 1px solid #708eb5; border-radius: 8px; }
+.prototype-price > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.prototype-listing { display: grid; grid-template-columns: 90px 1fr; gap: 10px; padding: 7px; border-top: 1px solid #354159; }
+.prototype-note { color: #a7bdd7; font-size: 13px; }

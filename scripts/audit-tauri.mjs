@@ -1,0 +1,30 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+const root = path.resolve(import.meta.dirname, '..');
+const archive = fs.readFileSync(path.join(root, 'dist/tauri-runtime.pack.gz'));
+const id = fs.readFileSync(path.join(root, 'dist/tauri-runtime.id'), 'utf8').trim();
+assert.equal(createHash('sha256').update(archive).digest('hex'), id);
+const raw = gunzipSync(archive); const entries = new Map(); let offset = 0;
+while (true) {
+  const length = raw.readUInt32LE(offset); offset += 4; if (!length) break;
+  const size = Number(raw.readBigUInt64LE(offset)); offset += 8;
+  const name = raw.subarray(offset, offset + length).toString(); offset += length;
+  assert(!name.includes('..') && !name.includes('\\') && !name.startsWith('/'), name);
+  assert(!/(?:^|\/)(?:settings(?:\..*)?\.json|\.env|\.privacy[^/]*|logs|fixtures|screenshots|calibration[^/]*|stash-tabs[^/]*|window-state[^/]*)(?:\/|$)|\.ini$/i.test(name), name);
+  assert(!/electron|chromium/i.test(name), name);
+  entries.set(name, raw.subarray(offset, offset + size)); offset += size;
+}
+assert.equal(offset, raw.length);
+for (const name of ['node.exe','NODE-LICENSE','LICENSE','service.cjs','assets/game-launcher.ps1','data/tab-grids.json','node_modules/koffi/LICENSE.txt','node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.node','node_modules/uiohook-napi/prebuilds/win32-x64/uiohook-napi.node']) assert(entries.has(name), name);
+assert(!/require\(["']electron["']\)/.test(entries.get('service.cjs').toString()));
+for (const name of ['node.exe','node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.node','node_modules/uiohook-napi/prebuilds/win32-x64/uiohook-napi.node']) assert.equal(entries.get(name).subarray(0,2).toString(), 'MZ');
+const file = path.join(root, 'release/tauri/MarketRitual-0.1.0-tauri-win-x64.exe');
+const exe = fs.readFileSync(file);
+assert.equal(exe.subarray(0,2).toString(), 'MZ');
+const pe = exe.readUInt32LE(0x3c); assert.equal(exe.readUInt16LE(pe+4), 0x8664);
+assert(exe.includes(archive), 'The EXE must include the current runtime archive');
+assert(exe.includes(Buffer.from(id)), 'The EXE must include the current runtime identifier');
+console.log(JSON.stringify({ file: path.relative(root,file), bytes: exe.length, MiB: Number((exe.length/1048576).toFixed(2)), runtimeFiles: entries.size, unpackedRuntimeMiB: Number((raw.length/1048576).toFixed(2)), sha256: createHash('sha256').update(exe).digest('hex') }, null, 2));

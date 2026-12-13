@@ -1,0 +1,242 @@
+import HotkeyInput from '../../src/renderer/HotkeyInput.vue';
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
+import SettingsView from '../../src/renderer/SettingsView.vue';
+import App from '../../src/renderer/App.vue';
+import KeyPairInput from '../../src/renderer/KeyPairInput.vue';
+import type { OverlayApi, PriceCheckView, StashFrameView } from '../../src/shared/ipc';
+import { settingsModel, gameSnapshot, emptyTrade } from './settings-fixtures';
+
+let wrapper: VueWrapper | null = null;
+let frameHandler: ((value: StashFrameView | null) => void) | null = null;
+let clearHandler: (() => void) | null = null;
+let priceHandler: ((value: PriceCheckView) => void) | null = null;
+const api = {
+  openSupport: vi.fn(),
+  whisperPrice: vi.fn(), leagues: vi.fn(),
+  refinePrice: vi.fn(), setPricePanelBounds: vi.fn(), setPriceInputFocus: vi.fn(), closePrice: vi.fn(),
+  previewStashFrame: vi.fn(), editStashFrame: vi.fn(), finishStashFrame: vi.fn(), onStashFrame: vi.fn(),
+  settings: vi.fn(), snapshot: vi.fn(), offers: vi.fn(), updateSettings: vi.fn(), pickGameDir: vi.fn(),
+  onOffersUpdate: vi.fn(), onSnapshotUpdate: vi.fn(), onGameWindowUpdate: vi.fn(), onShowOffers: vi.fn(),
+  onPriceClear: vi.fn(), onDemoCard: vi.fn(), onPriceResult: vi.fn(), setContentVisible: vi.fn(), setInteractive: vi.fn(),
+  baseCatalogs: vi.fn(), stashCapture: vi.fn(), showOffers: vi.fn(), setPanelPosition: vi.fn(),
+};
+beforeEach(() => {
+  vi.clearAllMocks(); priceHandler = null; clearHandler = null;
+  frameHandler = null; api.onStashFrame.mockImplementation(handler => { frameHandler = handler; });
+  api.previewStashFrame.mockResolvedValue(undefined);
+  api.editStashFrame.mockResolvedValue(null);
+  api.onPriceClear.mockImplementation(handler => { clearHandler = handler; });
+  api.baseCatalogs.mockResolvedValue([{ locale: 'ru', count: 3503, updatedAt: 1797120000000 }]);
+  api.settings.mockResolvedValue(settingsModel()); api.snapshot.mockResolvedValue(gameSnapshot());
+  api.offers.mockResolvedValue(emptyTrade()); api.updateSettings.mockResolvedValue(settingsModel());
+  api.setContentVisible.mockResolvedValue(undefined); api.setInteractive.mockResolvedValue(undefined);
+  api.onPriceResult.mockImplementation(handler => { priceHandler = handler; });
+  window.marketRitual = api as unknown as OverlayApi;
+});
+afterEach(() => { wrapper?.unmount(); wrapper = null; document.body.innerHTML = ''; });
+async function settings() { wrapper = mount(SettingsView); await flushPromises(); return wrapper; }
+
+describe('vertical settings pages', () => {
+  it('starts on General with seven vertical tabs and no in-game key display', async () => {
+    const view = await settings();
+    expect(view.get('[role="tablist"]').attributes('aria-orientation')).toBe('vertical');
+    expect(view.findAll('[role="tab"]')).toHaveLength(7);
+    expect(view.get('#settings-tab-general').attributes('aria-selected')).toBe('true');
+    expect(view.text()).toContain('Shift + Space');
+    expect(view.text()).not.toContain('Клавиши в игре');
+    expect(view.find('.game-info').exists()).toBe(false);
+    await view.get('#settings-tab-game').trigger('click');
+    expect(view.get('.game-info').text()).toContain('1920 × 1080');
+    expect(view.get('.game-info').text()).toContain('Vulkan');
+    expect(view.get('.game-info').text()).toContain('Оконный');
+  });
+  it('refreshes game data without resetting edits from another tab', async () => {
+    const view = await settings();
+    await view.get('input[placeholder]').setValue('D:/Unsaved/PoE2');
+    await view.get('#settings-tab-game').trigger('click');
+    await view.findAll('button').find(button => button.text() === 'Обновить данные игры')!.trigger('click');
+    await flushPromises();
+    expect(api.snapshot).toHaveBeenCalledTimes(2);
+    expect(api.settings).toHaveBeenCalledTimes(1);
+    await view.get('#settings-tab-general').trigger('click');
+    expect((view.get('input[placeholder]').element as HTMLInputElement).value).toBe('D:/Unsaved/PoE2');
+  });
+  it('saves an arbitrary two-key pair and price filters, and allows disabling checks', async () => {
+    const view = await settings();
+    const settingsKeys = view.getComponent(HotkeyInput).findAll('select');
+    await settingsKeys[0]!.setValue('Ctrl');
+    await settingsKeys[1]!.setValue('F2');
+    await view.get('#settings-tab-price').trigger('click');
+    const picker = view.getComponent(KeyPairInput);
+    await picker.findAll('select')[0]!.setValue('Q');
+    await picker.findAll('select')[1]!.setValue('E');
+    const status = view.findAll('select').find(select => select.find('option[value="onlineleague"]').exists())!;
+    await status.setValue('any');
+    await view.get('input[max="10"]').setValue('7');
+    await view.get('select:has(option[value="cursor"])').setValue('cursor');
+    await view.findAll('input[type="checkbox"]')[0]!.setValue(false);
+    await view.get('.settings-footer button').trigger('click'); await flushPromises();
+    expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ openSettingsHotkey: 'Ctrl+F2', priceCheckHotkey: 'Q+E', priceMaxListings: 7, priceStatus: 'any', pricePlacement: 'cursor', priceCheckEnabled: false }));
+  });
+  it('records a tab button into the unsaved profile and saves it with the grid', async () => {
+    const model = settingsModel();
+    model.stashTabs = [{ name: 'Продажа', kind: 'normal', anchor: { originX: .02, originY: .15, cellWidth: .025, cellHeight: .045 } }];
+    api.settings.mockResolvedValue(model);
+    api.updateSettings.mockImplementation(async patch => { structuredClone(patch); return settingsModel(); });
+    const point = { x: .1, y: .1, windowWidth: 1920, windowHeight: 1000 };
+    api.stashCapture.mockResolvedValue(point);
+    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    await view.findAll('button').find(button => button.text() === 'Запомнить кнопку вкладки через 3 с')!.trigger('click');
+    await flushPromises();
+    expect(view.text()).toContain('Положение записано');
+    expect(api.updateSettings).not.toHaveBeenCalled();
+    await view.get('.settings-footer button').trigger('click'); await flushPromises();
+    expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ stashTabs: [expect.objectContaining({ name: 'Продажа', button: point })] }));
+    expect(view.text()).toContain('Сохранено');
+  });
+  it('records a parent folder separately and sends a cloneable nested profile to main', async () => {
+    const model = settingsModel(); model.stashTabs = [{ name: 'price 1 exalted', kind: 'normal', anchor: { originX: .02, originY: .15, cellWidth: .025, cellHeight: .045 } }];
+    api.settings.mockResolvedValue(model);
+    api.updateSettings.mockImplementation(async patch => { structuredClone(patch); return settingsModel(); });
+    const point = { x: .12, y: .05, windowWidth: 1920, windowHeight: 993 }; api.stashCapture.mockResolvedValue(point);
+    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    const profile = view.get('.stash-profile'); await profile.get('input[type="checkbox"]').setValue(true);
+    expect((profile.get('[data-profile-field="folder-name"]').element as HTMLInputElement).value).toBe('Trade');
+    await profile.get('[data-profile-field="folder-name"]').setValue('Трейд');
+    await profile.findAll('button').find(button => button.text() === 'Запомнить кнопку папки через 3 с')!.trigger('click'); await flushPromises();
+    await view.get('.settings-footer button').trigger('click'); await flushPromises();
+    expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ stashTabs: [expect.objectContaining({ folder: { name: 'Трейд', button: point, delayMs: 350 } })] }));
+    expect(view.text()).toContain('Сохранено'); expect(view.text()).not.toContain('settings.x');
+  });
+  it('refreshes catalogs without resetting unsaved price settings', async () => {
+    const view = await settings(); await view.get('#settings-tab-price').trigger('click');
+    expect(api.baseCatalogs).toHaveBeenCalledWith(false);
+    expect(view.text()).toContain('RU: 3503');
+    await view.get('input[max="10"]').setValue('7');
+    await view.findAll('button').find(button => button.text() === 'Обновить базы и модификаторы')!.trigger('click');
+    await flushPromises();
+    expect(api.baseCatalogs).toHaveBeenLastCalledWith(true);
+    expect((view.get('input[max="10"]').element as HTMLInputElement).value).toBe('7');
+    expect(api.settings).toHaveBeenCalledTimes(1);
+  });
+  it('previews numeric stash changes and accepts graphical edits into the unsaved form', async () => {
+    const model = settingsModel();
+    model.stashTabs = [{ name: 'Продажа', kind: 'normal', anchor: { originX: .02, originY: .15, cellWidth: .025, cellHeight: .045 } }];
+    api.settings.mockResolvedValue(model);
+    const edited = { originX: .05, originY: .1, cellWidth: .02, cellHeight: .04 };
+    api.editStashFrame.mockResolvedValue(edited);
+    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    const profile = view.get('.stash-profile');
+    await profile.findAll('button').find(button => button.text() === 'Показать рамку')!.trigger('click'); await flushPromises();
+    expect(api.previewStashFrame).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Продажа', kind: 'normal' }));
+    await profile.get('[data-frame-field="width"]').setValue('600'); await flushPromises();
+    expect(api.previewStashFrame).toHaveBeenLastCalledWith(expect.objectContaining({ anchor: expect.objectContaining({ cellWidth: 600 / 12 / 1920 }) }));
+    await profile.findAll('button').find(button => button.text() === 'Править курсором по шагам')!.trigger('click'); await flushPromises();
+    expect(api.editStashFrame).toHaveBeenCalled(); expect(api.updateSettings).not.toHaveBeenCalled();
+    await view.get('.settings-footer button').trigger('click'); await flushPromises();
+    expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ stashTabs: [expect.objectContaining({ anchor: edited })] }));
+    await view.get('#settings-tab-general').trigger('click'); await flushPromises();
+    expect(api.previewStashFrame).toHaveBeenLastCalledWith(null);
+  });
+  it('keeps the previous stash geometry when the graphical editor is cancelled', async () => {
+    const model = settingsModel(); model.stashTabs = [{ name: 'Продажа', kind: 'normal', anchor: { originX: .02, originY: .15, cellWidth: .025, cellHeight: .045 } }];
+    api.settings.mockResolvedValue(model); api.editStashFrame.mockResolvedValue(null);
+    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    await view.get('.stash-profile').findAll('button').find(button => button.text() === 'Править курсором по шагам')!.trigger('click'); await flushPromises();
+    await view.get('.settings-footer button').trigger('click'); await flushPromises();
+    expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ stashTabs: model.stashTabs }));
+  });
+  it('shows a standalone stash preview and hides it when the session is cleared', async () => {
+    wrapper = mount(App); await flushPromises();
+    frameHandler!({ id: 1, editable: false, draft: { label: 'Продажа', kind: 'normal', anchor: { originX: .1, originY: .1, cellWidth: .02, cellHeight: .03 } } });
+    await flushPromises(); expect(wrapper.find('.stash-grid-frame').exists()).toBe(true);
+    expect(api.setContentVisible).toHaveBeenLastCalledWith(true);
+    frameHandler!(null); await flushPromises(); expect(wrapper.find('.stash-grid-frame').exists()).toBe(false);
+    expect(api.setContentVisible).toHaveBeenLastCalledWith(false);
+  });
+  it('replaces base results with the confirmed filtered response, including zero results', async () => {
+    wrapper = mount(App); await flushPromises();
+    const base: PriceCheckView = { state: 'ok', ranAt: 1, checkId: 'item', searchVersion: 1, appliedStats: 0, totalMatches: 100, selectedStats: [], modifiers: [{ key: 0, text: '+23 Life', preferredId: 'explicit.life', candidates: [{ id: 'explicit.life', type: 'explicit', text: '# Life', values: [23] }] }], listings: [{ price: '1 divine', account: 'Example', online: true, tab: null, column: null, row: null, tooltip: { lines: [], frameType: null, width: null, height: null } }] };
+    priceHandler!(base); await flushPromises(); expect(wrapper.text()).toContain('Всего объявлений: 100');
+    api.refinePrice.mockImplementation(async (_id, selected) => { priceHandler!({ ...base, state: 'no-results', ranAt: 2, searchVersion: 2, selectedStats: selected, appliedStats: selected.length, totalMatches: 0, listings: [] }); return { ok: true, code: 'ready' }; });
+    await wrapper.get('.price-property-toggle').trigger('click'); await wrapper.findAll('.price-filter-range input')[0]!.setValue('999');
+    await wrapper.findAll('.price-filter-actions button')[0]!.trigger('click'); await flushPromises();
+    expect(api.refinePrice).toHaveBeenCalledWith('item', [{ row: 0, id: 'explicit.life', min: 999 }]);
+    expect(wrapper.text()).toContain('Поиск №2: применено свойств 1'); expect(wrapper.text()).toContain('Всего объявлений: 0'); expect(wrapper.find('.listings').exists()).toBe(false);
+  });
+  it('previews and saves the selected UI language', async () => {
+    const view = await settings();
+    await view.get('select').setValue('en');
+    expect(view.get('#settings-tab-general').text()).toBe('General');
+    await view.get('.settings-footer button').trigger('click'); await flushPromises();
+    expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ uiLanguage: 'en' }));
+  });
+});
+
+describe('overlay at startup', () => {
+  it('has no permanent panel and reports no visible content until a price result arrives', async () => {
+    wrapper = mount(App); await flushPromises();
+    expect(wrapper.find('.panel').exists()).toBe(false);
+    expect(wrapper.find('.card').exists()).toBe(false);
+    expect(api.setContentVisible).toHaveBeenLastCalledWith(false);
+    priceHandler!({ state: 'empty', ranAt: 1 }); await flushPromises();
+    expect(wrapper.find('.card').exists()).toBe(true);
+    expect(api.setContentVisible).toHaveBeenLastCalledWith(true);
+    vi.useFakeTimers();
+    try {
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(wrapper.find('.card').exists()).toBe(true);
+    } finally { vi.useRealTimers(); }
+    clearHandler!(); await flushPromises();
+    expect(wrapper.find('.card').exists()).toBe(false);
+    priceHandler!({ state: 'empty', ranAt: 2 }); await flushPromises();
+    await wrapper.get('.card .close').trigger('click'); await flushPromises();
+    expect(api.setContentVisible).toHaveBeenLastCalledWith(false);
+  });
+});
+
+it('sends a listing through the narrow ID-only API and prevents a duplicate button send', async () => {
+  api.whisperPrice.mockResolvedValue({ ok: true, code: 'sent' });
+  wrapper = mount(App); await flushPromises();
+  priceHandler!({ state: 'ok', ranAt: 1, checkId: 'item', searchVersion: 3, listings: [{ id: 'listing', canWhisper: true, whisperText: '@Synthetic hello', amount: 1, currency: 'alch', price: '1 alch', account: 'Synthetic', online: true, tab: null, column: null, row: null, tooltip: { lines: [], frameType: null, width: null, height: null } }] });
+  await flushPromises(); expect(wrapper.get('.currency-icon').attributes('alt')).toBe('Сфера алхимии');
+  expect(wrapper.get('.listings li').element.lastElementChild).toBe(wrapper.get('.listing-whisper').element);
+  expect(wrapper.get('.listing-whisper').attributes('title')).toBe('Написать');
+  await wrapper.get('.listing-whisper').trigger('click'); await flushPromises();
+  expect(wrapper.get('[role="dialog"]').text()).toContain('@Synthetic hello');
+  expect(api.whisperPrice).not.toHaveBeenCalled();
+  await wrapper.get('.seller-whisper-popup .close').trigger('click');
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+  await wrapper.get('.listing-whisper').trigger('click');
+  await wrapper.get('.seller-whisper-send').trigger('click'); await flushPromises();
+  expect(api.whisperPrice).toHaveBeenCalledExactlyOnceWith('item', 3, 'listing');
+  expect(wrapper.get('.listing-whisper').attributes('disabled')).toBeDefined();
+});
+
+it('shows app information and opens only the supplied Discord link on a user click', async () => {
+  const model = settingsModel(); model.appVersion = '0.2.3'; api.settings.mockResolvedValue(model);
+  api.openSupport.mockResolvedValue(undefined);
+  const view = await settings(); await view.get('#settings-tab-about').trigger('click');
+  expect(view.get('.about-app').text()).toContain('Nicolayka');
+  expect(view.get('.about-app').text()).toContain('0.2.3');
+  expect(view.get('.about-app a').attributes('href')).toBe('https://discord.gg/9kdv7sntmn');
+  expect(api.openSupport).not.toHaveBeenCalled();
+  await view.get('.about-app a').trigger('click'); await flushPromises();
+  expect(api.openSupport).toHaveBeenCalledOnce();
+});
+
+it('keeps game autostart in General and saves it only with the Settings button', async () => {
+  const model = settingsModel(); model.gameAutostartAvailable = true; model.launchWithGame = false; api.settings.mockResolvedValue(model);
+  const view = await settings(); await view.get('[data-setting="launch-with-game"]').setValue(true);
+  expect(api.updateSettings).not.toHaveBeenCalled();
+  await view.get('.settings-footer button').trigger('click'); await flushPromises();
+  expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ launchWithGame: true }));
+});
+it('saves character values for comparing requirements, retaining blank values as unknown', async () => {
+  const view = await settings(); await view.get('#settings-tab-price').trigger('click');
+  await view.get('[data-character="level"]').setValue('7'); await view.get('[data-character="intelligence"]').setValue('11');
+  await view.get('.settings-footer button').trigger('click'); await flushPromises();
+  expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ characterStats: { level: 7, intelligence: 11, strength: null, dexterity: null } }));
+});

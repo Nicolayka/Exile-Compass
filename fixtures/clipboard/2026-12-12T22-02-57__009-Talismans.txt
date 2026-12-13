@@ -1,0 +1,20 @@
+Item Class: Talismans
+Rarity: Magic
+Precise Cinderbark Talisman of Rejuvenation
+--------
+Physical Damage: 12-25
+Fire Damage: 5-11 (fire)
+Critical Hit Chance: 8.00%
+Attacks per Second: 1.20
+--------
+Requires: Level 10, 15 Str, 11 Int
+--------
+Item Level: 14
+--------
+{ Implicit Modifier — Elemental, Fire, Ailment }
+66(50-80)% increased Flammability Magnitude
+--------
+{ Prefix Modifier "Precise" (Tier: 9) — Attack }
++11(11-32) to Accuracy Rating
+{ Suffix Modifier "of Rejuvenation" (Tier: 4) — Life, Attack }
+Grants 2 Life per Enemy Hit

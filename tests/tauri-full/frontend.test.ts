@@ -1,0 +1,30 @@
+// @vitest-environment happy-dom
+import { expect, it, vi } from 'vitest';
+import { IpcChannel } from '../../src/shared/ipc';
+const native = vi.hoisted(() => ({ invoke: vi.fn(), callback: null as null | ((event: any) => void) }));
+vi.mock('@tauri-apps/api/core', () => ({ invoke: native.invoke }));
+vi.mock('@tauri-apps/api/event', () => ({ listen: async (_name: string, callback: (event: any) => void) => { native.callback = callback; return () => {}; } }));
+vi.mock('electron', async () => import('../../src/tauri/frontend/electron'));
+import '../../src/preload/index';
+it('exposes every application operation through the original preload API', async () => {
+  const api = window.marketRitual;
+  const methods = Object.keys(api).filter(name => !name.startsWith('on'));
+  for (const name of methods) {
+    native.invoke.mockClear();
+    await (api as any)[name]('synthetic', 2, 'listing');
+    expect(native.invoke, name).toHaveBeenCalledOnce();
+    const [command, request] = native.invoke.mock.calls[0]!;
+    expect(command).toBe('application_call');
+    expect(Object.values(IpcChannel)).toContain(request.channel);
+    expect(Array.isArray(request.args)).toBe(true);
+  }
+  expect(methods.length).toBeGreaterThan(30);
+});
+it('delivers price results and queue updates with their original payloads', () => {
+  const price = vi.fn(); const offers = vi.fn();
+  window.marketRitual.onPriceResult(price); window.marketRitual.onOffersUpdate(offers);
+  native.callback!({ payload: { channel: IpcChannel.priceCheckResult, payload: { checkId: 'item', searchVersion: 3, appliedStats: 2 } } });
+  native.callback!({ payload: { channel: IpcChannel.offersUpdated, payload: { revision: 7 } } });
+  expect(price).toHaveBeenCalledWith({ checkId: 'item', searchVersion: 3, appliedStats: 2 });
+  expect(offers).toHaveBeenCalledWith({ revision: 7 });
+});

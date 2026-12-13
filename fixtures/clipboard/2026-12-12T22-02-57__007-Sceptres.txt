@@ -1,0 +1,9 @@
+Item Class: Sceptres
+Rarity: Normal
+Rattling Sceptre
+--------
+Spirit: 100
+--------
+Item Level: 4
+--------
+Grants Skill: Level 2 Skeletal Warrior Minion
