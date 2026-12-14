@@ -3,7 +3,8 @@ import path from 'node:path';
 import { validateSavedSearch, validFavoritePatch, type SavedSearch, type FavoritePatch } from '../core/features/price-check/favorites';
 
 export class FavoriteStore {
-  constructor(private readonly file: string) {}
+  constructor(private readonly location: string | (() => string)) {}
+  private get file(): string { return typeof this.location === 'string' ? this.location : this.location(); }
   list(): SavedSearch[] {
     if (!fs.existsSync(this.file)) return [];
     if (fs.statSync(this.file).size > 8 * 1024 * 1024) throw new Error('Invalid favorites file');

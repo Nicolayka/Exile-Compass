@@ -36,6 +36,7 @@ const rows = computed(() => {
       <p v-if="!snapshot.gameFiles.readConfig" class="status">{{ t('settings.gameConfigOff') }}</p>
       <p class="status">{{ t('settings.configPath') }}: {{ snapshot.configPath ?? '—' }}</p>
       <p class="status">{{ t('settings.clientLog') }}: {{ snapshot.clientLogName ?? '—' }}</p>
+      <p v-if="snapshot.profileDir" class="status" :class="{ warn: !snapshot.profileInGame }">{{ t('settings.profileDir') }} · {{ snapshot.profileDir }}</p>
       <ul v-if="snapshot.problems.length" class="settings-problems"><li v-for="problem in snapshot.problems" :key="problem">{{ problem }}</li></ul>
     </template>
   </div>

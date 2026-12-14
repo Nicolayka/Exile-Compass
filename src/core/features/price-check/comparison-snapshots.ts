@@ -3,8 +3,8 @@ import { normalizeRarity, type ParsedItem, type ItemProperty } from './item-pars
 import { propertyKey, firstNumber, meanDamage, requirementProperties, weaponDamage } from './item-properties';
 import { bundledStats, type ItemStatRow, type SelectedStat } from '../market-api/stat-catalog';
 import { valuesForStatText } from '../market-api/stat-values';
-import { stripBilingual } from './tooltip';
-import type { ComparisonItem, ComparisonMetric, ComparisonModifier } from './comparison';
+import { listingAffix, stripBilingual } from './tooltip';
+import type { ComparisonAffix, ComparisonItem, ComparisonMetric, ComparisonModifier } from './comparison';
 import { sourceItemView } from './source-item-view';
 const finite = (values: number[] | null): values is number[] => !!values && values.every(Number.isFinite);
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -20,7 +20,8 @@ export function copiedComparison(item: ParsedItem, rows: ItemStatRow[], selected
       ? propertyLabel(row.text).replace(/\s*[+-]?\d+(?:[.,]\d+)?\s*%?\s*$/u, '').trim()
       : candidate.text.replace(/#/g, '…');
     metrics.push({ id: candidate.id, label, values: finite(candidate.values) ? [...candidate.values] : null, template: candidate.text, text: row.text,
-      allowTextMatch: row.candidates.filter(entry => entry.type === candidate.type).length === 1 });
+      allowTextMatch: row.candidates.filter(entry => entry.type === candidate.type).length === 1,
+      affix: row.affix?.kind ?? (row.sourceKind === 'implicit' ? 'implicit' : undefined), tier: row.affix?.tier ?? undefined });
   }
   return { title: sourceItemView(item).title, rarity: normalizeRarity(item.rarity), metrics };
 }
@@ -55,7 +56,7 @@ export function listingComparison(item: Record<string, any>, lang: Lang): Compar
   if (rarity === 'gem' && Array.isArray(item.sockets) && item.sockets.length <= 5) addProperty('gem_sockets', lang === 'ru' ? 'Гнёзда поддержки' : 'Support sockets', item.sockets.length);
   const modifiers: ComparisonModifier[] = [];
   const catalog = new Map(bundledStats(lang).entries.map(entry => [entry.id, entry]));
-  for (const [field, kind] of [['implicitMods', 'implicit'], ['explicitMods', 'explicit'], ['craftedMods', 'crafted'], ['fracturedMods', 'fractured'], ['enchantMods', 'enchant'], ['grantedSkills', 'skill']] as const) {
+  for (const [field, kind] of [['implicitMods', 'implicit'], ['explicitMods', 'explicit'], ['craftedMods', 'crafted'], ['fracturedMods', 'fractured'], ['desecratedMods', 'desecrated'], ['enchantMods', 'enchant'], ['grantedSkills', 'skill']] as const) {
     for (const mod of Array.isArray(item[field]) ? item[field] : []) {
       const description = typeof mod === 'string' ? mod : typeof mod?.description === 'string' ? mod.description
         : field === 'grantedSkills' && mod?.values ? `${mod.name ?? (lang === 'ru' ? 'Дарует умение' : 'Grants Skill')}: ${valueText(mod.values)}` : '';
@@ -63,9 +64,12 @@ export function listingComparison(item: Record<string, any>, lang: Lang): Compar
       const text = stripBilingual(description, lang);
       const hash = typeof mod?.hash === 'string' ? mod.hash.replace(/^stat\./, '') : undefined;
       const id = hash && /^[a-z]+\.[a-zA-Z0-9_]+$/.test(hash) ? hash : undefined;
-      modifiers.push({ id, kind, text });
+      const details = listingAffix(Array.isArray(mod?.mods) ? mod.mods : []);
+      const affix: ComparisonAffix | undefined = kind === 'implicit' ? 'implicit' : details?.kind;
+      const tier = kind === 'implicit' ? undefined : details?.tier;
+      modifiers.push({ id, kind, text, affix, tier });
       const entry = id && catalog.get(id);
-      if (entry) metrics.push({ id: entry.id, label: entry.text.replace(/#/g, '…'), template: entry.text, text, values: valuesForStatText(entry.text, text) });
+      if (entry) metrics.push({ id: entry.id, label: entry.text.replace(/#/g, '…'), template: entry.text, text, values: valuesForStatText(entry.text, text), affix, tier });
     }
   }
   const title = [item.name, item.typeLine ?? item.baseType].filter((value): value is string => typeof value === 'string' && !!value.trim()).map(text => stripBilingual(text, lang));

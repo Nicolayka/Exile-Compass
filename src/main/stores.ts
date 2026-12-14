@@ -4,13 +4,15 @@ import path from 'node:path';
 import { defaultSettings, mergeSettings, type Settings } from '../core/platform/settings';
 import { formatRecord, redact, RingBuffer, type LogRecord, type LogLevel } from '../core/platform/logging';
 
-/** settings.json в %APPDATA%\MarketRitual. Токенов здесь нет: они пойдут в хранилище ОС. */
+/** User preferences in the active MarketRitual profile. */
 export class SettingsStore {
   private cached: Settings | null = null;
   readonly problems: string[] = [];
 
+  constructor(private readonly directory = () => app.getPath('userData')) {}
+
   get file(): string {
-    return path.join(app.getPath('userData'), 'settings.json');
+    return path.join(this.directory(), 'settings.json');
   }
 
   load(): Settings {
@@ -54,12 +56,14 @@ export class SettingsStore {
   }
 }
 
-/** Кольцевой буфер в памяти плюс файл в userData. На диск пишется только результат redact(). */
+/** Кольцевой буфер в памяти плюс файл в профиле. На диск пишется только результат redact(). */
 export class Diagnostics {
   private readonly buffer = new RingBuffer<LogRecord>(800);
 
+  constructor(private readonly directory = () => app.getPath('userData')) {}
+
   get dir(): string {
-    return path.join(app.getPath('userData'), 'logs');
+    return path.join(this.directory(), 'logs');
   }
 
   get file(): string {

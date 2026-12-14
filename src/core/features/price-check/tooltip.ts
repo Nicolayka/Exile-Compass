@@ -38,6 +38,15 @@ function resolveFrameType(item: Record<string, any>): string | null {
 export type TooltipSegment = { text: string; tone: 'label' | 'value' | 'augmented' | 'unmet' };
 export type TooltipLine = { text: string; kind: 'name' | 'type' | 'property' | 'requirement' | 'mod' | 'skill' | 'meta' | 'note'; segments?: TooltipSegment[]; affix?: 'prefix' | 'suffix' | 'implicit' };
 
+export function listingAffix(parts: readonly { tier?: unknown }[]): { kind: 'prefix' | 'suffix'; tier?: number } | undefined {
+  const tiers = parts.map(part => typeof part?.tier === 'string' ? /^([PS])(\d+)$/iu.exec(part.tier) : null);
+  const first = tiers[0];
+  if (!first || !tiers.every(tier => tier?.[1]?.toUpperCase() === first[1]?.toUpperCase())) return undefined;
+  const kind = first[1]?.toUpperCase() === 'P' ? 'prefix' : 'suffix';
+  const tier = tiers.every(part => part?.[2] === first[2]) ? Number(first[2]) : undefined;
+  return { kind, tier };
+}
+
 export type ItemTooltip = {
   lines: TooltipLine[];
   /** Тип рамки из ответа сайта: Rare, Magic, Unique… — по нему подбирается цвет имени. */
@@ -106,14 +115,7 @@ export function buildTooltip(item: Record<string, any>, note: string | null, lan
   for (const mod of item.explicitMods ?? []) {
     const description = typeof mod.description === 'string' ? mod.description : '';
     if (description === '') continue;
-    const kinds = new Set<string>();
-    let unknown = false;
-    for (const part of Array.isArray(mod.mods) ? mod.mods : []) {
-      const tier = typeof part?.tier === 'string' ? /^([PS])\d+$/i.exec(part.tier) : null;
-      if (tier) kinds.add(tier[1]!.toUpperCase() === 'P' ? 'prefix' : 'suffix');
-      else unknown = true;
-    }
-    const affix = !unknown && kinds.size === 1 ? [...kinds][0] as 'prefix' | 'suffix' : undefined;
+    const affix = listingAffix(Array.isArray(mod.mods) ? mod.mods : [])?.kind;
     lines.push({ text: stripBilingual(description, lang), kind: 'mod', ...(affix ? { affix } : {}) });
   }
 

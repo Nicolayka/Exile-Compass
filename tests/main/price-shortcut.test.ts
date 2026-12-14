@@ -1,11 +1,41 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const hook = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), on: vi.fn(), off: vi.fn() }));
+const osShortcut = vi.hoisted(() => ({ register: vi.fn(), unregister: vi.fn() }));
 vi.mock('uiohook-napi', () => ({ uIOhook: hook }));
+vi.mock('electron', () => ({ globalShortcut: osShortcut }));
 import { PriceShortcut } from '../../src/main/price-shortcut';
 import { keyCodes } from '../../src/core/platform/hotkeys/key-pair';
-beforeEach(() => { vi.clearAllMocks(); hook.start.mockReset(); });
+beforeEach(() => { vi.clearAllMocks(); hook.start.mockReset(); osShortcut.register.mockReset().mockReturnValue(false); });
 
 describe('price shortcut native adapter with mocked keyboard events', () => {
+  it('reserves Shift+E in the game and only triggers from the system registration', () => {
+    osShortcut.register.mockReturnValue(true);
+    const trigger = vi.fn();
+    let focused = false;
+    const shortcut = new PriceShortcut(trigger, () => focused);
+    shortcut.configure('E+Shift');
+    expect(osShortcut.register).not.toHaveBeenCalled();
+    focused = true;
+    shortcut.syncFocus(true);
+    const [accelerator, activate] = osShortcut.register.mock.calls[0]!;
+    expect(accelerator).toBe('Shift+E');
+    const down = hook.on.mock.calls.find(args => args[0] === 'keydown')![1];
+    down({ keycode: keyCodes.Shift![0] }); down({ keycode: keyCodes.E![0] });
+    expect(trigger).not.toHaveBeenCalled();
+    activate();
+    expect(trigger).toHaveBeenCalledOnce();
+    const resume = shortcut.suspend();
+    activate();
+    expect(trigger).toHaveBeenCalledOnce();
+    resume();
+    focused = false;
+    shortcut.syncFocus(false);
+    expect(osShortcut.unregister).toHaveBeenCalledOnce();
+    expect(osShortcut.unregister).toHaveBeenCalledWith('Shift+E');
+    activate();
+    expect(trigger).toHaveBeenCalledOnce();
+    shortcut.stop();
+  });
   it('starts only when enabled and fires for an arbitrary pair in the game', () => {
     const trigger = vi.fn(); let focused = true;
     const shortcut = new PriceShortcut(trigger, () => focused);

@@ -106,7 +106,10 @@ desktop.ini
 /.privacy-work/
 /.privacy-local/
 **/settings.json
+**/MarketRitual/
+**/game-storage.json*
 **/saved-searches.json*
+**/equipped-item.txt*
 **/settings.*.json
 **/config.local.*
 **/calibration*.json
@@ -126,3 +129,4 @@ assets/ICON.md
 /src-tauri/gen/
 
 **/search-tools.json*
+**/farm-journal.json*

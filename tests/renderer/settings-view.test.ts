@@ -1,5 +1,6 @@
 import HotkeyInput from '../../src/renderer/HotkeyInput.vue';
 // @vitest-environment happy-dom
+import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import SettingsView from '../../src/renderer/SettingsView.vue';
@@ -16,11 +17,15 @@ const api = {
   openSupport: vi.fn(),
   whisperPrice: vi.fn(), leagues: vi.fn(),
   refinePrice: vi.fn(), setPricePanelBounds: vi.fn(), setPriceInputFocus: vi.fn(), closePrice: vi.fn(),
+  browsePrice: vi.fn(),
   previewStashFrame: vi.fn(), editStashFrame: vi.fn(), finishStashFrame: vi.fn(), onStashFrame: vi.fn(),
   settings: vi.fn(), snapshot: vi.fn(), offers: vi.fn(), updateSettings: vi.fn(), pickGameDir: vi.fn(),
   onOffersUpdate: vi.fn(), onSnapshotUpdate: vi.fn(), onGameWindowUpdate: vi.fn(), onShowOffers: vi.fn(),
   onPriceClear: vi.fn(), onDemoCard: vi.fn(), onPriceResult: vi.fn(), setContentVisible: vi.fn(), setInteractive: vi.fn(),
   baseCatalogs: vi.fn(), stashCapture: vi.fn(), showOffers: vi.fn(), setPanelPosition: vi.fn(),
+  showMarketSearch: vi.fn(), onShowMarketSearch: vi.fn(), setMarketInputFocus: vi.fn(),
+  markChangelogSeen: vi.fn().mockResolvedValue(undefined),
+  marketCatalog: vi.fn(), runMarketSearch: vi.fn(),
 };
 beforeEach(() => {
   vi.clearAllMocks(); priceHandler = null; clearHandler = null;
@@ -35,22 +40,175 @@ beforeEach(() => {
   api.onPriceResult.mockImplementation(handler => { priceHandler = handler; });
   window.marketRitual = api as unknown as OverlayApi;
 });
-afterEach(() => { wrapper?.unmount(); wrapper = null; document.body.innerHTML = ''; });
+afterEach(() => { wrapper?.unmount(); wrapper = null; vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = ''; });
 async function settings() { wrapper = mount(SettingsView); await flushPromises(); return wrapper; }
 
 describe('vertical settings pages', () => {
-  it('starts on General with seven vertical tabs and no in-game key display', async () => {
+  it('saves edited trade messages and can restore defaults', async () => {
+    const view = await settings();
+    await view.get('#settings-tab-trading').trigger('click');
+    const thanks = view.get('[data-trade-reply="thanks-ru"]');
+    expect((thanks.element as HTMLInputElement).value).toBe('Спасибо за сделку!');
+    await thanks.setValue('Благодарю за {item}!');
+    await view.get('.settings-footer button').trigger('click');
+    await flushPromises();
+    expect(api.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({
+      replyTexts: expect.objectContaining({ thanks: { ru: 'Благодарю за {item}!', en: 'Thanks for the trade!' } }),
+    }));
+    await view.get('.trade-replies-reset').trigger('click');
+    expect((thanks.element as HTMLInputElement).value).toBe('Спасибо за сделку!');
+  });
+  it('opens the search panel from settings', async () => {
+    const view = await settings();
+    await view.get('#settings-tab-market').trigger('click');
+    expect(view.get('.hotkey-input output').text()).toBe('Shift + R');
+    await view.get('.hotkey-input button').trigger('click');
+    await view.get('.key-pair-capture').trigger('keydown', { code: 'KeyT', shiftKey: true });
+    await view.get('.settings-footer button').trigger('click');
+    expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ openMarketHotkey: 'Shift+T' }));
+    await view.get('.market-open').trigger('click');
+    expect(api.showMarketSearch).toHaveBeenCalledOnce();
+  });
+  it('restores and saves both dimensions of the market panel', async () => {
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly callback: () => void) {}
+      observe(element: Element) { observed.set(element, this.callback); }
+      disconnect() {}
+    });
+    const snapshot = gameSnapshot();
+    snapshot.panels.market = { x: 24, y: 30, size: { width: 500, height: 390 } };
+    api.snapshot.mockResolvedValue(snapshot);
+    wrapper = mount(App);
+    await flushPromises();
+    api.onShowMarketSearch.mock.calls[0]![0]();
+    await flushPromises();
+    const element = wrapper.get('.market-panel').element as HTMLElement;
+    expect([element.style.width, element.style.height]).toEqual(['500px', '390px']);
+    Object.defineProperties(element, {
+      offsetWidth: { value: 580 }, offsetHeight: { value: 420 },
+      offsetLeft: { value: 24 }, offsetTop: { value: 30 },
+    });
+    element.style.width = '580px';
+    element.style.height = '420px';
+    observed.get(element)!();
+    await vi.waitFor(() => expect(api.setPanelPosition).toHaveBeenLastCalledWith('market', 24, 30, { width: 580, height: 420 }));
+  });
+  it('keeps entered filters in the overlay and can run a linked search there', async () => {
+    api.marketCatalog.mockImplementation(async (_locale, _query, kind) => kind === 'base' ? ['Гремящий скипетр'] :
+      [{ id: 'explicit.stat_1050105434', type: 'explicit', text: '+# к максимуму маны', numeric: true }]);
+    api.runMarketSearch.mockResolvedValue({ ok: true, code: 'ready' });
+    const view = mount(App, { attachTo: document.body });
+    wrapper = view;
+    await flushPromises();
+    api.onShowMarketSearch.mock.calls[0]![0]();
+    await flushPromises();
+    expect(view.get('.market-panel').isVisible()).toBe(true);
+    await view.get('.market-category').setValue('weapon.sceptre');
+    await view.get('.market-search input').setValue('Гремящий скипетр');
+    const modifierGroup = view.get('.market-modifier-group').element as HTMLDetailsElement;
+    expect(modifierGroup.open).toBe(false);
+    modifierGroup.open = true;
+    await view.get('.market-picker input').setValue('мана');
+    await vi.waitFor(() => expect(api.marketCatalog).toHaveBeenCalledWith(expect.anything(), 'мана', 'all'));
+    await flushPromises();
+    await view.get('.market-picker + .market-suggestions button').trigger('click');
+    await view.get('.market-modifier input').setValue('40');
+    modifierGroup.open = false;
+    await view.get('.market-search > form').trigger('submit');
+    await flushPromises();
+    expect(api.runMarketSearch).toHaveBeenCalledWith(expect.objectContaining({ baseType: 'Гремящий скипетр', category: 'weapon.sceptre', filters: [{ id: 'explicit.stat_1050105434', min: 40 }] }));
+    const listing = { price: '1 divine', account: 'Example seller', online: true, tab: null, column: null, row: null,
+      tooltip: { lines: [{ kind: 'name' as const, text: 'Example item' }], frameType: null, width: null, height: null } };
+    const result: PriceCheckView = { marketSearch: true, state: 'ok', ranAt: 1, checkId: 'market', searchVersion: 1, page: 0, pages: 2, listings: [listing] };
+    priceHandler!(result);
+    await flushPromises();
+    expect((view.get('.market-panel').element as HTMLElement).style.display).not.toBe('none');
+    expect(view.get('.market-panel .market-results .listings').text()).toContain('Example seller');
+    expect(view.find('.price-panel').exists()).toBe(false);
+    await view.get('.market-results .listings li').trigger('pointermove', { clientX: 550, clientY: 200 });
+    const tooltip = view.get('.item-tooltip');
+    expect(tooltip.text()).toContain('Example item');
+    expect(view.find('.market-panel .item-tooltip').exists()).toBe(false);
+    const sheet = document.createElement('style');
+    sheet.textContent = fs.readFileSync('src/renderer/styles.css', 'utf8');
+    document.head.append(sheet);
+    try {
+      expect(Number(getComputedStyle(tooltip.element).zIndex)).toBeGreaterThan(Number(getComputedStyle(view.get('.market-panel').element).zIndex));
+    } finally { sheet.remove(); }
+    api.browsePrice.mockImplementationOnce(async () => {
+      priceHandler!({ ...result, page: 1, searchVersion: 2, listings: [{ ...listing, account: 'Next seller' }] });
+      return { ok: true, code: 'ready' };
+    });
+    await view.get('.market-results .price-pagination button:nth-of-type(2)').trigger('click');
+    await flushPromises();
+    expect(api.browsePrice).toHaveBeenCalledWith('market', 1, { page: 1 });
+    expect(view.get('.market-panel .market-results .listings').text()).toContain('Next seller');
+    expect((view.get('.market-modifier input').element as HTMLInputElement).value).toBe('40');
+    const link = 'https://ru.pathofexile.com/trade2/search/poe2/Standard/abc';
+    api.runMarketSearch.mockResolvedValueOnce({ ok: true, code: 'ready', importedFields: {
+      baseType: '', category: 'armour.boots', league: 'Standard', status: 'any', filters: [
+        { id: 'explicit.stat_1050105434', type: 'explicit', text: '+# к максимуму маны', numeric: true, min: 55 },
+      ],
+    } });
+    await view.get('.market-import input').setValue(link);
+    await view.get('.market-import form').trigger('submit');
+    expect(api.runMarketSearch).toHaveBeenLastCalledWith({ link });
+    await flushPromises();
+    priceHandler!({ ...result, checkId: 'imported', marketImported: true, state: 'no-results', listings: [] });
+    await flushPromises();
+    expect((view.get('.market-modifier input').element as HTMLInputElement).value).toBe('55');
+    expect((view.get('.market-category').element as HTMLSelectElement).value).toBe('armour.boots');
+    expect(view.get('.market-panel .market-results').text()).toContain('Поиск по ссылке');
+    await view.get('.market-panel-header .close').trigger('click');
+    expect(api.closePrice).toHaveBeenCalledWith('imported');
+    expect(view.find('.market-results').exists()).toBe(false);
+  });
+  it('starts on General with ten vertical tabs and no in-game key display', async () => {
     const view = await settings();
     expect(view.get('[role="tablist"]').attributes('aria-orientation')).toBe('vertical');
-    expect(view.findAll('[role="tab"]')).toHaveLength(7);
+    expect(view.findAll('[role="tab"]')).toHaveLength(10);
     expect(view.get('#settings-tab-general').attributes('aria-selected')).toBe('true');
     expect(view.text()).toContain('Shift + Space');
     expect(view.text()).not.toContain('Клавиши в игре');
     expect(view.find('.game-info').exists()).toBe(false);
+    await view.get('#settings-tab-campaign').trigger('click');
+    expect(view.get('[role="tabpanel"]').text()).toContain('Дневник фарма');
+    expect(view.get('[role="tabpanel"]').text()).toContain('Путеводитель по кампании');
     await view.get('#settings-tab-game').trigger('click');
     expect(view.get('.game-info').text()).toContain('1920 × 1080');
     expect(view.get('.game-info').text()).toContain('Vulkan');
     expect(view.get('.game-info').text()).toContain('Оконный');
+  });
+  it('opens the newest changes after an update and keeps older versions available', async () => {
+    api.settings.mockResolvedValue({ ...settingsModel(), appVersion: '0.1.2', showChangelog: true });
+    const view = await settings();
+    expect(view.get('#settings-tab-changelog').attributes('aria-selected')).toBe('true');
+    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.2', '0.1.1', '0.1.0']);
+    expect(view.get('.settings-changelog details').attributes('open')).toBeDefined();
+    expect(view.findAll('.settings-changelog details')[1]!.attributes('open')).toBeUndefined();
+    expect(api.markChangelogSeen).toHaveBeenCalledOnce();
+  });
+  it('announces the overlay once per game process, including when a new game process takes focus', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const snapshot = gameSnapshot();
+    snapshot.windowState = { ...snapshot.windowState, processId: 101, foreground: true, detected: { x: 0, y: 0, width: 1920, height: 1080 } };
+    api.snapshot.mockResolvedValue(snapshot);
+    wrapper = mount(App);
+    await flushPromises();
+    const status = () => wrapper!.find('.startup-toast');
+    expect(status().text()).toContain('MarketRitual запущен');
+    const publish = api.onGameWindowUpdate.mock.calls[0]![0];
+    await vi.advanceTimersByTimeAsync(5500);
+    expect(status().exists()).toBe(false);
+    publish({ ...snapshot.windowState, foreground: false });
+    await flushPromises();
+    publish({ ...snapshot.windowState, foreground: true });
+    await flushPromises();
+    expect(status().exists()).toBe(false);
+    publish({ ...snapshot.windowState, foreground: true, processId: 102 });
+    await flushPromises();
+    expect(status().text()).toContain('MarketRitual запущен');
   });
   it('refreshes game data without resetting edits from another tab', async () => {
     const view = await settings();
@@ -203,7 +361,7 @@ it('sends a listing through the narrow ID-only API and prevents a duplicate butt
   priceHandler!({ state: 'ok', ranAt: 1, checkId: 'item', searchVersion: 3, listings: [{ id: 'listing', canWhisper: true, whisperText: '@Synthetic hello', amount: 1, currency: 'alch', price: '1 alch', account: 'Synthetic', online: true, tab: null, column: null, row: null, tooltip: { lines: [], frameType: null, width: null, height: null } }] });
   await flushPromises(); expect(wrapper.get('.currency-icon').attributes('alt')).toBe('Сфера алхимии');
   expect(wrapper.get('.listings li').element.lastElementChild).toBe(wrapper.get('.listing-whisper').element);
-  expect(wrapper.get('.listing-whisper').attributes('title')).toBe('Написать');
+  expect(wrapper.get('.listing-whisper').attributes('title')).toBe('Купить');
   await wrapper.get('.listing-whisper').trigger('click'); await flushPromises();
   expect(wrapper.get('[role="dialog"]').text()).toContain('@Synthetic hello');
   expect(api.whisperPrice).not.toHaveBeenCalled();

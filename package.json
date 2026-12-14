@@ -1,8 +1,8 @@
 {
   "name": "marketritual",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
-  "description": "Торговый оверлей для Path of Exile 2 1.0",
+  "description": "Path of Exile 2 trade overlay for Windows with price checks, item search, gear comparison and stash highlighting.",
   "type": "module",
   "main": "dist/main/index.cjs",
   "scripts": {

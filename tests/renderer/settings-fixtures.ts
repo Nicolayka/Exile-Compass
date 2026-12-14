@@ -18,5 +18,5 @@ export function gameSnapshot(): GameSnapshot {
     tabKinds: { total: 11, verified: 2 }, calibrationPresets: 0, stashTabs: [], gameFiles: { readLog: false, readConfig: true },
     gameWindow: bounds, anchor: null, panels: {}, pricePlacement: 'center', problems: [] };
 }
-export function emptyTrade(): TradeState { return { active: [], history: [], selectedId: null, overflow: 0, revision: 1,
+export function emptyTrade(): TradeState { return { active: [], history: [], outgoing: [], selectedId: null, overflow: 0, revision: 1,
   logStatus: 'disabled', doNotDisturb: false, sound: { enabled: false, volume: 0 }, notify: false }; }

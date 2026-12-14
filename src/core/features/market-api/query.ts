@@ -21,6 +21,10 @@ export type BuildOptions = {
   priceCurrency?: string;
   collapse?: boolean;
   price?: { min?: number; max?: number };
+  rarity?: 'normal' | 'magic' | 'rare' | 'unique';
+  category?: string;
+  statMatch?: 'and' | 'count';
+  minStatMatches?: number;
 };
 
 /**
@@ -57,7 +61,7 @@ export function buildSearchQuery(item: ParsedItem, options: BuildOptions = {}): 
 
   const query: SearchBody['query'] = {
     status: { option: options.status ?? 'any' },
-    type: item.baseType,
+    ...(item.baseType ? { type: item.baseType } : {}),
   };
 
   // Живая проверка 13.12.2026: `name` вместе с `type` сайт отвергает как «Unknown item name» (HTTP 400, code 2).
@@ -68,7 +72,9 @@ export function buildSearchQuery(item: ParsedItem, options: BuildOptions = {}): 
     assumptions.push(`имя «${item.name}» в запрос не попало: для редкости «${item.rarity}» сайт принимает только type`);
   }
   if (filters.length > 0) {
-    query.stats = [{ type: 'and', filters, disabled: false }];
+    query.stats = [options.statMatch === 'count'
+      ? { type: 'count', filters, disabled: false, value: { min: options.minStatMatches ?? 1 } }
+      : { type: 'and', filters, disabled: false }];
   }
 
   const tradeFilters: Record<string, unknown> = {
@@ -79,6 +85,10 @@ export function buildSearchQuery(item: ParsedItem, options: BuildOptions = {}): 
     tradeFilters.price = { option: options.priceCurrency ?? 'exalted', ...options.price };
   }
   query.filters = { trade_filters: { filters: tradeFilters } };
+  if (options.category || options.rarity) query.filters.type_filters = { filters: {
+    ...(options.category ? { category: { option: options.category } } : {}),
+    ...(options.rarity ? { rarity: { option: options.rarity } } : {}),
+  } };
   for (const selected of options.selectedStats ?? []) {
     if (!selected.id.startsWith('property.') || selected.kind === 'base-skill') continue;
     const mapping = propertyFilters[selected.id.slice(9)];

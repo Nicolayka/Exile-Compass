@@ -20,7 +20,7 @@ export type TradeListing = {
   column: number | null;
   row: number | null;
   price: { amount: number; currency: string } | null;
-  account: { name: string; online: boolean } | null;
+  account: { name: string; online: boolean; language?: import('../../../shared/types').Lang } | null;
   indexed: string | null;
   method: string | null;
   item: {
@@ -48,6 +48,7 @@ export type SearchBody = {
     name?: string;
     stats?: Array<{
       type: 'and' | 'or' | 'count';
+      value?: { min?: number; max?: number };
       filters: Array<{ id: string; value?: { min?: number; max?: number }; disabled: boolean }>;
       disabled: boolean;
     }>;

@@ -25,7 +25,7 @@ const REG_QUERIES = [
 ] as const;
 
 /** Библиотеки Steam из реестра Windows. Пустой список — это норма: часть систем ставит игру вне Steam. */
-export function readSteamRoots(diag: Diagnostics): string[] {
+export function readSteamRoots(diag: Pick<Diagnostics, 'log'>): string[] {
   const roots: Array<string | null> = [];
 
   for (const query of REG_QUERIES) {
@@ -50,7 +50,7 @@ export function readSteamRoots(diag: Diagnostics): string[] {
 }
 
 /** Каталог standalone-клиента из реестра: игра может стоять вне Steam вообще. */
-export function readInstallDirsFromRegistry(diag: Diagnostics): string[] {
+export function readInstallDirsFromRegistry(diag: Pick<Diagnostics, 'log'>): string[] {
   const keys = [
     'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Path of Exile 2_is1',
     'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Path of Exile 2_is1',
@@ -94,14 +94,18 @@ function readCatalog(): { total: number; verified: number; problems: string[] } 
  * Снимок для renderer. Поиск каталога выполняется всегда — он не имеет отношения к запрету
  * читать файлы; чтение содержимого отдельно управляется настройками gameFiles.
  */
-export function buildSnapshot(settings: Settings, diag: Diagnostics): GameSnapshot {
-  const problems: string[] = [];
-  const paths = discoverGame(nodeFs, {
+export function findGamePaths(manualDir: string | null, diag: Pick<Diagnostics, 'log'>) {
+  return discoverGame(nodeFs, {
     userProfile: os.homedir(),
-    manualDir: settings.manual.installDir,
+    manualDir,
     registryDirs: readInstallDirsFromRegistry(diag),
     steamRoots: readSteamRoots(diag),
   });
+}
+
+export function buildSnapshot(settings: Settings, diag: Diagnostics): GameSnapshot {
+  const problems: string[] = [];
+  const paths = findGamePaths(settings.manual.installDir, diag);
 
   if (!paths.installDir) {
     problems.push('Каталог игры не найден: проверьте библиотеки Steam или укажите папку вручную в настройках');
@@ -144,6 +148,8 @@ export function buildSnapshot(settings: Settings, diag: Diagnostics): GameSnapsh
     gameFound: paths.installDir !== null,
     source: paths.source,
     installDir: paths.installDir,
+    profileDir: path.dirname(diag.dir),
+    profileInGame: !!paths.installDir && !path.relative(path.join(paths.installDir, 'MarketRitual'), path.dirname(diag.dir)),
     clientLogName: paths.clientLog ? path.basename(paths.clientLog) : null,
     configPath: paths.configIni,
     config,

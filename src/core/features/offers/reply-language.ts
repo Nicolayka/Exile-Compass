@@ -9,3 +9,8 @@ export function offerReplyLanguage(offer: { requestLanguage?: Lang | null; reply
   if (offer.replyLanguage === 'ru' || offer.replyLanguage === 'en') return offer.replyLanguage;
   return offer.requestLanguage === 'ru' ? 'ru' : 'en';
 }
+
+export function sellerReplyLanguage(request: { sellerLanguage?: Lang; text: string }): Lang {
+  if (request.sellerLanguage) return request.sellerLanguage;
+  return /купить у вас/iu.test(request.text) ? 'ru' : 'en';
+}

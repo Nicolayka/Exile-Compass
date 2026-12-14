@@ -2,7 +2,8 @@
 withDefaults(defineProps<{ variant?: string }>(), { variant: 'rare' });
 </script>
 <template>
-  <svg class="item-frame-ornament" viewBox="0 0 64 58" fill="none" aria-hidden="true" focusable="false">
+  <svg class="item-frame-ornament" :viewBox="variant === 'rare' || variant === 'unique' ? '0 0 64 58' : variant === 'gem' ? '0 5 64 48' : '0 11 64 36'"
+    preserveAspectRatio="none" fill="none" aria-hidden="true" focusable="false">
     <g v-if="variant === 'rare'">
     <path d="M56 2H27C12 2 2 12 2 29s10 27 25 27h29M57 5H28C15 5 5 14 5 29s10 24 23 24h29" stroke="currentColor" stroke-width="1" />
     <path d="M43 7C26 4 11 13 10 27c-1 12 9 23 21 22M40 11c-8-4-20 1-22 8-2 6 3 12 8 10 6-3 3-10-2-8M30 46c-12 0-17-12-10-18 5-4 12 2 8 7-3 4-8 0-5-3" stroke="currentColor" stroke-width="1.1" />

@@ -3,7 +3,8 @@ import path from 'node:path';
 import { accountKey, type SearchTools } from '../core/features/price-check/search-tools';
 
 export class SearchToolsStore {
-  constructor(private readonly file: string) {}
+  constructor(private readonly location: string | (() => string)) {}
+  private get file(): string { return typeof this.location === 'string' ? this.location : this.location(); }
   load(): SearchTools {
     if (!fs.existsSync(this.file)) return { excluded: [], templates: [] };
     if (fs.statSync(this.file).size > 1024 * 1024) throw new Error('Invalid search tools file');

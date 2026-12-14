@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { WhisperSender, validTradeWhisper, type WhisperPort } from '../../../../src/core/features/price-check/whisper';
+import { WhisperSender, validTradeWhisper, type TradePlayerAction, type WhisperPort } from '../../../../src/core/features/price-check/whisper';
 function fixture() {
   const restore = vi.fn(async () => {});
   const port: WhisperPort = { target: () => 'game', released: () => true, wait: async () => {}, stageClipboard: vi.fn(async () => restore), tap: vi.fn() };
@@ -11,6 +11,31 @@ it('sends one complete trade message and restores the clipboard', async () => {
   expect(port.tap).toHaveBeenCalledTimes(4);
   expect(vi.mocked(port.tap).mock.calls.flat()).toEqual(['enter', 'select-all', 'paste', 'enter']);
   expect(restore).toHaveBeenCalledOnce();
+});
+it('checks only a single character with the localized game command', async () => {
+  const { port, sender } = fixture();
+  expect((await sender.playerAction('locate', 'Seller\n/invite Other', 'en')).code).toBe('invalid');
+  expect(port.tap).not.toHaveBeenCalled();
+  expect((await sender.playerAction('locate', 'Продавец', 'ru')).code).toBe('sent');
+  expect(port.stageClipboard).toHaveBeenLastCalledWith('/инфо Продавец');
+  expect((await sender.playerAction('locate', 'Seller', 'en')).code).toBe('sent');
+  expect(port.stageClipboard).toHaveBeenLastCalledWith('/whois Seller');
+});
+it('sends allowlisted actions to the chosen player', async () => {
+  const { port, sender } = fixture();
+  for (const [action, expected] of [['visit', '/hideout Seller'], ['trade', '/tradewith Seller'], ['invite', '/invite Seller'], ['ignore', '/ignore Seller']] as const) {
+    expect(await sender.playerAction(action, 'Seller', 'en')).toEqual({ ok: true, code: 'sent' });
+    expect(port.stageClipboard).toHaveBeenLastCalledWith(expected);
+  }
+  expect((await sender.playerAction('toString' as TradePlayerAction, 'Seller', 'en')).code).toBe('invalid');
+  expect(port.stageClipboard).toHaveBeenCalledTimes(4);
+});
+it('leaves the group through a single localized game command without a character name', async () => {
+  const { sender, port } = fixture();
+  expect(await sender.leaveParty('ru')).toEqual({ ok: true, code: 'sent' });
+  expect(port.stageClipboard).toHaveBeenLastCalledWith('/покинуть');
+  expect(await sender.leaveParty('en')).toEqual({ ok: true, code: 'sent' });
+  expect(port.stageClipboard).toHaveBeenLastCalledWith('/leave');
 });
 it('refuses commands, multiline messages, and non-game focus', async () => {
   for (const text of ['/invite Seller', '@Seller hello\n/destroy', '@Seller hello\rtest', 'hello']) expect(validTradeWhisper(text)).toBe(false);

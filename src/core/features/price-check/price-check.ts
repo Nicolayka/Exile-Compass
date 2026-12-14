@@ -1,7 +1,7 @@
 import { searchByRarity, fetchRarityPage, type PriceSearchResult, type PagedTradeClient } from './rarity-search';
 import type { SelectedStat } from '../market-api/stat-catalog';
 import type { BaseCatalog } from '../market-api/base-catalog';
-import { buildSearchQuery, type PriceSort, type PriceOrder } from '../market-api/query';
+import { buildSearchQuery, type BuildOptions, type PriceSort, type PriceOrder } from '../market-api/query';
 import type { SearchBody, TradeListing } from '../market-api/types';
 import { TradeApiError } from '../market-api/client';
 import { priceStats, type PriceStats } from './price-stats';
@@ -44,6 +44,14 @@ export type PriceCheckOptions = {
   search?: PriceSearchResult;
   selectedStats?: SelectedStat[];
   catalog?: BaseCatalog;
+  marketItem?: ParsedItem;
+  rarity?: BuildOptions['rarity'];
+  category?: BuildOptions['category'];
+  price?: BuildOptions['price'];
+  priceCurrency?: BuildOptions['priceCurrency'];
+  statMatch?: BuildOptions['statMatch'];
+  minStatMatches?: BuildOptions['minStatMatches'];
+  marketBody?: SearchBody;
   client: PriceCheckClient;
   /** В Electron 45 чтение буфера асинхронное, поэтому разрешён и синхронный вариант — так ядро тестируется без Electron. */
   readClipboard: () => string | Promise<string>;
@@ -60,19 +68,23 @@ export type PriceCheckOptions = {
  */
 export async function runPriceCheck(options: PriceCheckOptions): Promise<PriceCheckOutcome> {
   const started = options.now();
-  const text = (await options.readClipboard()).trim();
+  const text = options.marketItem ? '' : (await options.readClipboard()).trim();
 
-  if (text === '') {
+  if (!options.marketItem && text === '') {
     return { kind: 'empty-clipboard' };
   }
 
-  const item = parseItemString(text, options.catalog);
+  const item = options.marketItem ?? parseItemString(text, options.catalog);
   if (options.baseType) item.baseType = options.baseType;
   if (item.itemClass === 'unknown' || item.baseType === 'unknown') {
     return { kind: 'not-an-item', preview: text.slice(0, 120) };
   }
 
-  const built = buildSearchQuery(item, { status: options.status ?? 'online', selectedStats: options.selectedStats, sort: options.sort, order: options.order });
+  const built = options.marketBody ? {
+    body: { ...options.marketBody, sort: options.sort ? { [options.sort]: options.order ?? 'asc' } : options.marketBody.sort },
+    unresolved: [], assumptions: [],
+  } : buildSearchQuery(item, { status: options.status ?? 'online', selectedStats: options.selectedStats, sort: options.sort,
+    order: options.order, rarity: options.rarity, category: options.category, price: options.price, priceCurrency: options.priceCurrency, statMatch: options.statMatch, minStatMatches: options.minStatMatches });
 
   let search;
   try {

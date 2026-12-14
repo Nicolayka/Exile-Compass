@@ -17,6 +17,11 @@ export type SelectedStat = { row: number; id: string; min?: number; max?: number
 const normalized = (text: string) => text.normalize('NFC').replace(/\s+/gu, ' ').trim().toLowerCase();
 const snapshots = { ru, en };
 const bundled = new Map<Lang, StatCatalog>();
+export function bundledPseudoStats(locale: Lang): StatEntry[] {
+  return snapshots[locale].groups.find(group => group.id === 'pseudo')?.entries.map(entry => ({
+    id: entry.id, type: 'pseudo', text: stripBilingual(entry.text, locale),
+  })) ?? [];
+}
 export function parseStatCatalog(payload: unknown, locale: Lang, updatedAt: number): StatCatalog {
   const groups = (payload as { result?: unknown })?.result;
   if (!Array.isArray(groups)) throw new Error('Invalid stat catalog');

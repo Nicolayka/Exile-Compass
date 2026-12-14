@@ -26,6 +26,7 @@ export type TradeState = OfferSnapshot & {
   sound: { enabled: boolean; volume: number };
   notify: boolean;
   newOfferId?: string;
+  newRequestDirection?: 'incoming' | 'outgoing';
 };
 
 export type GameWindowView = {
@@ -34,11 +35,14 @@ export type GameWindowView = {
   source: 'auto' | 'manual' | 'unavailable';
   minimized: boolean;
   foreground: boolean;
+  processId?: number;
   showFrame: boolean;
   error: string | null;
 };
 
 /** Снимок состояния игры и справочников, который renderer показывает без доступа к файловой системе. */
+import type { PanelPlacement, Size } from './types';
+
 export type GameSnapshot = {
   capturedAt: number;
   windowState: GameWindowView;
@@ -46,6 +50,8 @@ export type GameSnapshot = {
   /** Откуда взят каталог: ручная папка, реестр, Steam — или не найден. Разные причины — разные подсказки. */
   source: 'manual' | 'registry' | 'steam' | 'not-found';
   installDir: string | null;
+  profileDir?: string;
+  profileInGame?: boolean;
   clientLogName: string | null;
   configPath: string | null;
   config: GameConfigView | null;
@@ -58,7 +64,7 @@ export type GameSnapshot = {
   gameWindow: { x: number; y: number; width: number; height: number } | null;
   /** Якорь сетки тайника в долях окна игры; без него рамка не рисуется. */
   anchor: { originX: number; originY: number; cellWidth: number; cellHeight: number } | null;
-  panels: Record<string, { x: number; y: number }>;
+  panels: Record<string, PanelPlacement>;
   pricePlacement: 'center' | 'cursor';
   problems: string[];
 };
@@ -72,6 +78,8 @@ export type DemoCard = {
 };
 
 export type PriceCheckView = {
+  marketSearch?: boolean;
+  marketImported?: boolean;
   league?: string;
   favoriteName?: string;
   page?: number; pages?: number; availableListings?: number;
@@ -130,6 +138,7 @@ export const IpcChannel = {
   favoritesRun: 'favorites:run',
   favoritesChanged: 'favorites:changed',
   updatesGet: 'updates:get', updatesCheck: 'updates:check', updatesOpen: 'updates:open', updatesChanged: 'updates:changed',
+  changelogSeen: 'changelog:seen',
   priceWhisper: 'price-check:whisper',
   leagues: 'trade:leagues',
   supportOpen: 'app:support-open',
@@ -138,6 +147,11 @@ export const IpcChannel = {
   stashFrameChanged: 'stash-frame:changed',
   stashFrameFinish: 'stash-frame:finish',
   baseCatalogs: 'price-check:base-catalogs',
+  marketCatalog: 'market-search:catalog',
+  marketSearch: 'market-search:run',
+  marketShow: 'market-search:show',
+  marketWindowShow: 'market-search:window-show',
+  marketInputFocus: 'market-search:input-focus',
   stashArm: 'stash:arm',
   stashNavigate: 'stash:navigate',
   stashCapture: 'stash:capture',
@@ -145,12 +159,17 @@ export const IpcChannel = {
   offersWindowShow: 'offers:window-show',
   overlayContentVisible: 'overlay:content-visible',
   offersGet: 'offers:get',
+  offersPlayerAction: 'offers:player-action',
+  offersRemove: 'offers:remove',
   offersUpdated: 'offers:updated',
   offersAction: 'offers:action',
   gameSnapshot: 'game:snapshot',
   gameWindowUpdated: 'game:window-updated',
   snapshotUpdated: 'game:snapshot-updated',
+  areaGuideChanged: 'game:area-guide',
+  farmChanged: 'game:farm',
   settingsGet: 'settings:get',
+  campaignRewards: 'settings:campaign-rewards',
   settingsUpdate: 'settings:update',
   uiLanguageSet: 'settings:language',
   gameFilesSet: 'settings:game-files',
@@ -164,6 +183,8 @@ export const IpcChannel = {
   priceInputFocus: 'price-check:input-focus',
   priceCheckRefine: 'price-check:refine',
   priceBrowse: 'price-check:browse',
+  marketEquippedCapture: 'market-search:equipped-capture',
+  marketEquippedCancel: 'market-search:equipped-cancel',
   priceCheckClose: 'price-check:close',
   priceCheckClear: 'price-check:clear',
   priceCheckRun: 'price-check:run',
@@ -171,9 +192,20 @@ export const IpcChannel = {
   diagnosticsDump: 'app:diagnostics',
 } as const;
 
+export type AreaGuideView = {
+  id: string;
+  settings: import('../core/features/area-guide').AreaGuideSettings;
+  completed?: import('../core/features/area-progress').GuideObjective[];
+  progressOnly?: boolean;
+};
+
 export type SettingsView = {
+  replyTexts?: import('../core/features/offers/quick-replies').ReplyTexts;
+  farm?: import('../core/features/farm-journal').FarmSettings;
+  areaGuide?: AreaGuideView['settings'];
   characterStats?: import('../core/features/price-check/requirements').CharacterStats;
   appVersion?: string;
+  showChangelog?: boolean;
   launchWithGame?: boolean;
   gameAutostartAvailable?: boolean;
   stashTabs: StashTabProfile[];
@@ -192,14 +224,18 @@ export type SettingsView = {
   anchor: { originX: number; originY: number; cellWidth: number; cellHeight: number } | null;
   priceCheckEnabled: boolean;
   openSettingsHotkey?: string;
+  openMarketHotkey?: string;
   priceCheckHotkey: string;
   priceMaxListings: number;
   priceStatus: 'any' | 'online' | 'onlineleague';
   pricePlacement: 'center' | 'cursor';
-  panels: Record<string, { x: number; y: number }>;
+  panels: Record<string, PanelPlacement>;
 };
 
 export type SettingsPatch = Partial<{
+  replyTexts: import('../core/features/offers/quick-replies').ReplyTexts;
+  farm: import('../core/features/farm-journal').FarmSettings;
+  areaGuide: AreaGuideView['settings'];
   characterStats: import('../core/features/price-check/requirements').CharacterStats;
   launchWithGame: boolean;
   stashTabs: StashTabProfile[];
@@ -217,6 +253,7 @@ export type SettingsPatch = Partial<{
   anchor: { originX: number; originY: number; cellWidth: number; cellHeight: number } | null;
   priceCheckEnabled: boolean;
   openSettingsHotkey?: string;
+  openMarketHotkey?: string;
   priceCheckHotkey: string;
   priceMaxListings: number;
   priceStatus: 'any' | 'online' | 'onlineleague';
@@ -229,6 +266,7 @@ export type StashFrameView = { id: number; editable: boolean; draft: StashFrameD
 export type BaseCatalogView = { locale: Lang; count: number; updatedAt: number; statCount?: number; statUpdatedAt?: number };
 
 export type OverlayApi = {
+  campaignRewards: () => Promise<import('../core/features/campaign-rewards').CampaignRewardStatus>;
   searchTools: () => Promise<SearchTools>;
   changeSearchTools: (action: SearchToolsAction) => Promise<SearchTools>;
   favoriteSearches: () => Promise<SavedSearchSummary[]>;
@@ -239,6 +277,7 @@ export type OverlayApi = {
   onFavoritesChanged: (handler: (entries: SavedSearchSummary[]) => void) => () => void;
   updates: () => Promise<UpdateState>;
   checkUpdates: () => Promise<UpdateState>;
+  markChangelogSeen: () => Promise<void>;
   openUpdate: () => Promise<void>;
   onUpdateAvailable: (handler: (state: UpdateState) => void) => void;
   browsePrice: (id: string, version: number, options: { page?: number; sort?: import('../core/features/market-api/query').PriceSort; order?: import('../core/features/market-api/query').PriceOrder }) => Promise<{ ok: boolean; code: string }>;
@@ -249,11 +288,22 @@ export type OverlayApi = {
   setPriceInputFocus: (focused: boolean) => Promise<void>;
   refinePrice: (id: string, filters: SelectedStat[]) => Promise<{ ok: boolean; code: 'ready' | 'stale' | 'invalid' | 'busy' | 'disabled' }>;
   closePrice: (id: string) => Promise<void>;
+  captureMarketEquipped: (panel: Rect) => Promise<ComparisonItem | null>;
+  cancelMarketEquipped: () => Promise<void>;
   previewStashFrame: (draft: StashFrameDraft | null) => Promise<void>;
   editStashFrame: (draft: StashFrameDraft) => Promise<StashAnchor | null>;
   finishStashFrame: (id: number, anchor: StashAnchor | null) => Promise<void>;
   onStashFrame: (handler: (session: StashFrameView | null) => void) => void;
   baseCatalogs: (refresh?: boolean) => Promise<BaseCatalogView[]>;
+  marketCatalog: (locale: Lang, query: string, kind: string) => Promise<string[] | import('../core/features/market-api/manual-search').MarketFilter[]>;
+  runMarketSearch: (draft: import('../core/features/market-api/manual-search').MarketSearchDraft | { link: string }) => Promise<{
+    ok: boolean;
+    code: string;
+    importedFields?: import('../core/features/market-api/import-search').ImportedMarketFields;
+  }>;
+  showMarketSearch: () => Promise<void>;
+  onShowMarketSearch: (handler: () => void) => void;
+  setMarketInputFocus: (focused: boolean) => Promise<void>;
   stashArm: (open: boolean, currentFolder?: string) => Promise<NavigationResult>;
   stashNavigate: (id: string) => Promise<NavigationResult>;
   stashCapture: () => Promise<TabButton | null>;
@@ -261,6 +311,8 @@ export type OverlayApi = {
   onShowOffers: (handler: () => void) => void;
   setContentVisible: (visible: boolean) => Promise<void>;
   offers: () => Promise<TradeState>;
+  tradePlayerAction: (id: string, action: import('../core/features/price-check/whisper').TradeChatAction) => Promise<import('../core/features/price-check/whisper').WhisperResult>;
+  removeTradeRequest: (id: string) => Promise<boolean>;
   offerAction: (id: string, action: OfferAction, language?: ReplyLanguageMode) => Promise<OfferActionResult>;
   onOffersUpdate: (handler: (state: TradeState) => void) => void;
   snapshot: () => Promise<GameSnapshot>;
@@ -268,7 +320,7 @@ export type OverlayApi = {
   updateSettings: (patch: SettingsPatch) => Promise<SettingsView>;
   pickGameDir: () => Promise<GameSnapshot>;
   openSettingsWindow: () => Promise<void>;
-  setPanelPosition: (name: string, x: number, y: number) => Promise<void>;
+  setPanelPosition: (name: string, x: number, y: number, size?: Size) => Promise<void>;
   setUiLanguage: (lang: Lang) => Promise<void>;
   setGameFiles: (readLog: boolean, readConfig: boolean) => Promise<GameSnapshot>;
   setVisible: (visible: boolean) => Promise<void>;
@@ -279,6 +331,8 @@ export type OverlayApi = {
   onDemoCard: (handler: (card: DemoCard) => void) => void;
   onVisibility: (handler: (visible: boolean) => void) => void;
   onGameWindowUpdate: (handler: (state: GameWindowView) => void) => void;
+  onFarm: (handler: (view: import('../core/features/farm-journal').FarmView | null) => void) => void;
+  onAreaGuide: (handler: (view: AreaGuideView | null) => void) => void;
   onSnapshotUpdate: (handler: (snapshot: GameSnapshot) => void) => void;
   onPriceClear: (handler: () => void) => void;
   onPriceResult: (handler: (result: PriceCheckView) => void) => void;

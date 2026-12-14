@@ -1,4 +1,13 @@
 export type WhisperResult = { ok: boolean; code: 'sent' | 'invalid' | 'focus-lost' | 'busy' | 'error' };
+const playerCommands = {
+  locate: { en: '/whois', ru: '/инфо' },
+  visit: { en: '/hideout', ru: '/убежище' },
+  trade: { en: '/tradewith', ru: '/торговать' },
+  invite: { en: '/invite', ru: '/пригласить' },
+  ignore: { en: '/ignore', ru: '/игнор' },
+} as const;
+export type TradePlayerAction = keyof typeof playerCommands;
+export type TradeChatAction = TradePlayerAction | 'repeat' | 'thanks' | 'wait' | 'no' | 'leave';
 export type WhisperPort = {
   target: () => string | null;
   released: () => boolean;
@@ -15,6 +24,18 @@ export class WhisperSender {
   constructor(private readonly port: WhisperPort) {}
   async send(text: string): Promise<WhisperResult> {
     if (!validTradeWhisper(text)) return { ok: false, code: 'invalid' };
+    return this.sendChat(text);
+  }
+  async playerAction(action: TradePlayerAction, character: string, language: 'ru' | 'en'): Promise<WhisperResult> {
+    if (!Object.hasOwn(playerCommands, action) || !/^[\p{L}\p{N}_-]{1,120}$/u.test(character)) {
+      return { ok: false, code: 'invalid' };
+    }
+    return this.sendChat(`${playerCommands[action][language]} ${character}`);
+  }
+  async leaveParty(language: 'ru' | 'en'): Promise<WhisperResult> {
+    return this.sendChat(language === 'ru' ? '/покинуть' : '/leave');
+  }
+  private async sendChat(text: string): Promise<WhisperResult> {
     if (this.busy) return { ok: false, code: 'busy' };
     this.busy = true;
     let restore: (() => Promise<void>) | undefined;

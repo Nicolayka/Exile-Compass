@@ -14,6 +14,7 @@ export function currentGameWindow(settings: Settings): GameWindowView {
     bounds: resolveGameWindow(native.bounds, settings.gameWindow, settings.windowCorrection),
     source: settings.gameWindow ? 'manual' : native.bounds ? 'auto' : 'unavailable',
     minimized: native.minimized, foreground: native.foreground,
+    processId: native.processId,
     showFrame: settings.showWindowFrame && settingsWindowVisible(), error: nativeError,
   };
 }

@@ -6,6 +6,7 @@ import { TradeLogMonitor } from '../../src/main/trade-log';
 import { parseClientLine } from '../../src/core/platform/client-log/line';
 import { parseTradeRequest } from '../../src/core/platform/client-log/trade-line';
 import { OfferBook } from '../../src/core/features/offers/book';
+import { CampaignRewardHistory } from '../../src/core/features/campaign-reward-history';
 
 let dir: string;
 let file: string;
@@ -74,4 +75,38 @@ it('reads bounded recent metadata separately without replaying old trade request
   expect(monitor.recentLines()).toContain('League: Standard');
   expect(monitor.poll()).toEqual([]);
   monitor.configure(false, [file]); expect(monitor.recentLines()).toEqual([]);
+});
+
+it('restores old rewards for the same character across client sessions without replaying chat', async () => {
+  const area = (pid: number, id: string) => `2026/12/14 01:04:05 2933343 2caa1679 [DEBUG Client ${pid}] Generating level 2 area "${id}" with seed 123`;
+  const info = (pid: number, message: string) => `2026/12/14 01:04:06 2933344 2caa1679 [INFO Client ${pid}] ${message}`;
+  const opening = '2026/12/14 01:05:00 ***** LOG FILE OPENING *****';
+  fs.writeFileSync(file, [
+    area(42, 'G1_2'),
+    info(42, ': TestHero получили +10% к сопротивлению [Resistances|холоду].'),
+    request,
+    'debug filler\n'.repeat(25000),
+    opening,
+    info(84, 'Character TestHero has unknown build of path: None'),
+    area(84, 'G3_7'),
+    '',
+  ].join('\n'));
+  const monitor = new TradeLogMonitor();
+  monitor.configure(true, [file]);
+  const history = new CampaignRewardHistory();
+  const scan = monitor.scanHistory(line => history.observe(line), new AbortController().signal);
+  expect(scan).not.toBeNull();
+  await scan;
+  expect(history.currentArea(84)).toBe('g3_7');
+  expect(history.received(84, 'beira')).toBe(true);
+  expect(history.received(42, 'beira')).toBe(false);
+  expect(monitor.poll()).toEqual([]);
+  fs.appendFileSync(file, info(84, ': TestHero has received +30 Spirit.') + '\n');
+  for (const line of monitor.poll()) history.observe(line);
+  expect(history.received(84, 'ignagduk')).toBe(true);
+  history.observe(info(84, 'Character OtherHero has unknown build of path: None'));
+  expect(history.received(84, 'beira')).toBe(false);
+  expect(history.received(84, 'ignagduk')).toBe(false);
+  monitor.configure(false, [file]);
+  expect(monitor.scanHistory(() => {}, new AbortController().signal)).toBeNull();
 });

@@ -1,12 +1,96 @@
 import { describe, expect, it } from 'vitest';
 import { OfferBook } from '../../../../src/core/features/offers/book';
 import { OfferController } from '../../../../src/core/features/offers/controller';
-import { offerReply } from '../../../../src/core/features/offers/actions';
-import { parseTradeRequest } from '../../../../src/core/platform/client-log/trade-line';
+import { offerReply, tradeReply } from '../../../../src/core/features/offers/actions';
+import { sellerReplyLanguage } from '../../../../src/core/features/offers/reply-language';
+import { editableReplyTexts, validReplyTexts } from '../../../../src/core/features/offers/quick-replies';
+import { parseReceivedWhisper, parseSentWhisper, parseTradeRequest } from '../../../../src/core/platform/client-log/trade-line';
 import { defaultSettings } from '../../../../src/core/platform/settings';
+import { capturedOfferTooltip } from '../../../../src/core/features/offers/item-preview';
 
 const message = '@От кого Покупатель: Здравствуйте, хочу купить у вас Тестовый шлем за 2 divine в лиге Тест (секция "Продажа"; позиция: 2 столбец, 3 ряд)';
 const event = parseTradeRequest(message)!;
+
+it('preserves a listing preview only for the matching recipient and request', () => {
+  const book = new OfferBook();
+  const text = 'Hi, I would like to buy your Iron Ring listed for 2 divine in Standard (stash tab "Trade"; position: left 13, top 6)';
+  const tooltip = { frameType: 'Rare', height: 1, width: 1, lines: [{ kind: 'mod' as const, text: '+40 to maximum Life' }] };
+  book.rememberListingPreview('@Seller ' + text, tooltip, 'ru');
+  book.recordOutgoing(parseSentWhisper('@To Seller: ' + text)!, 'match', 1);
+  book.recordOutgoing(parseSentWhisper('@To Other: ' + text)!, 'other', 2);
+  book.recordOutgoing(parseSentWhisper('@To Seller: ' + text.replace('left 13', 'left 14'))!, 'elsewhere', 3);
+  expect(book.snapshot().outgoing.map(entry => entry.tooltip)).toEqual([undefined, undefined, tooltip]);
+  const request = book.sentRequest(book.snapshot().outgoing[2]!.id)!;
+  expect(sellerReplyLanguage(request)).toBe('ru');
+  expect(tradeReply(request.recipient, request, 'thanks', sellerReplyLanguage(request), [], '5 мин')).toBe('@Seller Спасибо за сделку!');
+});
+
+it('uses edited reply templates and validates the supported placeholders', () => {
+  const template = { id: 'wait', accelerator: '', text: { ru: 'Подождите {time}.', en: 'One moment, {name}, I need {time}.' } };
+  const templates = [template];
+  const request = { item: 'Ring', amount: 2, currency: 'divine', text: 'Hi, I would like to buy your Ring listed for 2 divine in Standard' };
+  const lang = sellerReplyLanguage(request);
+  expect(tradeReply('Seller', request, 'wait', lang, templates, '5 min')).toBe('@Seller One moment, Seller, I need 5 min.');
+  const texts = editableReplyTexts(templates);
+  expect(validReplyTexts(texts)).toBe(true);
+  texts.wait.en = '{invalid}';
+  expect(validReplyTexts(texts)).toBe(false);
+  texts.wait.en = 'One moment\n/exit';
+  expect(validReplyTexts(texts)).toBe(false);
+});
+
+it('builds a copied-item preview only for the requested item name', () => {
+  const item = { title: ['Test Ring', 'Iron Ring'], rarity: 'rare', itemClass: 'Rings', properties: [],
+    lines: [{ text: '+40 to maximum Life', lineIndex: 6, separator: false, sourceKind: 'explicit' as const }] };
+  expect(capturedOfferTooltip('Another Ring', item, [])).toBeUndefined();
+  expect(capturedOfferTooltip('Test Ring Iron Ring', item, [])).toMatchObject({
+    frameType: 'Rare', lines: [{ kind: 'name', text: 'Test Ring' }, { kind: 'type', text: 'Iron Ring' }, { kind: 'mod', text: '+40 to maximum Life' }],
+  });
+});
+
+it('records sent Russian and English whispers independently of incoming offers', () => {
+  const book = new OfferBook(100, 2);
+  const ruText = 'Здравствуйте, хочу купить у вас Кольцо за 2 divine в лиге Тест';
+  const enText = 'Hi, I would like to buy your Iron Ring listed for 2 divine in Standard (stash tab "Trade"; position: left 13, top 6)';
+  const ru = parseSentWhisper('2026/12/14 13:15:00 12000 abc [INFO Client 42] @Кому <Guild> Продавец: ' + ruText)!;
+  const en = parseSentWhisper('@To Seller: ' + enText)!;
+  expect(ru).toEqual({ recipient: 'Продавец', text: ruText, item: 'Кольцо', amount: 2, currency: 'divine' });
+  expect(en).toEqual({ recipient: 'Seller', text: enText, item: 'Iron Ring', amount: 2, currency: 'divine' });
+  expect(parseSentWhisper('@To Seller: Hello: is this available?')).toBeNull();
+  expect(parseSentWhisper(message)).toBeNull();
+  expect(parseTradeRequest('@To Seller: Hi, I would like to buy your Iron Ring')).toBeNull();
+  expect(book.recordOutgoing(ru, 'ru', 1)).toBe(true);
+  expect(book.recordOutgoing(ru, 'ru', 1)).toBe(false);
+  expect(book.recordOutgoing(en, 'en', 2)).toBe(true);
+  expect(book.snapshot().active).toEqual([]);
+  expect(book.snapshot().outgoing.map(entry => entry.recipient)).toEqual(['Seller', 'Продавец']);
+  expect(book.playerFor(book.snapshot().outgoing[0]!.id)).toBe('Seller');
+  const sentId = book.snapshot().outgoing[0]!.id;
+  expect(book.sentRequest(sentId)?.text).toBe(enText);
+  expect(book.snapshot().outgoing[0]).not.toHaveProperty('text');
+  const deletedKeys: string[] = [];
+  expect(book.remove(sentId, key => deletedKeys.push(key))).toBe(true);
+  expect(deletedKeys).toEqual(['en']);
+  expect(book.sentRequest(sentId)).toBeUndefined();
+});
+
+it('retains an incoming trade request without coordinates and skips conversational replies', () => {
+  const book = new OfferBook();
+  const text = 'Hi, I would like to buy your Iron Ring listed for 2 divine in Standard';
+  const reply = parseReceivedWhisper('@From Buyer: ' + text)!;
+  expect(parseReceivedWhisper('@От кого Продавец: Уже в убежище')).toBeNull();
+  expect(book.recordIncoming(reply, 'reply', 1)).toBe(true);
+  expect(book.recordIncoming(reply, 'reply', 1)).toBe(false);
+  const state = book.snapshot();
+  expect(state.active).toEqual([]);
+  expect(state.incomingMessages).toEqual([{ sender: 'Buyer', item: 'Iron Ring', amount: 2, currency: 'divine', id: 'received-1', receivedAt: 1 }]);
+  expect(book.playerFor('received-1')).toBe('Buyer');
+  const unexpectedDeletion = () => { throw new Error('Incoming requests must not create outgoing deletion keys'); };
+  expect(book.remove('received-1', unexpectedDeletion)).toBe(true);
+  const offer = book.ingest(event, 'incoming-offer', 2)!.offer;
+  expect(book.remove(offer.id, unexpectedDeletion)).toBe(true);
+  expect(book.snapshot()).toMatchObject({ active: [], incomingMessages: [], selectedId: null, history: [] });
+});
 function makeController(book: OfferBook, write: (text: string) => void | Promise<void>) {
   return new OfferController(book, { writeClipboard: write, templates: () => defaultSettings().quickReplies, now: () => 2000 });
 }

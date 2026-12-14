@@ -4,8 +4,8 @@ import { parseKeyPair } from '../hotkeys/key-pair';
 import { validTabProfile, type StashTabProfile } from '../../features/stash/offer-highlight';
 import { zeroCorrection, type WindowCorrection } from '../window/game-window';
 import type { CalibrationPreset } from '../../features/stash/geometry';
-import type { QuickReplyTemplate } from '../../features/offers/quick-replies';
-import type { Lang } from '../../../shared/types';
+import { defaultReplyTemplate, type QuickReplyTemplate } from '../../features/offers/quick-replies';
+import { validPanelSize, type Lang, type PanelPlacement } from '../../../shared/types';
 
 export const SETTINGS_VERSION = 1;
 export type { QuickReplyTemplate };
@@ -17,14 +17,22 @@ export type OverlaySettings = {
   hideWhenGameNotFocused: boolean;
 };
 
+import { defaultAreaGuide, validAreaGuide, type AreaGuideSettings } from '../../features/area-guide';
+
+import { defaultFarmSettings, validFarmSettings, type FarmSettings } from '../../features/farm-journal';
+
 export type Settings = {
+  farm: FarmSettings;
+  areaGuide: AreaGuideSettings;
   version: number;
   uiLanguage: 'auto' | Lang;
   launchWithGame: boolean;
+  lastSeenChangelog: string | null;
   characterStats: CharacterStats;
   overlay: OverlaySettings;
   sound: { enabled: boolean; volume: number };
   doNotDisturb: boolean;
+  deletedSentTradeKeys: string[];
   /**
    * Доступ к файлам игры. По умолчанию выключено: поддержка GGG 13.12.2026 советует не использовать
    * инструменты, которые «interact with the game files». Включается осознанно, с предупреждением в UI.
@@ -53,9 +61,10 @@ export type Settings = {
   stashTabs: StashTabProfile[];
   priceCheck: { enabled: boolean; placement: 'center' | 'cursor'; maxListings: number; status: 'any' | 'online' | 'onlineleague' };
   /** Позиции панелей внутри оверлея: игрок держит окно игры сбоку и ставит панели рядом. */
-  panels: Record<string, { x: number; y: number }>;
+  panels: Record<string, PanelPlacement>;
   overlayHotkeys: {
     openSettings: string;
+    openMarket: string;
     priceCheck: string;
     hideAll: string;
     openHistory: string;
@@ -72,10 +81,14 @@ export function defaultSettings(): Settings {
     version: SETTINGS_VERSION,
     uiLanguage: 'auto',
     launchWithGame: false,
+    lastSeenChangelog: null,
     characterStats: emptyCharacterStats(),
     overlay: { mode: 'window', scale: 1, hideWhenGameNotFocused: true },
     sound: { enabled: true, volume: 0.6 },
     doNotDisturb: false,
+    deletedSentTradeKeys: [],
+    areaGuide: { ...defaultAreaGuide },
+    farm: { ...defaultFarmSettings },
     gameFiles: { readLog: false, readConfig: false },
     league: 'Conquerors of Wraeclast',
     leagueMode: 'auto',
@@ -89,21 +102,14 @@ export function defaultSettings(): Settings {
     panels: {},
     overlayHotkeys: {
       openSettings: 'Shift+Space',
+      openMarket: 'Shift+R',
       priceCheck: 'Shift+E',
       hideAll: 'CommandOrControl+Alt+H',
       openHistory: 'CommandOrControl+Alt+Y',
       diagnostics: 'CommandOrControl+Alt+D',
       demoCard: 'CommandOrControl+Alt+K',
     },
-    quickReplies: [
-      { id: 'sold', accelerator: 'CommandOrControl+Alt+1', text: { ru: 'Продано, спасибо!', en: 'Sold, thanks!' } },
-      { id: 'no', accelerator: 'CommandOrControl+Alt+2', text: { ru: 'Нет, спасибо.', en: 'No, thanks.' } },
-      {
-        id: 'wait',
-        accelerator: 'CommandOrControl+Alt+3',
-        text: { ru: 'Подожди {time}, я в бою.', en: 'Wait {time}, I am in a fight.' },
-      },
-    ],
+    quickReplies: [defaultReplyTemplate('sold'), defaultReplyTemplate('no'), defaultReplyTemplate('wait')],
     stashCalibration: {},
   };
 }
@@ -154,6 +160,8 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
 
   const source = raw as Record<string, unknown>;
   const settings: Settings = structuredClone(base);
+  if (validFarmSettings(source.farm)) settings.farm = { ...source.farm };
+  if (validAreaGuide(source.areaGuide)) settings.areaGuide = { ...source.areaGuide };
 
   if (source.uiLanguage === 'auto' || source.uiLanguage === 'ru' || source.uiLanguage === 'en') {
     settings.uiLanguage = source.uiLanguage;
@@ -178,7 +186,11 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
 
   if (validCharacterStats(source.characterStats)) settings.characterStats = { ...source.characterStats };
   if (typeof source.launchWithGame === 'boolean') settings.launchWithGame = source.launchWithGame;
+  if (typeof source.lastSeenChangelog === 'string' && /^\d{1,8}\.\d{1,8}\.\d{1,8}$/u.test(source.lastSeenChangelog)) settings.lastSeenChangelog = source.lastSeenChangelog;
   if (typeof source.doNotDisturb === 'boolean') settings.doNotDisturb = source.doNotDisturb;
+  if (Array.isArray(source.deletedSentTradeKeys)) {
+    settings.deletedSentTradeKeys = source.deletedSentTradeKeys.filter((key): key is string => typeof key === 'string' && /^[a-f0-9]{64}$/u.test(key)).slice(-2000);
+  }
 
   const gameFiles = source.gameFiles as Record<string, unknown> | undefined;
   if (gameFiles) {
@@ -282,7 +294,7 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
   if (panels) {
     for (const [name, value] of Object.entries(panels)) {
       const pos = value as Record<string, unknown> | null;
-      if (pos && isNumber(pos.x) && isNumber(pos.y)) settings.panels[name] = { x: pos.x, y: pos.y };
+      if (pos && isNumber(pos.x) && isNumber(pos.y)) settings.panels[name] = { x: pos.x, y: pos.y, ...(validPanelSize(pos.size) ? { size: { width: pos.size.width, height: pos.size.height } } : {}) };
       else problems.push(`panels.${name}: нужны числовые x и y`);
     }
   }
@@ -303,6 +315,9 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
   if (!pair || signature(pair.join('+')) === signature(settings.overlayHotkeys.openSettings)) {
     settings.overlayHotkeys.priceCheck = signature(settings.overlayHotkeys.openSettings) === signature('Shift+E') ? 'Q+E' : 'Shift+E';
   } else settings.overlayHotkeys.priceCheck = pair.join('+');
+  const taken = [settings.overlayHotkeys.openSettings, settings.overlayHotkeys.priceCheck].map(signature);
+  settings.overlayHotkeys.openMarket = [normalizeAccelerator(settings.overlayHotkeys.openMarket), 'Shift+R', 'Ctrl+Shift+R']
+    .find((key): key is string => !!key && !taken.includes(signature(key))) ?? 'Alt+Shift+R';
 
   if (Array.isArray(source.quickReplies)) {
     const accepted: QuickReplyTemplate[] = [];

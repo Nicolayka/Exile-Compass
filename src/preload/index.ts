@@ -12,6 +12,9 @@ import {
 } from '../shared/ipc';
 
 const api: OverlayApi = {
+  campaignRewards: () => ipcRenderer.invoke(IpcChannel.campaignRewards),
+  onFarm: handler => { ipcRenderer.on(IpcChannel.farmChanged, (_event, view) => handler(view as import('../core/features/farm-journal').FarmView | null)); },
+  onAreaGuide: handler => { ipcRenderer.on(IpcChannel.areaGuideChanged, (_event, view) => handler(view as import('../shared/ipc').AreaGuideView | null)); },
   searchTools: () => ipcRenderer.invoke(IpcChannel.searchTools),
   changeSearchTools: action => ipcRenderer.invoke(IpcChannel.searchToolsChange, action),
   favoriteSearches: () => ipcRenderer.invoke(IpcChannel.favoritesList),
@@ -26,6 +29,7 @@ const api: OverlayApi = {
   },
   updates: () => ipcRenderer.invoke(IpcChannel.updatesGet),
   checkUpdates: () => ipcRenderer.invoke(IpcChannel.updatesCheck),
+  markChangelogSeen: () => ipcRenderer.invoke(IpcChannel.changelogSeen),
   openUpdate: () => ipcRenderer.invoke(IpcChannel.updatesOpen),
   onUpdateAvailable: handler => { ipcRenderer.on(IpcChannel.updatesChanged, (_event, state) => handler(state)); },
   browsePrice: (id, version, options) => ipcRenderer.invoke(IpcChannel.priceBrowse, id, version, options),
@@ -36,11 +40,18 @@ const api: OverlayApi = {
   setPriceInputFocus: focused => ipcRenderer.invoke(IpcChannel.priceInputFocus, focused),
   refinePrice: (id, filters) => ipcRenderer.invoke(IpcChannel.priceCheckRefine, id, filters),
   closePrice: id => ipcRenderer.invoke(IpcChannel.priceCheckClose, id),
+  captureMarketEquipped: panel => ipcRenderer.invoke(IpcChannel.marketEquippedCapture, panel),
+  cancelMarketEquipped: () => ipcRenderer.invoke(IpcChannel.marketEquippedCancel),
   previewStashFrame: draft => ipcRenderer.invoke(IpcChannel.stashFramePreview, draft),
   editStashFrame: draft => ipcRenderer.invoke(IpcChannel.stashFrameEdit, draft),
   finishStashFrame: (id, anchor) => ipcRenderer.invoke(IpcChannel.stashFrameFinish, id, anchor),
   onStashFrame: handler => { ipcRenderer.on(IpcChannel.stashFrameChanged, (_event, session) => handler(session)); },
   baseCatalogs: refresh => ipcRenderer.invoke(IpcChannel.baseCatalogs, refresh),
+  marketCatalog: (locale, query, kind) => ipcRenderer.invoke(IpcChannel.marketCatalog, locale, query, kind),
+  runMarketSearch: draft => ipcRenderer.invoke(IpcChannel.marketSearch, draft),
+  showMarketSearch: () => ipcRenderer.invoke(IpcChannel.marketShow),
+  onShowMarketSearch: handler => { ipcRenderer.on(IpcChannel.marketWindowShow, handler); },
+  setMarketInputFocus: focused => ipcRenderer.invoke(IpcChannel.marketInputFocus, focused),
   stashArm: (open, folder) => ipcRenderer.invoke(IpcChannel.stashArm, open, folder),
   stashNavigate: id => ipcRenderer.invoke(IpcChannel.stashNavigate, id),
   stashCapture: () => ipcRenderer.invoke(IpcChannel.stashCapture),
@@ -48,6 +59,8 @@ const api: OverlayApi = {
   onShowOffers: (handler) => { ipcRenderer.on(IpcChannel.offersWindowShow, handler); },
   setContentVisible: (visible) => ipcRenderer.invoke(IpcChannel.overlayContentVisible, visible),
   offers: () => ipcRenderer.invoke(IpcChannel.offersGet) as Promise<TradeState>,
+  tradePlayerAction: (id, action) => ipcRenderer.invoke(IpcChannel.offersPlayerAction, id, action),
+  removeTradeRequest: id => ipcRenderer.invoke(IpcChannel.offersRemove, id),
   offerAction: (id, action, language) => language === undefined
     ? ipcRenderer.invoke(IpcChannel.offersAction, id, action)
     : ipcRenderer.invoke(IpcChannel.offersAction, id, action, language),
@@ -61,8 +74,8 @@ const api: OverlayApi = {
   openSettingsWindow: async () => {
     await ipcRenderer.invoke(IpcChannel.settingsWindowOpen);
   },
-  setPanelPosition: async (name, x, y) => {
-    await ipcRenderer.invoke(IpcChannel.panelPositionSet, name, x, y);
+  setPanelPosition: async (name, x, y, size) => {
+    await ipcRenderer.invoke(IpcChannel.panelPositionSet, name, x, y, ...(size ? [size] : []));
   },
   setGameFiles: (readLog, readConfig) =>
     ipcRenderer.invoke(IpcChannel.gameFilesSet, readLog, readConfig) as Promise<GameSnapshot>,

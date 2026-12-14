@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import ItemFrameOrnament from './ItemFrameOrnament.vue';
 import { clampPanelPosition } from '../core/platform/window/panels';
 import type { Point } from '../shared/types';
-import { compareItems, type ComparisonItem, type ComparisonRow } from '../core/features/price-check/comparison';
+import { compareItems, comparisonKey, type ComparisonEntry, type ComparisonItem, type ComparisonRow } from '../core/features/price-check/comparison';
 import type { SelectedStat } from '../core/features/market-api/stat-catalog';
 const props = defineProps<{
-  own: ComparisonItem; found: ComparisonItem; selected: SelectedStat[]; language: 'ru' | 'en'; seller?: string | null;
+  own: ComparisonItem; found?: ComparisonItem; selected: SelectedStat[]; language: 'ru' | 'en'; seller?: string | null;
+  baseLabel?: string; baseId?: string; primaryId?: string; additional?: ComparisonEntry[];
+  writableIds?: string[]; sentIds?: string[]; writeDisabled?: boolean;
   t: (key: string, vars?: Record<string, string | number>) => string;
   position?: Point;
 }>();
-const emit = defineEmits<{ close: []; move: [position: Point] }>();
+const emit = defineEmits<{ close: []; move: [position: Point]; remove: [id: string]; write: [id: string] }>();
 const root = ref<HTMLElement | null>(null);
 const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
 const size = ref({ width: 0, height: 0 });
@@ -47,44 +50,113 @@ function endDrag(event?: Event): void {
 onMounted(() => { resize(); observer = new ResizeObserver(resize); if (root.value) observer.observe(root.value); window.addEventListener('resize', resize); });
 onBeforeUnmount(() => { endDrag(); observer?.disconnect(); window.removeEventListener('resize', resize); });
 const onlySelected = ref(false);
-const rows = computed(() => compareItems(props.own, props.found, props.selected));
+const baseTitle = computed(() => props.baseLabel ?? props.t('price.compare.own'));
+const foundTitle = computed(() => props.seller || props.t('price.compare.found'));
+const titleCards = computed(() => [
+  { item: props.own, label: baseTitle.value, id: props.baseId },
+  ...(props.found ? [{ item: props.found, label: foundTitle.value, id: props.primaryId }] : []),
+  ...(props.additional ?? []).map(entry => ({ item: entry.item, label: entry.seller || props.t('price.compare.found'), id: entry.id })),
+]);
+const listingColumns = computed(() => titleCards.value.slice(1).map(card =>
+  new Map(compareItems(props.own, card.item, props.selected).map(row => [comparisonKey(row.id), row] as const))));
+const rows = computed(() => {
+  const grouped = new Map<string, ComparisonRow>();
+  const add = (row: ComparisonRow) => {
+    const key = comparisonKey(row.id);
+    const previous = grouped.get(key);
+    if (!previous) grouped.set(key, row);
+    else if (!previous.own && row.own) grouped.set(key, { ...previous, own: row.own, ownAffix: row.ownAffix, ownTier: row.ownTier });
+  };
+  for (const column of listingColumns.value) column.forEach(add);
+  if (!listingColumns.value.length) compareItems(props.own, props.own, props.selected).forEach(add);
+  return [...grouped].map(([key, row]) => ({ ...row, listings: listingColumns.value.map(column => column.get(key)) }));
+});
 const hasSelected = computed(() => rows.value.some(row => row.selected));
 const visibleRows = computed(() => onlySelected.value && hasSelected.value ? rows.value.filter(row => row.selected) : rows.value);
+const groups = computed(() => (['base', 'implicit', 'prefix', 'suffix'] as const).map(kind => ({
+  kind,
+  rows: visibleRows.value.filter(row => (row.ownAffix ?? row.foundAffix ?? 'base') === kind),
+})).filter(group => group.rows.length));
 const formatter = computed(() => new Intl.NumberFormat(props.language, { maximumFractionDigits: 6 }));
-function value(values: number[] | null, delta = false): string {
+function value(values: number[] | null, delta = false, range = false): string {
   if (!values) return '—';
   if (!values.length) return props.t(delta ? 'price.compare.equal' : 'price.compare.present');
-  return values.map(number => (delta && number > 0 ? '+' : '') + formatter.value.format(number)).join(' / ');
+  const separator = !delta && range && values.length === 2 ? ' - ' : ' · ';
+  return values.map(number => (delta && number > 0 ? '+' : '') + formatter.value.format(number)).join(separator);
 }
 function label(row: ComparisonRow): string {
   const key = row.id.replace('property.', '');
   return ['lvl', 'str', 'dex', 'int', 'damage'].includes(key) ? props.t('price.compare.' + key) : row.label;
 }
+function rarityLabel(rarity: string): string {
+  const known = ['normal', 'magic', 'rare', 'unique', 'gem', 'currency'].includes(rarity);
+  return props.t('price.compare.rarity.' + (known ? rarity : 'unknown'));
+}
 </script>
 
 <template>
-  <section ref="root" class="card floating item-comparison" :style="style" role="dialog" aria-labelledby="item-comparison-title" @keydown.esc.stop="$emit('close')">
+  <section ref="root" class="card floating ornate-panel item-comparison" :style="style" role="dialog" aria-labelledby="item-comparison-title" @keydown.esc.stop="$emit('close')">
     <header class="comparison-header" @pointerdown="startDrag">
       <span class="comparison-drag-handle" aria-hidden="true">⠿</span>
       <strong id="item-comparison-title">{{ t('price.compare.title') }}</strong>
       <button class="close" :aria-label="t('price.compare.close')" @pointerdown.stop @click="$emit('close')">×</button>
     </header>
-    <div class="comparison-titles">
-      <div><p class="status">{{ t('price.compare.own') }}</p><p class="comparison-title" :class="'rarity-' + own.rarity"><span v-for="(line, index) in own.title" :key="index">{{ line }}</span></p></div>
-      <div><p class="status">{{ t('price.compare.found') }}<template v-if="seller"> · {{ seller }}</template></p><p class="comparison-title" :class="'rarity-' + found.rarity"><span v-for="(line, index) in found.title" :key="index">{{ line }}</span></p></div>
+    <div class="comparison-titles" :style="{ gridTemplateColumns: 'repeat(' + titleCards.length + ', minmax(0, 1fr))' }">
+      <div v-for="(card, index) in titleCards" :key="card.id ?? index" :class="'rarity-' + card.item.rarity">
+        <div class="comparison-card-meta status">
+          <span class="muted">{{ card.label }}</span>
+          <template v-if="card.id">
+            <button class="comparison-write" :disabled="writeDisabled || !writableIds?.includes(card.id) || sentIds?.includes(card.id)" @click="$emit('write', card.id)">{{ t(sentIds?.includes(card.id) ? 'price.whisperSentButton' : 'price.whisper') }}</button>
+            <button class="comparison-remove" :aria-label="t('price.compare.remove')" @click="$emit('remove', card.id)">×</button>
+          </template>
+        </div>
+        <div class="price-item-header comparison-item-name item-name-frame">
+          <ItemFrameOrnament :variant="card.item.rarity" />
+          <p class="comparison-title"><span v-for="(line, index) in card.item.title" :key="index">{{ line }}</span></p>
+          <ItemFrameOrnament :variant="card.item.rarity" class="item-frame-ornament-right" />
+        </div>
+      </div>
     </div>
     <div class="comparison-controls"><button :disabled="!hasSelected" :aria-pressed="onlySelected" @click="onlySelected = !onlySelected">{{ t('price.compare.selectedOnly') }}</button></div>
     <div class="comparison-body">
-      <table v-if="visibleRows.length" class="comparison-table">
-        <thead><tr><th scope="col">{{ t('price.compare.property') }}</th><th scope="col">{{ t('price.compare.own') }}</th><th scope="col">{{ t('price.compare.found') }}</th><th scope="col">{{ t('price.compare.delta') }}</th></tr></thead>
-        <tbody><tr v-for="row in visibleRows" :key="row.id" :data-metric="row.id" :class="{ 'comparison-selected': row.selected }">
-          <th scope="row">{{ label(row) }}<span v-if="row.selected" class="comparison-selected-label">{{ t('price.compare.selected') }}</span></th>
-          <td>{{ value(row.own) }}</td><td>{{ value(row.found) }}</td>
-          <td :class="'comparison-' + row.tone" :title="row.status === 'ok' ? undefined : t('price.compare.' + row.status)">{{ value(row.delta, true) }}<span v-if="row.status === 'ambiguous'" class="comparison-unknown">{{ t('price.compare.ambiguous') }}</span></td>
-        </tr></tbody>
+      <table class="comparison-table">
+        <thead><tr><th scope="col">{{ t('price.compare.property') }}</th><th v-for="(card, index) in titleCards" :key="card.id ?? index" scope="col">{{ card.label }}</th></tr></thead>
+        <tbody v-if="!onlySelected || !hasSelected">
+          <tr data-metric="property.rarity">
+            <th scope="row">{{ t('price.compare.rarity.label') }}</th>
+            <td v-for="(card, index) in titleCards" :key="card.id ?? index" :class="'comparison-rarity rarity-' + card.item.rarity">{{ rarityLabel(card.item.rarity) }}</td>
+          </tr>
+        </tbody>
+        <tbody v-for="group in groups" :key="group.kind" :class="'comparison-group-' + group.kind">
+          <tr v-if="group.kind !== 'base'" class="comparison-group-heading">
+            <th scope="rowgroup" :colspan="titleCards.length + 1">{{ t('price.compare.group.' + group.kind) }}</th>
+          </tr>
+          <tr v-for="row in group.rows" :key="row.id" :data-metric="row.id" :class="{ 'comparison-selected': row.selected }">
+            <th scope="row">
+              <div class="comparison-property" :class="{ 'has-affix-tiers': group.kind === 'prefix' || group.kind === 'suffix' }">
+                <span v-if="group.kind === 'prefix' || group.kind === 'suffix'" class="comparison-affix-tiers">
+                  <span v-if="row.ownTier !== undefined" :class="'comparison-affix-' + row.ownAffix" :title="baseTitle">T{{ row.ownTier }}</span>
+                  <span v-if="row.listings[0]?.foundTier !== undefined" :class="'comparison-affix-' + row.listings[0].foundAffix" :title="titleCards[1]?.label">T{{ row.listings[0].foundTier }}</span>
+                </span>
+                <span>{{ label(row) }}<span v-if="row.selected" class="comparison-selected-label">{{ t('price.compare.selected') }}</span></span>
+              </div>
+            </th>
+            <td :class="row.ownAffix && 'comparison-affix-' + row.ownAffix">
+              <span class="comparison-value">{{ value(row.own, false, row.range) }}</span>
+            </td>
+            <td v-for="(listing, index) in row.listings" :key="titleCards[index + 1]?.id ?? index"
+              :class="listing?.foundAffix && 'comparison-affix-' + listing.foundAffix">
+              <span class="comparison-value">{{ value(listing?.found ?? null, false, row.range) }}</span>
+              <small v-if="index > 0 && listing?.foundTier !== undefined"> · T{{ listing.foundTier }}</small>
+              <small v-if="listing?.delta" class="comparison-delta" :class="'comparison-' + listing.tone">{{ value(listing.delta, true) }}</small>
+              <span v-else-if="listing?.status === 'ambiguous'" class="comparison-unknown">{{ t('price.compare.ambiguous') }}</span>
+            </td>
+          </tr>
+        </tbody>
       </table>
-      <p v-else class="status">{{ t('price.compare.empty') }}</p>
+      <p v-if="!visibleRows.length" class="status">{{ t('price.compare.empty') }}</p>
     </div>
+    <div v-if="$slots.message" class="comparison-message"><slot name="message" /></div>
     <footer><p class="status">{{ t('price.compare.hint') }}</p><p class="status">{{ t('price.compare.missing') }}</p></footer>
   </section>
 </template>

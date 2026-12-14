@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { campaignGuide } from '../core/features/area-guide';
+import type { AreaGuideView } from '../shared/ipc';
+import FarmJournal from './FarmJournal.vue';
+import PanelPin from './PanelPin.vue';
+import type { FarmView } from '../core/features/farm-journal';
 import UpdateNotice from './UpdateNotice.vue';
 import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import ItemTooltip from './ItemTooltip.vue';
@@ -6,9 +11,12 @@ import ItemComparison from './ItemComparison.vue';
 import InfoTip from './InfoTip.vue';
 import FavoriteSearches from './FavoriteSearches.vue';
 import PriceFilters from './PriceFilters.vue';
+import MarketSearch from './MarketSearch.vue';
 import CurrencyIcon from './CurrencyIcon.vue';
 import StashFrameOverlay from './StashFrameOverlay.vue';
 import OffersPanel from './OffersPanel.vue';
+import { capturedOfferTooltip } from '../core/features/offers/item-preview';
+import type { ItemTooltip as TooltipModel } from '../core/features/price-check/tooltip';
 import { highlightOffer } from '../core/features/stash/offer-highlight';
 import { I18n, type Dictionary } from '../core/platform/i18n';
 import { cellScreenRect, toOverlayLocal } from '../core/features/stash/highlight';
@@ -16,39 +24,151 @@ import { clampPanelPosition } from '../core/platform/window/panels';
 import en from '../../locales/en.json';
 import ru from '../../locales/ru.json';
 import type { StashFrameView, DemoCard, GameSnapshot, PriceCheckView, TradeState } from '../shared/ipc';
-import type { Lang, Point, Rect } from '../shared/types';
+import { validPanelSize, type Lang, type Point, type Rect, type Size } from '../shared/types';
 
 const i18n = new I18n({ ru: ru as Dictionary, en: en as Dictionary }, 'ru');
 const api = window.marketRitual;
 const updateVisible = ref(false);
+const startupVisible = ref(false);
+let startupTimer: ReturnType<typeof setTimeout> | undefined;
+let announcedGamePid: number | undefined;
+const guide = ref<AreaGuideView | null>(null);
+const guideVisible = ref(false);
+const guidePin = ref<Point | null>(null);
+const guideEl = ref<HTMLElement | null>(null);
+const farmView = ref<FarmView | null>(null);
+const farmEl = ref<HTMLElement | null>(null);
+const farmHidden = ref(false);
+const farmPin = ref<Point | null>(null);
+function toggleFarmPin(): void {
+  farmPin.value = farmPin.value ? null : { ...farmPosition.value };
+}
+function showFarm(view: FarmView | null) {
+  if (!view || view.current?.startedAt !== farmView.value?.current?.startedAt) farmHidden.value = false;
+  farmView.value = view;
+}
+let guideTimer: ReturnType<typeof setTimeout> | undefined;
+function pauseGuideTimer() { clearTimeout(guideTimer); }
+const guideEntry = computed(() => guide.value ? campaignGuide[guide.value.id] : undefined);
+function restartGuideTimer() {
+  clearTimeout(guideTimer);
+  if (!guidePin.value) guideTimer = setTimeout(() => { guideVisible.value = false; }, 12000);
+}
+function showGuide(view: AreaGuideView | null) {
+  if (view) guide.value = view;
+  if (view?.progressOnly) return;
+  guideVisible.value = !!view;
+  restartGuideTimer();
+}
+function toggleGuidePin() {
+  guidePin.value = guidePin.value ? null : { ...guidePosition.value };
+  restartGuideTimer();
+}
+onBeforeUnmount(() => clearTimeout(guideTimer));
 
 const lang = ref<Lang>('ru');
+const guideLanguage = computed(() => {
+  const gameLanguage = snapshot.value?.config?.language;
+  return gameLanguage === 'ru' || gameLanguage === 'en' ? gameLanguage : lang.value;
+});
+const guideTextIndex = computed(() => guideLanguage.value === 'ru' ? 0 : 1);
+const guideI18n = computed(() => new I18n({ ru: ru as Dictionary, en: en as Dictionary }, guideLanguage.value));
+const guideLabel = (key: string) => guideI18n.value.t(key);
+
 const snapshot = ref<GameSnapshot | null>(null);
+watch(() => snapshot.value?.windowState, state => {
+  if (!state?.processId || !state.foreground || !state.detected || state.processId === announcedGamePid) return;
+  announcedGamePid = state.processId;
+  startupVisible.value = true;
+  clearTimeout(startupTimer);
+  startupTimer = setTimeout(() => { startupVisible.value = false; }, 5500);
+});
+onBeforeUnmount(() => clearTimeout(startupTimer));
 const card = ref<DemoCard | null>(null);
 const price = ref<PriceCheckView | null>(null);
+const activePanel = ref('');
+function activateOverlayPanel(event: Event): void {
+  const target = event.target;
+  const panel = target instanceof Element ? target.closest<HTMLElement>('[data-overlay-panel]') : null;
+  if (panel?.dataset.overlayPanel) activePanel.value = panel.dataset.overlayPanel;
+}
 const sendingWhisper = ref(false);
 const sentWhispers = reactive(new Set<string>());
 const whisperStatus = ref('');
 const openedWhisper = ref<string | null>(null);
-const comparing = ref<string | null>(null);
+const whisperFromComparison = ref(false);
+const comparisonMessageEl = ref<HTMLElement | null>(null);
+const equipped = ref<import('../core/features/price-check/comparison').ComparisonItem | null>(null);
+const comparisonEntries = ref<import('../core/features/price-check/comparison').ComparisonEntry[]>([]);
+const comparisonOpen = ref(false);
 const favoritesOpen = ref(false);
+watch(favoritesOpen, open => { if (open) activePanel.value = 'favorites'; });
 const favoritesPanel = ref<InstanceType<typeof FavoriteSearches> | null>(null);
 function closeFavorites(): void { favoritesOpen.value = false; void api.setPriceInputFocus(false); }
-const comparedListing = computed(() => price.value?.listings?.find(listing => listing.id === comparing.value));
+const hasEquippedBase = computed(() => !!price.value?.marketSearch && !!equipped.value);
+const ownComparisonBase = computed(() => hasEquippedBase.value ? equipped.value : price.value?.comparisonItem);
+const comparisonBase = computed(() => ownComparisonBase.value ?? comparisonEntries.value[0]?.item);
+const comparisonCandidates = computed(() => ownComparisonBase.value ? comparisonEntries.value : comparisonEntries.value.slice(1));
+const comparisonCount = computed(() => comparisonEntries.value.length + Number(!!ownComparisonBase.value));
+function openComparison(): void {
+  hover.value = null;
+  openedWhisper.value = null;
+  comparisonOpen.value = true;
+  activePanel.value = 'comparison';
+}
+function closeComparison(): void {
+  comparisonOpen.value = false;
+  if (whisperFromComparison.value) openedWhisper.value = null;
+  if (activePanel.value === 'comparison') activePanel.value = price.value?.marketSearch ? 'market' : 'price';
+}
+function isCompared(id?: string): boolean {
+  return comparisonEntries.value.some(entry => entry.id === id);
+}
+function removeComparison(id: string): void {
+  comparisonEntries.value = comparisonEntries.value.filter(entry => entry.id !== id);
+  if (openedWhisper.value === id) openedWhisper.value = null;
+  if (!comparisonEntries.value.length) closeComparison();
+}
 function showComparison(id: string): void {
-  hover.value = null; openedWhisper.value = null;
-  comparing.value = comparing.value === id ? null : id;
+  const listing = price.value?.listings?.find(entry => entry.id === id);
+  if (!listing?.comparison) return;
+  if (isCompared(id)) {
+    if (comparisonOpen.value) removeComparison(id);
+    else openComparison();
+    return;
+  }
+  if (comparisonCount.value >= 5) return;
+  comparisonEntries.value.push({ id, item: listing.comparison, seller: listing.account,
+    whisperText: listing.canWhisper ? listing.whisperText : undefined });
+  openComparison();
 }
 function moveComparison(position: Point): void {
   panels.comparison = position;
   void api.setPanelPosition('comparison', position.x, position.y);
 }
-const whisperListing = computed(() => price.value?.listings?.find(listing => listing.id === openedWhisper.value));
-function showWhisper(id?: string): void {
-  hover.value = null; comparing.value = null; whisperStatus.value = '';
-  openedWhisper.value = openedWhisper.value === id ? null : id ?? null;
+const whisperListing = computed(() => {
+  if (whisperFromComparison.value) {
+    const entry = comparisonEntries.value.find(item => item.id === openedWhisper.value);
+    return entry && { id: entry.id, account: entry.seller, whisperText: entry.whisperText };
+  }
+  return price.value?.listings?.find(listing => listing.id === openedWhisper.value);
+});
+function showWhisper(id?: string, fromComparison = false): void {
+  hover.value = null;
+  if (!fromComparison) closeComparison();
+  whisperStatus.value = '';
+  openedWhisper.value = openedWhisper.value === id && whisperFromComparison.value === fromComparison ? null : id ?? null;
+  whisperFromComparison.value = fromComparison;
 }
-watch(() => [price.value?.checkId, price.value?.searchVersion], () => { openedWhisper.value = null; comparing.value = null; });
+watch(() => price.value?.searchVersion, () => { openedWhisper.value = null; });
+watch(comparisonCount, count => {
+  if (count > 5) comparisonEntries.value = comparisonEntries.value.slice(0, comparisonEntries.value.length - (count - 5));
+});
+watch(() => price.value?.checkId, () => {
+  comparisonEntries.value = [];
+  comparisonOpen.value = false;
+  openedWhisper.value = null;
+});
 async function writeSeller(listingId?: string): Promise<void> {
   const current = price.value;
   if (!listingId || !current?.checkId || current.searchVersion === undefined || sendingWhisper.value) return;
@@ -66,7 +186,7 @@ const browseError = ref('');
 const excludingSeller = ref(false);
 async function excludeSeller(account: string) {
   if (excludingSeller.value || browsingPrice.value || refiningPrice.value) return;
-  excludingSeller.value = true; hover.value = null; comparing.value = null; openedWhisper.value = null;
+  excludingSeller.value = true; hover.value = null; openedWhisper.value = null;
   try { await api.changeSearchTools({ kind: 'exclude', account }); await browsePrice({}); }
   catch { browseError.value = lang.value === 'en' ? 'Could not exclude seller' : 'Не удалось исключить продавца'; }
   finally { excludingSeller.value = false; }
@@ -89,7 +209,14 @@ const refiningPrice = ref(false);
 const stashFrame = ref<StashFrameView | null>(null);
 const trade = ref<TradeState | null>(null);
 const offersPanelOpen = ref(false);
+const offersPinned = ref(false);
+const offersPosition = ref<Point>();
+function moveOffers(position: Point): void {
+  offersPosition.value = position;
+  void api.setPanelPosition('offers', position.x, position.y);
+}
 const offerHighlightTarget = ref<{ id: string; tab: string } | null>(null);
+const offerItemPreviews = reactive<Record<string, TooltipModel>>({});
 let highlightTimer: number | null = null;
 let audioContext: AudioContext | null = null;
 function setOfferHighlight(target: { id: string; tab: string } | null): void {
@@ -114,13 +241,20 @@ async function playTradeSound(volume: number): Promise<void> {
   } catch { /* Notification sound must not break the trade queue. */ }
 }
 function applyTrade(next: TradeState): void {
-  if (trade.value && next.revision < trade.value.revision) return;
+  if (trade.value && next.revision <= trade.value.revision) return;
   trade.value = next;
+  for (const id of Object.keys(offerItemPreviews)) {
+    if (![...next.active, ...next.history].some(offer => offer.id === id)) delete offerItemPreviews[id];
+  }
   if (offerHighlightTarget.value && next.selectedId !== offerHighlightTarget.value.id) setOfferHighlight(null);
   if (next.notify && !next.doNotDisturb) {
     offersPanelOpen.value = true;
     if (next.sound.enabled) void playTradeSound(next.sound.volume);
   }
+}
+function hideOffers(): void {
+  offersPanelOpen.value = false;
+  setOfferHighlight(null);
 }
 onBeforeUnmount(() => { if (highlightTimer !== null) clearTimeout(highlightTimer); if (audioContext) void audioContext.close(); });
 
@@ -128,7 +262,6 @@ const t = (key: string, vars: Record<string, string | number> = {}, count?: numb
 
 /** Позиции панелей — отдельное состояние: их двигает пользователь, рамки тайника к ним не привязаны. */
 const panels = reactive<Record<string, Point>>({});
-type Size = { width: number; height: number };
 const sizes = reactive<Record<string, Size>>({
   price: { width: 420, height: 320 },
   cards: { width: 420, height: 180 },
@@ -140,11 +273,48 @@ const cardsEl = ref<HTMLElement | null>(null);
 
 /** Реальный размер важнее оценки: панель растёт по содержимому, и зажимать её нужно по факту. */
 const measureObservers = new Map<string, ResizeObserver>();
-onBeforeUnmount(() => { for (const observer of measureObservers.values()) observer.disconnect(); });
+type ResizablePanel = 'areaGuide' | 'farmJournal' | 'market';
+const resizableDefaults: Record<ResizablePanel, Size> = {
+  areaGuide: { width: 360, height: 245 },
+  farmJournal: { width: 300, height: 180 },
+  market: { width: 520, height: 460 },
+};
+function isResizablePanel(name: string): name is ResizablePanel {
+  return Object.hasOwn(resizableDefaults, name);
+}
+const resizedPanels = reactive<Partial<Record<ResizablePanel, Size>>>({});
+const resizeWrites = new Map<ResizablePanel, ReturnType<typeof setTimeout>>();
+function requestedSize(name: ResizablePanel): Size {
+  return resizedPanels[name] ?? snapshot.value?.panels[name]?.size ?? resizableDefaults[name];
+}
+function saveResize(name: ResizablePanel): void {
+  clearTimeout(resizeWrites.get(name));
+  resizeWrites.delete(name);
+  const position = resizablePosition(name);
+  void api.setPanelPosition(name, position.x, position.y, requestedSize(name));
+}
+function rememberResize(name: ResizablePanel, element: HTMLElement): void {
+  if (!element.offsetWidth || !element.offsetHeight) return;
+  const size = { width: Math.round(parseFloat(element.style.width)), height: Math.round(parseFloat(element.style.height)) };
+  if (!validPanelSize(size)) return;
+  const previous = requestedSize(name);
+  // The native resize handle changes the inline dimensions. Viewport clamps only affect layout.
+  if (size.width === previous.width && size.height === previous.height) return;
+  panels[name] = { x: element.offsetLeft, y: element.offsetTop };
+  resizedPanels[name] = size;
+  clearTimeout(resizeWrites.get(name));
+  resizeWrites.set(name, setTimeout(() => saveResize(name), 180));
+}
+onBeforeUnmount(() => {
+  for (const observer of measureObservers.values()) observer.disconnect();
+  for (const name of resizeWrites.keys()) saveResize(name);
+});
 function measure(name: string, element: HTMLElement | null): void {
   if (!element) return;
   const read = (): void => {
+    if (!element.offsetWidth) return;
     sizes[name] = { width: element.offsetWidth, height: element.offsetHeight };
+    if (isResizablePanel(name)) rememberResize(name, element);
   };
   read();
   measureObservers.get(name)?.disconnect();
@@ -154,6 +324,61 @@ function measure(name: string, element: HTMLElement | null): void {
 }
 
 const viewport = reactive({ width: window.innerWidth, height: window.innerHeight });
+const marketMounted = ref(false);
+const marketOpen = ref(false);
+const marketEl = ref<HTMLElement | null>(null);
+const marketResultsEl = ref<HTMLElement | null>(null);
+const equippedSeconds = ref<number | null>(null);
+const equippedFailed = ref(false);
+let equippedTimer: ReturnType<typeof setInterval> | undefined;
+let equippedRequest = 0;
+function cancelEquippedCapture(): void {
+  equippedRequest++;
+  clearInterval(equippedTimer);
+  if (equippedSeconds.value !== null) void api.cancelMarketEquipped();
+  equippedSeconds.value = null;
+}
+async function captureEquipped(): Promise<void> {
+  if (!marketEl.value || equippedSeconds.value !== null) return;
+  const { x, y, width, height } = marketEl.value.getBoundingClientRect();
+  const request = ++equippedRequest;
+  equippedFailed.value = false;
+  equippedSeconds.value = 3;
+  equippedTimer = setInterval(() => {
+    equippedSeconds.value = Math.max(0, (equippedSeconds.value ?? 0) - 1);
+  }, 1000);
+  try {
+    const item = await api.captureMarketEquipped({ x, y, width, height });
+    if (request === equippedRequest && marketOpen.value) {
+      if (item) equipped.value = item;
+      else equippedFailed.value = true;
+    }
+  } catch {
+    if (request === equippedRequest) equippedFailed.value = true;
+  } finally {
+    if (request === equippedRequest) {
+      clearInterval(equippedTimer);
+      equippedSeconds.value = null;
+    }
+  }
+}
+const marketPosition = computed(() => place('market', { x: (viewport.width - requestedSize('market').width) / 2, y: 28 }));
+function showMarket(): void {
+  marketMounted.value = true;
+  marketOpen.value = true;
+  activePanel.value = 'market';
+  void nextTick(() => { if (marketOpen.value) void api.setMarketInputFocus(true); });
+}
+function hideMarket(): void {
+  marketOpen.value = false;
+  cancelEquippedCapture();
+  equipped.value = null;
+  equippedFailed.value = false;
+  if (price.value?.marketSearch) closePrice();
+  void api.setMarketInputFocus(false);
+}
+onBeforeUnmount(cancelEquippedCapture);
+watch(marketEl, element => { if (element) measure('market', element); });
 function updateViewport(): void { viewport.width = window.innerWidth; viewport.height = window.innerHeight; }
 window.addEventListener('resize', updateViewport);
 onBeforeUnmount(() => window.removeEventListener('resize', updateViewport));
@@ -165,8 +390,31 @@ function place(name: string, fallback: Point): Point {
   // Живое состояние важнее сохранённого: иначе во время перетаскивания любое обновление снимка
   // возвращало панель на старое место, и казалось, что она не двигается.
   const stored = panels[name] ?? snapshot.value?.panels[name] ?? fallback;
-  return clampPanelPosition(stored, sizes[name] ?? { width: 400, height: 300 }, stage());
+  const size = isResizablePanel(name) ? requestedSize(name) : sizes[name] ?? { width: 400, height: 300 };
+  return clampPanelPosition(stored, size, stage());
 }
+const guidePosition = computed(() => guidePin.value ? clampPanelPosition(guidePin.value, { width: 180, height: 100 }, stage()) : place('areaGuide', { x: 16, y: 16 }));
+const farmPosition = computed(() => farmPin.value ? clampPanelPosition(farmPin.value, { width: 180, height: 100 }, stage()) : place('farmJournal', { x: Math.max(0, viewport.width - requestedSize('farmJournal').width - 20), y: 16 }));
+function resizablePosition(name: ResizablePanel): Point {
+  if (name === 'areaGuide') return guidePosition.value;
+  return name === 'farmJournal' ? farmPosition.value : marketPosition.value;
+}
+function resizableStyle(name: ResizablePanel, position: Point, opacity?: number) {
+  const { width, height } = requestedSize(name);
+  return {
+    left: `${position.x}px`, top: `${position.y}px`, width: `${width}px`, height: `${height}px`,
+    '--campaign-panel-opacity': opacity,
+    maxWidth: `${Math.max(0, viewport.width - position.x)}px`, maxHeight: `${Math.max(0, viewport.height - position.y)}px`,
+  };
+}
+watch(farmEl, element => {
+  if (element) measure('farmJournal', element);
+  else { measureObservers.get('farmJournal')?.disconnect(); measureObservers.delete('farmJournal'); }
+});
+watch(guideEl, element => {
+  if (element) measure('areaGuide', element);
+  else { measureObservers.get('areaGuide')?.disconnect(); measureObservers.delete('areaGuide'); }
+});
 const favoritesPos = computed(() => place('favorites', { x: (viewport.width - sizes.favorites!.width) / 2, y: (viewport.height - sizes.favorites!.height) / 2 }));
 watch(favoritesOpen, async open => {
   if (!open) { measureObservers.get('favorites')?.disconnect(); measureObservers.delete('favorites'); return; }
@@ -184,6 +432,7 @@ const pricePos = computed(() => {
 });
 watch(() => [price.value?.checkId, pricePos.value.x, pricePos.value.y, sizes.price?.width, sizes.price?.height], async () => {
   await nextTick();
+  if (price.value?.marketSearch) return;
   const id = price.value?.checkId; const element = priceEl.value;
   if (!id || !element) return;
   const rect = element.getBoundingClientRect();
@@ -213,8 +462,15 @@ function onDrag(event: PointerEvent): void {
 
 function endDrag(): void {
   if (dragging) {
-    const position = panels[dragging.name];
-    if (position) void api.setPanelPosition(dragging.name, position.x, position.y);
+    const name = dragging.name;
+    if (isResizablePanel(name) && panels[name]) {
+      const position = resizablePosition(name);
+      panels[name] = { ...position };
+      saveResize(name);
+    } else {
+      const position = panels[name];
+      if (position) void api.setPanelPosition(name, position.x, position.y);
+    }
   }
   dragging = null;
   window.removeEventListener('pointermove', onDrag);
@@ -240,7 +496,18 @@ const highlight = computed<Rect | null>(() => {
   return toOverlayLocal(rect, state.gameWindow);
 });
 
-watch(() => Boolean(updateVisible.value && snapshot.value?.windowState.foreground || stashFrame.value || price.value || card.value || (trade.value && offersPanelOpen.value) || snapshot.value?.windowState.showFrame || highlight.value),
+function rememberCapturedOffer(next: PriceCheckView): void {
+  const id = offerHighlightTarget.value?.id;
+  const offer = trade.value?.active.find(entry => entry.id === id);
+  const cell = highlight.value;
+  const at = next.at;
+  if (!offer || !cell || !at || next.searchVersion !== 1 || !next.sourceItem) return;
+  if (at.x < cell.x || at.x >= cell.x + cell.width || at.y < cell.y || at.y >= cell.y + cell.height) return;
+  const itemTooltip = capturedOfferTooltip(offer.item, next.sourceItem, next.modifiers ?? []);
+  if (itemTooltip) offerItemPreviews[offer.id] = itemTooltip;
+}
+
+watch(() => Boolean((updateVisible.value || startupVisible.value) && snapshot.value?.windowState.foreground || (guideVisible.value && guideEntry.value && snapshot.value?.windowState.foreground) || (farmView.value && !farmHidden.value && snapshot.value?.windowState.foreground) || stashFrame.value || marketOpen.value || price.value || card.value || (trade.value && offersPanelOpen.value) || snapshot.value?.windowState.showFrame || highlight.value),
   visible => { void api.setContentVisible(visible); }, { immediate: true, flush: 'post' });
 onBeforeUnmount(() => { void api.setContentVisible(false); });
 
@@ -296,19 +563,23 @@ async function refreshSettings(): Promise<void> {
   const settings = await api.settings();
   i18n.setLang(settings.uiLanguage === 'auto' ? (navigator.language.startsWith('ru') ? 'ru' : 'en') : settings.uiLanguage);
   lang.value = i18n.language;
-  if (!settings.priceCheckEnabled) closePrice();
+  if (!settings.priceCheckEnabled && !price.value?.marketSearch) closePrice();
 }
 
 onMounted(async () => {
+  api.onFarm?.(showFarm);
   api.onStashFrame(session => { stashFrame.value = session; });
   api.onPriceClear(closePrice);
-  api.onShowOffers(() => { offersPanelOpen.value = true; setOfferHighlight(null); });
+  api.onShowOffers(() => { offersPanelOpen.value = true; activePanel.value = 'offers'; setOfferHighlight(null); });
+  api.onShowMarketSearch?.(showMarket);
+  api.onVisibility?.(visible => { if (!visible && marketOpen.value) hideMarket(); });
   api.onOffersUpdate(applyTrade);
   applyTrade(await api.offers());
   if (trade.value?.active.length && !trade.value.doNotDisturb) offersPanelOpen.value = true;
   await refreshSettings();
   await reload();
 
+  api.onAreaGuide?.(showGuide);
   api.onGameWindowUpdate((state) => {
     if (snapshot.value) {
       snapshot.value.windowState = state;
@@ -324,42 +595,113 @@ onMounted(async () => {
     requestAnimationFrame(() => measure('cards', cardsEl.value));
   });
   api.onPriceResult((next) => {
+    if (next.marketSearch && !marketOpen.value) {
+      if (next.checkId) void api.closePrice(next.checkId);
+      return;
+    }
+    const newSearch = price.value?.checkId !== next.checkId;
+    rememberCapturedOffer(next);
     refiningPrice.value = false;
     price.value = next;
     hover.value = null;
-    delete panels.price;
-    requestAnimationFrame(() => measure('price', priceEl.value));
+    if (!next.marketSearch) {
+      if (newSearch) activePanel.value = 'price';
+      delete panels.price;
+      requestAnimationFrame(() => measure('price', priceEl.value));
+    } else if (newSearch) {
+      void nextTick(() => {
+        const panel = marketEl.value;
+        const results = marketResultsEl.value;
+        const header = panel?.querySelector('header');
+        if (!panel || !results || !header) return;
+        const panelBounds = panel.getBoundingClientRect();
+        const resultsTop = results.getBoundingClientRect().top;
+        if (resultsTop > panelBounds.bottom - 110) {
+          panel.scrollTop += resultsTop - panelBounds.top - header.getBoundingClientRect().height - 6;
+        }
+      });
+    }
   });
 });
 </script>
 
 <template>
-  <div class="stage">
+  <div class="stage" @pointerdown.capture="activateOverlayPanel" @focusin="activateOverlayPanel">
+    <section v-if="guideEntry" v-show="guideVisible && snapshot?.windowState.foreground && !stashFrame?.editable" ref="guideEl" class="card floating ornate-panel campaign-panel area-guide" data-overlay-panel="guide" :data-overlay-active="activePanel === 'guide' || undefined" :style="resizableStyle('areaGuide', guidePosition, (guide?.settings.opacity ?? 90) / 100)" @mouseenter="api.setInteractive(true); pauseGuideTimer()" @mouseleave="api.setInteractive(false); restartGuideTimer()">
+      <header :class="{ drag: !guidePin }" @pointerdown="!guidePin && $event.button === 0 && startDrag($event, 'areaGuide', guidePosition)">
+        <strong>{{ guideEntry.title[guideTextIndex] }}</strong>
+        <PanelPin :pinned="!!guidePin" :label="guideLabel(guidePin ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="toggleGuidePin" />
+        <button type="button" :aria-label="guideLabel('areaGuide.close')" @pointerdown.stop @click="guideVisible = false; api.setInteractive(false)">×</button>
+      </header>
+      <p class="muted">{{ guideLabel(guideEntry.story || guideEntry.optional || guideEntry.reward || (guide?.settings.showBosses && guideEntry.bosses) ? 'areaGuide.available' : 'areaGuide.empty') }}</p>
+      <dl>
+        <template v-if="guideEntry.story"><dt :class="{ 'guide-done': guide?.completed?.includes('story') }">{{ guideLabel('areaGuide.story') }}<span v-if="guide?.completed?.includes('story')"> · ✓ {{ guideLabel('areaGuide.completed') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('story') }">{{ guideEntry.story[guideTextIndex] }}</dd></template>
+        <template v-if="guideEntry.optional"><dt :class="{ 'guide-done': guide?.completed?.includes('side') }">{{ guideLabel('areaGuide.side') }}<span v-if="guide?.completed?.includes('side')"> · ✓ {{ guideLabel('areaGuide.completed') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('side') }">{{ guideEntry.optional[guideTextIndex] }}</dd></template>
+        <template v-if="guide?.settings.showBosses && guideEntry.bosses"><dt :class="{ 'guide-done': guide?.completed?.includes('bosses') }">{{ guideLabel('areaGuide.bosses') }}<span v-if="guide?.completed?.includes('bosses')"> · ✓ {{ guideLabel('areaGuide.defeated') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('bosses') }">{{ guideEntry.bosses[guideTextIndex] }}</dd></template>
+        <template v-if="guideEntry.reward"><dt :class="{ 'guide-done': guide?.completed?.includes('reward') }">{{ guideLabel('areaGuide.reward') }}<span v-if="guide?.completed?.includes('reward')"> · ✓ {{ guideLabel('areaGuide.completed') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('reward') }">{{ guideEntry.reward[guideTextIndex] }}</dd></template>
+      </dl>
+    </section>
+    <section v-if="farmView && !farmHidden && snapshot?.windowState.foreground && !stashFrame?.editable" ref="farmEl" class="card floating ornate-panel campaign-panel farm-journal" data-overlay-panel="farm" :data-overlay-active="activePanel === 'farm' || undefined" :style="resizableStyle('farmJournal', farmPosition, farmView.opacity / 100)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+      <header :class="{ drag: !farmPin }" @pointerdown="!farmPin && $event.button === 0 && startDrag($event, 'farmJournal', farmPosition)">
+        <strong>{{ guideLabel('farm.title') }}</strong>
+        <PanelPin :pinned="!!farmPin" :label="guideLabel(farmPin ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="toggleFarmPin" />
+        <button type="button" class="close" :aria-label="guideLabel('areaGuide.close')" @pointerdown.stop @click="farmHidden = true; api.setInteractive(false)">×</button>
+      </header>
+      <FarmJournal :view="farmView" :language="guideLanguage" :t="guideLabel" />
+    </section>
     <UpdateNotice v-show="snapshot?.windowState.foreground" compact overlay class="update-toast" :t="t" @visibility="updateVisible = $event" />
+    <p v-if="startupVisible && snapshot?.windowState.foreground" class="startup-toast" role="status">{{ t('updates.overlayStarted') }}</p>
     <StashFrameOverlay v-if="stashFrame" :key="stashFrame.id" :session="stashFrame" :viewport="viewport" :t="t" @finish="api.finishStashFrame(stashFrame!.id, $event)" />
     <div v-if="snapshot?.windowState.showFrame" class="window-frame"><span>{{ t('window.framePreview') }}</span></div>
     <div v-if="highlight && !stashFrame" class="cell-frame" :style="{ left: highlight.x + 'px', top: highlight.y + 'px', width: highlight.width + 'px', height: highlight.height + 'px' }"></div>
 
+    <section v-if="marketMounted" v-show="marketOpen && !stashFrame?.editable" ref="marketEl" class="card ornate-panel floating market-panel"
+      data-overlay-panel="market" :data-overlay-active="activePanel === 'market' || undefined"
+      :style="resizableStyle('market', marketPosition)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" @keydown.esc.stop="hideMarket">
+      <header class="market-panel-header">
+        <strong class="drag" @pointerdown="$event.button === 0 && startDrag($event, 'market', marketPosition)">⠿ {{ t('settings.tab.market') }}</strong>
+        <button type="button" class="close" :aria-label="t('price.compare.close')" @click="hideMarket">×</button>
+      </header>
+      <div class="market-equipped">
+        <button type="button" @click="equippedSeconds === null ? captureEquipped() : cancelEquippedCapture()">{{ t(equippedSeconds === null ? 'marketSearch.equipped' : 'marketSearch.equippedCancel') }}</button>
+        <span v-if="equippedSeconds !== null" role="status">{{ equippedSeconds > 0 ? t('marketSearch.equippedCountdown', { seconds: equippedSeconds }) : t('marketSearch.equippedReading') }}</span>
+        <span v-else-if="equippedFailed" class="warn" role="status">{{ t('marketSearch.equippedFailed') }}</span>
+        <span v-else-if="equipped" class="muted" role="status">{{ equipped.title.join(' · ') }}</span>
+      </div>
+      <MarketSearch :language="lang" :t="t" />
+      <div ref="marketResultsEl" />
+    </section>
+    <Teleport v-if="price && !stashFrame?.editable && (!price.marketSearch || marketOpen && marketResultsEl)"
+      :to="marketResultsEl ?? 'body'" :disabled="!price.marketSearch">
     <section
       ref="priceEl"
-      v-if="price && !stashFrame?.editable"
-      class="card floating price-panel"
-      :style="{ left: pricePos.x + 'px', top: pricePos.y + 'px' }"
-      @mouseenter="api.setInteractive(true)"
-      @mouseleave="api.setInteractive(false)"
+      :class="price.marketSearch ? 'market-results' : 'card floating ornate-panel price-panel'"
+      :data-overlay-panel="price.marketSearch ? undefined : 'price'" :data-overlay-active="!price.marketSearch && activePanel === 'price' || undefined"
+      :style="price.marketSearch ? undefined : { left: pricePos.x + 'px', top: pricePos.y + 'px' }"
+      @mouseenter="!price.marketSearch && api.setInteractive(true)"
+      @mouseleave="!price.marketSearch && api.setInteractive(false)"
     >
-      <div class="drag" @pointerenter="api.setInteractive(true)" @pointerdown="startDrag($event, 'price', pricePos)">
+      <div v-if="!price.marketSearch" class="drag" @pointerenter="api.setInteractive(true)" @pointerdown="startDrag($event, 'price', pricePos)">
         ⠿ {{ t('price.title') }}
         <span v-if="price.tookMs" class="muted">{{ t('price.took', { ms: price.tookMs }) }}</span>
         <span v-if="price.favoriteName" class="muted price-favorite-name" :title="price.favoriteName">★ {{ price.favoriteName }}</span>
         <button class="close" @pointerdown.stop @click="closePrice">×</button>
       </div>
-      <PriceFilters v-if="price.checkId" :key="price.checkId + ':' + (price.searchVersion ?? price.ranAt)" :view="price" :language="lang" :t="t" @searching="refiningPrice = $event" @favorites="favoritesOpen = true" @tools-changed="browsePrice({})" />
+      <PriceFilters v-if="price.checkId && !price.marketSearch" :key="price.checkId + ':' + (price.searchVersion ?? price.ranAt)" :view="price" :language="lang" :t="t" @searching="refiningPrice = $event" @favorites="favoritesOpen = true" @tools-changed="browsePrice({})" />
+      <div v-if="price.marketSearch" class="market-results-header">
+        <h2>{{ t('marketSearch.results') }}</h2>
+        <span v-if="price.marketImported" class="muted">{{ t('marketSearch.imported') }}</span>
+        <span v-if="price.league" class="muted">{{ price.league }}</span>
+        <span v-if="price.tookMs" class="muted">{{ t('price.took', { ms: price.tookMs }) }}</span>
+      </div>
+      <div v-if="comparisonEntries.length" class="buttons comparison-actions">
+        <button @click="openComparison">{{ t('price.compare.count', { count: comparisonCount }) }}</button>
+      </div>
       <p v-if="price.searchVersion && !refiningPrice && (price.state === 'ok' || price.state === 'no-results')" class="status price-search-receipt" aria-live="polite">{{ t('price.filters.receipt', { version: price.searchVersion, count: price.appliedStats ?? 0 }) }}<template v-if="price.totalMatches !== undefined && price.totalMatches !== null"> · {{ t('price.filters.total', { count: price.totalMatches }) }}</template></p>
       <p v-if="refiningPrice" class="status" role="status">{{ t('price.filters.searching') }}</p>
       <p v-else-if="price.state !== 'ok'" class="status warn">{{ priceStateText(price) }}</p>
       <template v-else>
-        <p v-if="!price.sourceItem" class="value">{{ price.item?.baseType }} · {{ price.item?.rarity }}</p>
+        <p v-if="!price.sourceItem && price.item?.baseType" class="value">{{ price.item.baseType }}<template v-if="price.item.rarity && !price.marketSearch"> · {{ price.item.rarity }}</template></p>
         <p v-if="price.appliedStats" class="status">{{ t('price.filters.applied', { count: price.appliedStats }) }}</p>
         <p v-for="summary in price.summaries" :key="summary.currency" class="value">
           {{ t('price.stats', { count: summary.stats.count, median: summary.stats.median ?? '—', min: summary.stats.min ?? '—' }) }}
@@ -367,7 +709,7 @@ onMounted(async () => {
         </p>
         <div class="price-browse-controls">
           <div class="price-sort-buttons"><span>{{ t('price.sort.label') }}</span><button v-for="field in sortFields" :key="field" :class="{ active: (price.sort ?? 'price') === field }" :disabled="browsingPrice || refiningPrice" @click="browsePrice({ sort: field, order: field === 'price' || field === 'rarity' ? 'asc' : 'desc' })">{{ t('price.sort.' + field) }}</button><button :disabled="browsingPrice || refiningPrice" @click="browsePrice({ order: price.order === 'desc' ? 'asc' : 'desc' })" :title="t(price.order === 'desc' ? 'price.sort.desc' : 'price.sort.asc')">{{ price.order === 'desc' ? '↓' : '↑' }}</button></div>
-          <div class="price-pagination"><button :disabled="browsingPrice || refiningPrice || !(price.page ?? 0)" @click="browsePrice({ page: (price.page ?? 0) - 1 })" :aria-label="t('price.page.previous')">←</button><span>{{ t('price.page.number', { page: (price.page ?? 0) + 1, pages: price.pages ?? 1 }) }}</span><button :disabled="browsingPrice || refiningPrice || (price.page ?? 0) + 1 >= (price.pages ?? 1)" @click="browsePrice({ page: (price.page ?? 0) + 1 })" :aria-label="t('price.page.next')">→</button><span class="muted">{{ t('price.page.available', { count: price.availableListings ?? price.listings?.length ?? 0 }) }}</span><InfoTip v-if="!price.appliedStats" :text="t('price.baseOnly')" :label="t('price.info.search')" warning /></div>
+          <div class="price-pagination"><button :disabled="browsingPrice || refiningPrice || !(price.page ?? 0)" @click="browsePrice({ page: (price.page ?? 0) - 1 })" :aria-label="t('price.page.previous')">←</button><span>{{ t('price.page.number', { page: (price.page ?? 0) + 1, pages: price.pages ?? 1 }) }}</span><button :disabled="browsingPrice || refiningPrice || (price.page ?? 0) + 1 >= (price.pages ?? 1)" @click="browsePrice({ page: (price.page ?? 0) + 1 })" :aria-label="t('price.page.next')">→</button><span class="muted">{{ t('price.page.available', { count: price.availableListings ?? price.listings?.length ?? 0 }) }}</span><InfoTip v-if="!price.marketSearch && !price.appliedStats" :text="t('price.baseOnly')" :label="t('price.info.search')" warning /></div>
           <p v-if="browsingPrice" class="status">{{ t('price.sort.loading') }}</p>
           <p v-if="browseError" class="status warn">{{ browseError }}</p>
         </div>
@@ -385,7 +727,7 @@ onMounted(async () => {
               <span v-if="listing.ilvl != null || listing.indexed" class="muted"><template v-if="listing.ilvl != null">{{ t('price.listing.level', { level: listing.ilvl }) }}</template><template v-if="listing.indexed"> · {{ listedAge(listing.indexed) }}</template></span>
             </div>
             <button class="listing-exclude" :disabled="!listing.account || excludingSeller || browsingPrice || refiningPrice" :title="lang === 'en' ? 'Exclude seller' : 'Исключить продавца'" :aria-label="lang === 'en' ? 'Exclude seller' : 'Исключить продавца'" @pointerenter="hover = null" @pointermove.stop @click.stop="listing.account && excludeSeller(listing.account)">⊘</button>
-            <button class="listing-compare" :disabled="!listing.id || !listing.comparison || !price.comparisonItem" :title="t(listing.comparison && price.comparisonItem ? 'price.compare.open' : 'price.compare.empty')" :aria-label="t('price.compare.open')" :aria-expanded="comparing === listing.id" @pointerenter="hover = null" @pointermove.stop @click.stop="listing.id && showComparison(listing.id)">
+            <button class="listing-compare" :disabled="!listing.id || !listing.comparison || (comparisonCount >= 5 && !isCompared(listing.id))" :title="t(!listing.comparison ? 'price.compare.empty' : isCompared(listing.id) ? 'price.compare.open' : comparisonCount >= 5 ? 'price.compare.limit' : 'price.compare.add')" :aria-label="t('price.compare.add')" :aria-pressed="isCompared(listing.id)" @pointerenter="hover = null" @pointermove.stop @click.stop="listing.id && showComparison(listing.id)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/><path d="M5 8h3m8 0h3M5 12h3m8 0h3M5 16h3m8 0h3"/></svg>
             </button>
             <button class="listing-whisper" :disabled="!listing.canWhisper || sendingWhisper || sentWhispers.has(price.checkId + ':' + listing.id)" :title="t(listing.canWhisper ? 'price.whisper' : 'price.whisperUnavailable')" :aria-label="t('price.whisper')" :aria-expanded="openedWhisper === listing.id" aria-controls="seller-whisper-popup" @pointerenter="hover = null" @pointermove.stop @click.stop="showWhisper(listing.id)">
@@ -393,6 +735,10 @@ onMounted(async () => {
             </button>
           </li>
         </ul>
+        <p class="status">{{ t('price.hoverHint') }}</p>
+      </template>
+      <Teleport v-if="!whisperFromComparison || (comparisonOpen && comparisonMessageEl)"
+        :to="comparisonMessageEl ?? 'body'" :disabled="!whisperFromComparison">
         <section v-if="whisperListing" id="seller-whisper-popup" class="seller-whisper-popup" role="dialog" aria-labelledby="seller-whisper-title" @pointermove.stop="hover = null" @keydown.esc.stop="openedWhisper = null">
           <header><strong id="seller-whisper-title">{{ t('price.whisper') }} · {{ whisperListing.account }}</strong><button class="close" :aria-label="t('price.closeMessage')" @click.stop="openedWhisper = null">×</button></header>
           <p class="seller-whisper-text">{{ whisperListing.whisperText ?? t('price.whisperUnavailable') }}</p>
@@ -400,19 +746,33 @@ onMounted(async () => {
           <div class="buttons"><button class="seller-whisper-send" :disabled="!whisperListing.whisperText || sendingWhisper || sentWhispers.has(price.checkId + ':' + whisperListing.id)" @click.stop="writeSeller(whisperListing.id)">{{ t(sentWhispers.has(price.checkId + ':' + whisperListing.id) ? 'price.whisperSentButton' : 'price.sendMessage') }}</button></div>
         </section>
         <p v-if="whisperStatus" class="status" role="status">{{ whisperStatus }}</p>
-        <p class="status">{{ t('price.hoverHint') }}</p>
-      </template>
+      </Teleport>
     </section>
+    </Teleport>
 
-    <ItemComparison v-if="price?.comparisonItem && comparedListing?.comparison" :own="price.comparisonItem" :found="comparedListing.comparison" :selected="price.selectedStats ?? []" :seller="comparedListing.account" :language="lang" :position="panels.comparison ?? snapshot?.panels.comparison" :t="t" @move="moveComparison" @close="comparing = null" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
-    <FavoriteSearches v-if="favoritesOpen" ref="favoritesPanel" :language="lang" :t="t" overlay :style="{ left: favoritesPos.x + 'px', top: favoritesPos.y + 'px' }" @close="closeFavorites" @run="closeFavorites" @drag-start="startDrag($event, 'favorites', favoritesPos)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
+    <ItemComparison v-if="price && comparisonOpen && comparisonBase && comparisonEntries.length && !stashFrame?.editable"
+      :own="comparisonBase" :found="comparisonCandidates[0]?.item" :seller="comparisonCandidates[0]?.seller"
+      :primary-id="comparisonCandidates[0]?.id" :additional="comparisonCandidates.slice(1)"
+      :base-id="!ownComparisonBase ? comparisonEntries[0]?.id : undefined"
+      :base-label="hasEquippedBase ? t('price.compare.equipped') : price.comparisonItem ? undefined : comparisonEntries[0]?.seller || t('price.compare.found')"
+      :write-disabled="sendingWhisper || browsingPrice" :sent-ids="comparisonEntries.filter(entry => sentWhispers.has(price!.checkId + ':' + entry.id)).map(entry => entry.id)"
+      :writable-ids="comparisonEntries.filter(entry => entry.whisperText).map(entry => entry.id)"
+      :selected="price.selectedStats ?? []" :language="lang" :position="panels.comparison ?? snapshot?.panels.comparison" :t="t"
+      data-overlay-panel="comparison" :data-overlay-active="activePanel === 'comparison' || undefined"
+      @move="moveComparison" @close="closeComparison" @remove="removeComparison" @write="showWhisper($event, true)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+      <template #message><div ref="comparisonMessageEl" /></template>
+    </ItemComparison>
+    <FavoriteSearches v-if="favoritesOpen" ref="favoritesPanel" data-overlay-panel="favorites" :data-overlay-active="activePanel === 'favorites' || undefined" :language="lang" :t="t" overlay :style="{ left: favoritesPos.x + 'px', top: favoritesPos.y + 'px' }" @close="closeFavorites" @run="closeFavorites" @drag-start="startDrag($event, 'favorites', favoritesPos)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
     <OffersPanel
+      data-overlay-panel="offers" :data-overlay-active="activePanel === 'offers' || undefined"
       v-if="trade && offersPanelOpen && !stashFrame?.editable" :trade="trade" :snapshot="snapshot" :viewport="stage()" :language="lang" :t="t"
-      @close="offersPanelOpen = false" @highlight="setOfferHighlight"
+      :pinned="offersPinned" :position="offersPosition" :item-previews="offerItemPreviews" @toggle-pin="offersPinned = !offersPinned"
+      @move="moveOffers" @close="hideOffers" @highlight="setOfferHighlight"
     />
 
     <ItemTooltip
       v-if="hover && hoveredTooltip"
+      :class="{ 'market-item-preview': price?.marketSearch }"
       @pointerenter="keepItemPreview" @pointerleave="leaveItemPreview(); api.setInteractive(false)"
       :tooltip="hoveredTooltip" :language="lang" :character-stats="price?.characterStats"
       :x="hover.x"
@@ -424,6 +784,7 @@ onMounted(async () => {
       ref="cardsEl"
       v-if="card && !stashFrame?.editable"
       class="card floating"
+      data-overlay-panel="demo" :data-overlay-active="activePanel === 'demo' || undefined"
       :style="{ left: cardsPos.x + 'px', top: cardsPos.y + 'px' }"
       @mouseenter="api.setInteractive(true)"
       @mouseleave="api.setInteractive(false)"

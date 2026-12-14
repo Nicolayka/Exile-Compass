@@ -10,6 +10,8 @@ it('isolates the main item header ornaments from tooltip-specific transforms', (
   const sheet = document.createElement('style'); sheet.textContent = fs.readFileSync('src/renderer/styles.css', 'utf8'); document.head.append(sheet);
   view = mount(PriceFilters, { attachTo: document.body, props: { view: { state: 'empty', ranAt: 1, checkId: 'item', sourceItem: { title: ['Rare Name', 'Base'], rarity: 'rare', itemClass: 'Body Armours', properties: [] } }, t: key => key } });
   const ornaments = view.findAll('.price-item-header svg');
+  expect(view.get('.price-item-header').classes()).toContain('item-name-frame');
+  expect(getComputedStyle(ornaments[0]!.element).height).toBe('100%');
   expect(getComputedStyle(ornaments[0]!.element).top).toBe(getComputedStyle(ornaments[1]!.element).top);
   const before = getComputedStyle(ornaments[0]!.element).transform;
   expect(getComputedStyle(ornaments[1]!.element).transform.replace(/\s*scaleX\(-1\)/, '').trim()).toBe(before);

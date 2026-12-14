@@ -82,6 +82,7 @@ export function parseListings(payload: unknown, lang: Lang = 'ru'): TradeListing
           : { amount: num(price.amount) ?? 0, currency: str(price.currency) ?? '' },
       account: account.name ? {
         name: String(account.name),
+        ...(/^(ru|en)(?:[-_]|$)/iu.test(String(account.language ?? '')) ? { language: String(account.language).slice(0, 2).toLowerCase() as Lang } : {}),
         // Trade returns an object (league/AFK metadata) for an online account.
         online: account.online === true || (
           account.online !== null && typeof account.online === 'object' && !Array.isArray(account.online)
@@ -151,6 +152,10 @@ export class TradeClient {
   }
 
   async leagues(): Promise<League[]> { return parseLeagues(await this.request(`${this.host}/api/trade2/data/leagues`, { method: 'GET' })); }
+  async savedSearch(id: string): Promise<unknown> {
+    if (!/^[A-Za-z0-9_-]{1,64}$/u.test(id)) throw new Error('Invalid search ID');
+    return this.request(`${this.searchUrl()}/${id}`, { method: 'GET' });
+  }
 
   async itemStats(): Promise<StatCatalog> {
     const payload = await this.request(`${this.host}/api/trade2/data/stats`, { method: 'GET' });

@@ -26,6 +26,23 @@ describe('comparison from copied and already fetched items',()=>{
     const source=copiedComparison(item,rows,[{row:stat.key,id:'explicit.stat_737908626',min:100}]);
     expect(compareItems(source,found(),[{row:stat.key,id:'explicit.stat_737908626'}]).find(row=>row.id==='explicit.stat_737908626')).toMatchObject({own:[28],found:[35],delta:[7],selected:true,tone:'neutral'});
   });
+  it('joins the same underlying stat across modifier groups and positions', () => {
+    const template = 'Союзники в вашем присутствии наносят увеличенный на #% урон';
+    const id = 'explicit.stat_1798257884';
+    const item = parseItemString(wand);
+    const selected = [{ row: 3, id }];
+    const source = copiedComparison(item, [{
+      key: 3, text: template.replace('#', '47'), preferredId: id,
+      affix: { kind: 'prefix', affix: 'Test', tier: 3, tags: [], header: '{ Prefix "Test" (Tier: 3) }' },
+      candidates: [{ id, text: template, type: 'explicit', values: [47] }],
+    }], selected);
+    const listing = { ilvl: 59, explicitMods: [{ description: '+10 к максимуму маны' }],
+      desecratedMods: [{ hash: 'stat.desecrated.stat_1798257884', description: template.replace('#', '57'), mods: [{ tier: 'S2' }] }] };
+    const rows = compareItems(source, listingComparison(listing, 'ru'), selected);
+    expect(rows.filter(row => row.label.includes('Союзники'))).toEqual([
+      expect.objectContaining({ id, own: [47], found: [57], delta: [10], selected: true, ownAffix: 'prefix', foundAffix: 'suffix', ownTier: 3, foundTier: 2 }),
+    ]);
+  });
   it('shows missing data instead of subtracting an invented zero or using extended DPS',()=>{
     const missing=listingComparison({extended:{dps:999},properties:[{name:'Физический урон',values:[['30-50',0]]}]},'ru');
     expect(compareItems(own(),missing).find(row=>row.id==='property.dps')).toMatchObject({own:[67.5],found:null,delta:null,status:'missing',tone:'neutral'});

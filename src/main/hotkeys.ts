@@ -56,6 +56,13 @@ export class HotkeyRegistry {
     return true;
   }
 
+  release(action: string): void {
+    const accelerator = this.registered.get(action);
+    if (!accelerator) return;
+    globalShortcut.unregister(accelerator);
+    this.registered.delete(action);
+  }
+
   unregisterAll(): void {
     globalShortcut.unregisterAll();
     this.registered.clear();

@@ -45,7 +45,7 @@ onBeforeUnmount(() => observer?.disconnect());
 
 <template>
   <div ref="root" class="item-tooltip" tabindex="0" :class="nameColorClass(tooltip.frameType)" :style="style" role="tooltip">
-    <header v-if="title.length" class="item-tooltip-header" :class="{ 'single-title': title.length === 1 }">
+    <header v-if="title.length" class="item-tooltip-header item-name-frame">
       <ItemFrameOrnament :variant="tooltip.frameType?.toLowerCase()" />
       <div class="item-tooltip-title"><p v-for="(line, index) in title" :key="index" class="line" :class="'line-' + line.kind">{{ line.text }}</p></div>
       <ItemFrameOrnament :variant="tooltip.frameType?.toLowerCase()" class="item-frame-ornament-right" />

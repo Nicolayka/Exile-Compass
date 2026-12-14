@@ -21,14 +21,15 @@ async function applyGameAutostart(enabled: boolean): Promise<void> {
   const directory = path.join(app.getPath('userData'), 'startup');
   const configPath = path.join(directory, 'game-launcher.json');
   const scriptPath = path.join(directory, 'game-launcher.ps1');
+  const nativeWatcher = !!process.env.MR_NATIVE_PIPE;
   fs.mkdirSync(directory, { recursive: true });
   const previous = fs.existsSync(configPath) ? fs.readFileSync(configPath) : null;
-  if (enabled) fs.copyFileSync(path.join(app.getAppPath(), 'assets', 'game-launcher.ps1'), scriptPath);
+  if (enabled && !nativeWatcher) fs.copyFileSync(path.join(app.getAppPath(), 'assets', 'game-launcher.ps1'), scriptPath);
   fs.writeFileSync(configPath + '.tmp', JSON.stringify({ enabled, exePath }), 'utf8');
   fs.renameSync(configPath + '.tmp', configPath);
   const ps = path.join(process.env.SystemRoot || 'C:/Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const args = ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', powershellCommand('& ' + literal(scriptPath) + ' -ConfigPath ' + literal(configPath))];
-  const runValue = '"' + ps + '" ' + args.join(' ');
+  const runValue = nativeWatcher ? '"' + exePath + '" --watch-game' : '"' + ps + '" ' + args.join(' ');
   const key = String.raw`HKCU:\Software\Microsoft\Windows\CurrentVersion\Run`;
   const registration = enabled
     ? '$ErrorActionPreference = \'Stop\'; if (-not (Test-Path -LiteralPath ' + literal(key) + ')) { New-Item -Path ' + literal(key) + ' | Out-Null }; Set-ItemProperty -LiteralPath ' + literal(key) + " -Name 'MarketRitualGameLauncher' -Value " + literal(runValue)
@@ -40,7 +41,7 @@ async function applyGameAutostart(enabled: boolean): Promise<void> {
     throw error;
   }
   if (enabled) {
-    const child = spawn(ps, args, { windowsHide: true, detached: true, stdio: 'ignore' });
+    const child = spawn(nativeWatcher ? exePath : ps, nativeWatcher ? ['--watch-game', '--from-app'] : args, { windowsHide: true, detached: true, stdio: 'ignore' });
     child.on('error', () => { /* Registration remains available for the next Windows sign-in. */ });
     child.unref();
   }

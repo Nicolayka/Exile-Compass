@@ -20,7 +20,7 @@ export type ClientLogLine = {
 };
 
 const LINE_PATTERN =
-  /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) (\d+) ([0-9a-fA-F]{1,16}) \[([A-Za-z]+) Client (\d+)\] ?(.*)$/;
+  /^(\d{4}[-/]\d{2}[-/]\d{2}) (\d{2}:\d{2}:\d{2}) (\d+) ([0-9a-fA-F]{1,16}) \[([A-Za-z]+) Client (\d+)\] ?(.*)$/;
 
 export function parseClientLine(raw: string): ClientLogLine | null {
   const match = LINE_PATTERN.exec(raw);
@@ -38,7 +38,7 @@ export function parseClientLine(raw: string): ClientLogLine | null {
 
   return {
     raw,
-    date,
+    date: date.replaceAll('/', '-'),
     time,
     uptimeMs: Number.parseInt(uptime, 10),
     marker,

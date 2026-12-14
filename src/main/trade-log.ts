@@ -12,14 +12,15 @@ export class TradeLogMonitor {
   private configKey = '';
   private candidates: string[] = [];
   status: TradeLogStatus = 'disabled';
-  configure(enabled: boolean, candidates: string[]): void {
+  configure(enabled: boolean, candidates: string[]): boolean {
     const key = JSON.stringify({ enabled, candidates });
-    if (key === this.configKey) return;
+    if (key === this.configKey) return false;
     this.configKey = key;
     this.candidates = enabled ? candidates : [];
     this.tailer = null;
     this.status = enabled ? 'waiting' : 'disabled';
     if (enabled) this.poll(); // Establish EOF immediately; never replay existing chat on enabling.
+    return true;
   }
   recentLines(): string[] {
     if (!this.candidates.length) return [];
@@ -34,6 +35,21 @@ export class TradeLogMonitor {
       return from ? lines.slice(1) : lines;
     } catch { return []; }
     finally { if (fd !== undefined) fs.closeSync(fd); }
+  }
+  /** Read the prefix before live tailing began without loading the complete log into memory. */
+  scanHistory(observe: (line: string) => void, signal: AbortSignal): Promise<void> | null {
+    if (!this.tailer || !this.file) return null;
+    return this.readHistory(this.file, this.tailer.position, observe, signal);
+  }
+  private async readHistory(file: string, end: number, observe: (line: string) => void, signal: AbortSignal): Promise<void> {
+    if (end === 0) return;
+    const stream = fs.createReadStream(file, { end: end - 1, encoding: 'utf8', signal });
+    let pending = '';
+    for await (const chunk of stream) {
+      const lines = (pending + chunk).split('\n');
+      pending = lines.pop() ?? '';
+      for (const line of lines) observe(line);
+    }
   }
   poll(): string[] {
     if (!this.candidates.length) return [];

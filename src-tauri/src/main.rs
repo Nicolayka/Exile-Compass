@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod game_startup;
 mod native;
 mod pipe;
 mod runtime;
@@ -537,9 +538,6 @@ fn start_backend(app: &tauri::AppHandle) -> Result<(), String> {
         handle.exit(1);
     });
     // Error output is bounded and kept local; personal game data is never bundled.
-    let error_directory = user_data.join("logs");
-    std::fs::create_dir_all(&error_directory).map_err(|e| e.to_string())?;
-    let error_log = error_directory.join("tauri-service.log");
     std::thread::spawn(move || {
         use std::io::Read;
         let mut reader = stderr;
@@ -554,12 +552,31 @@ fn start_backend(app: &tauri::AppHandle) -> Result<(), String> {
             if recent.len() > 65536 {
                 recent.drain(..recent.len() - 65536);
             }
-            let _ = std::fs::write(&error_log, &recent);
+            let profile = std::fs::read(user_data.join("game-storage.json"))
+                .ok()
+                .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                .and_then(|value| value["installDir"].as_str().map(std::path::PathBuf::from))
+                .filter(|dir| dir.is_absolute() && dir.join("MarketRitual").is_dir())
+                .map(|dir| dir.join("MarketRitual"));
+            let write_log = |directory: &std::path::Path| {
+                let logs = directory.join("logs");
+                std::fs::create_dir_all(&logs)?;
+                std::fs::write(logs.join("tauri-service.log"), &recent)
+            };
+            if !profile.as_deref().is_some_and(|directory| write_log(directory).is_ok()) {
+                let _ = write_log(&user_data);
+            }
         }
     });
     Ok(())
 }
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--watch-game")) {
+        let skip_current_game =
+            std::env::args_os().nth(2).as_deref() == Some(std::ffi::OsStr::new("--from-app"));
+        game_startup::watch_game(skip_current_game);
+        return;
+    }
     if !pipe::single_instance() {
         return;
     }

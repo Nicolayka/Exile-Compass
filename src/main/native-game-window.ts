@@ -40,12 +40,12 @@ export function createGameWindowReader(): () => NativeGameWindow {
       if (!/\\PathOfExile[^\\]*\.exe$/i.test(name.toString('utf16le', 0, size[0]! * 2))) return empty;
     } finally { closeHandle(processHandle); }
     const isForeground = handle === foreground();
-    if (iconic(handle)) return { ...empty, minimized: true, foreground: isForeground };
+    const identity = { identity: String(handle), processId: pid[0] };
+    if (iconic(handle)) return { ...empty, ...identity, minimized: true, foreground: isForeground };
     const rect = { left: 0, top: 0, right: 0, bottom: 0 };
     const point = { x: 0, y: 0 };
-    if (!clientRect(handle, rect) || !toScreen(handle, point)) return empty;
-    if (rect.right <= 0 || rect.bottom <= 0) return empty;
-    return { bounds: { x: point.x, y: point.y, width: rect.right, height: rect.bottom }, minimized: false, foreground: isForeground, identity: String(handle), processId: pid[0] };
+    if (!clientRect(handle, rect) || !toScreen(handle, point) || rect.right <= 0 || rect.bottom <= 0) return { ...empty, ...identity };
+    return { ...identity, bounds: { x: point.x, y: point.y, width: rect.right, height: rect.bottom }, minimized: false, foreground: isForeground };
   };
   cachedReader = read;
   return read;

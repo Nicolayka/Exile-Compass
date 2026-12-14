@@ -1,5 +1,8 @@
 import type { PriceSearchResult } from '../core/features/price-check/rarity-search';
-import { randomUUID } from 'node:crypto';
+import { marketItem, prepareMarketSearch, searchMarketCatalog, type MarketSearchDraft } from '../core/features/market-api/manual-search';
+import { importedMarketFields, marketQueryBody, parseMarketLink, type ImportedMarketFields } from '../core/features/market-api/import-search';
+import type { SearchBody } from '../core/features/market-api/types';
+import { createHash, randomUUID } from 'node:crypto';
 import { FavoriteStore } from './favorite-store';
 import { SearchToolsStore } from './search-tools-store';
 import { accountKey, type SearchToolsAction } from '../core/features/price-check/search-tools';
@@ -11,7 +14,7 @@ import { createAppTray } from './app-tray';
 import { autostartExecutable, setGameAutostart } from './game-autostart';
 import { bundledLeagues, leagueFromLog, type League } from '../core/features/market-api/leagues';
 import { priceWhisperSender } from './price-whisper';
-import { validTradeWhisper } from '../core/features/price-check/whisper';
+import { validTradeWhisper, type TradeChatAction } from '../core/features/price-check/whisper';
 import { normalizeAccelerator } from '../core/platform/hotkeys';
 import { sourceItemView } from '../core/features/price-check/source-item-view';
 import { createGameWindowReader } from './native-game-window';
@@ -20,7 +23,7 @@ import { matchItemStats, validateSelectedStats, type ItemStatRow, type SelectedS
 import type { StashFrameDraft, StashFrameView } from '../shared/ipc';
 import type { StashAnchor } from '../core/features/stash/highlight';
 import { BaseCatalogCache } from '../core/features/market-api/base-catalog-cache';
-import { parseItemString } from '../core/features/price-check/item-parser';
+import { parseItemString, type ParsedItem } from '../core/features/price-check/item-parser';
 import { StashNavigator } from '../core/features/stash/navigation';
 import { stashNative } from './stash-navigation';
 import { parseKeyPair } from '../core/platform/hotkeys/key-pair';
@@ -29,23 +32,30 @@ import { captureHoveredItem, type CaptureError } from '../core/features/price-ch
 import { itemCapturePort } from './item-capture';
 import { OfferBook } from '../core/features/offers/book';
 import { OfferController } from '../core/features/offers/controller';
-import type { OfferAction } from '../core/features/offers/actions';
+import { tradeReply, type OfferAction } from '../core/features/offers/actions';
 import { copiedComparison } from '../core/features/price-check/comparison-snapshots';
-import { validReplyLanguage, type ReplyLanguageMode } from '../core/features/offers/reply-language';
+import { sellerReplyLanguage, validReplyLanguage, type ReplyLanguageMode } from '../core/features/offers/reply-language';
 import { validTabProfile } from '../core/features/stash/offer-highlight';
-import { parseClientLine } from '../core/platform/client-log/line';
-import { parseTradeRequest } from '../core/platform/client-log/trade-line';
+import { FarmJournal, validFarmSettings } from '../core/features/farm-journal';
+import { FarmPauseReader } from './farm-pause-reader';
+import { readFarmHistory, writeFarmHistory } from './farm-journal-store';
+import { AreaProgress } from '../core/features/area-progress';
+import { campaignGuide, validAreaGuide } from '../core/features/area-guide';
+import { campaignRewardStatus } from '../core/features/campaign-rewards';
+import { CampaignRewardHistory, isRewardHistoryLine } from '../core/features/campaign-reward-history';
+import { clientLineEpochMs, parseClientLine } from '../core/platform/client-log/line';
+import { parseReceivedWhisper, parseSentWhisper, parseTradeRequest } from '../core/platform/client-log/trade-line';
 import { TradeLogMonitor } from './trade-log';
 import { currentGameWindow, trackGameWindow } from './game-window';
 import { resolveGameWindow, validRect } from '../core/platform/window/game-window';
 import { app, BrowserWindow, clipboard, dialog, ipcMain, screen, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { prepareReply, type QuickReplyTemplate } from '../core/features/offers/quick-replies';
+import { defaultReplyTemplate, editableReplies, editableReplyTexts, prepareReply, validReplyTexts, type QuickReplyTemplate } from '../core/features/offers/quick-replies';
 import { TradeClient } from '../core/features/market-api/client';
 import { runPriceCheck, type PriceCheckOutcome } from '../core/features/price-check/price-check';
 import { formatPrice } from '../core/features/price-check/price-stats';
-import type { Lang, Rect } from '../shared/types';
+import { validPanelSize, type Lang, type Rect } from '../shared/types';
 import {
   IpcChannel,
   type DemoCard,
@@ -58,12 +68,15 @@ import {
 import { HotkeyRegistry } from './hotkeys';
 import { createOverlay, type Overlay } from './overlay-window';
 import { openSettingsWindow, hideSettingsForStashFrame, isSettingsSender, hideSettingsWindow } from './settings-window';
-import { buildSnapshot } from './snapshot';
+import { shouldShowChangelog } from '../shared/changelog';
+import { buildSnapshot, findGamePaths } from './snapshot';
+import { ProfileStorage } from './profile-storage';
 import { Diagnostics, SettingsStore } from './stores';
 
 const releaseChecker = new GitHubReleaseChecker(app.getVersion(), (url, init) => fetch(url, init));
 let updateStartup: ReturnType<typeof setTimeout> | null = null;
 let updateTimer: ReturnType<typeof setInterval> | null = null;
+let lastGameUpdatePid: number | undefined;
 async function checkAppUpdates(manual = false) {
   const state = await releaseChecker.check(manual);
   for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send(IpcChannel.updatesChanged, state);
@@ -72,18 +85,19 @@ async function checkAppUpdates(manual = false) {
 let stashNavigator: StashNavigator | null = null;
 let stashNavigationBusy = false;
 const navigator = () => stashNavigator ??= new StashNavigator(stashNative().port);
-const settingsStore = new SettingsStore();
-const favoriteStore = new FavoriteStore(path.join(app.getPath('userData'), 'saved-searches.json'));
-const searchToolsStore = new SearchToolsStore(path.join(app.getPath('userData'), 'search-tools.json'));
+const profile = new ProfileStorage(app.getPath('userData'));
+const settingsStore = new SettingsStore(() => profile.directory);
+const favoriteStore = new FavoriteStore(() => profile.file('saved-searches.json'));
+const searchToolsStore = new SearchToolsStore(() => profile.file('search-tools.json'));
 function broadcastFavorites(): void {
   const entries = favoriteStore.list().map(savedSearchSummary);
   for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send(IpcChannel.favoritesChanged, entries);
 }
 const baseCatalogs = new BaseCatalogCache({
   now: Date.now,
-  read: locale => JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'catalogs', `item-bases.${locale}.json`), 'utf8')),
+  read: locale => JSON.parse(fs.readFileSync(profile.file('catalogs', `item-bases.${locale}.json`), 'utf8')),
   write: catalog => {
-    const directory = path.join(app.getPath('userData'), 'catalogs');
+    const directory = profile.file('catalogs');
     fs.mkdirSync(directory, { recursive: true });
     const file = path.join(directory, `item-bases.${catalog.locale}.json`);
     fs.writeFileSync(file + '.tmp', JSON.stringify(catalog), 'utf8'); fs.renameSync(file + '.tmp', file);
@@ -92,9 +106,9 @@ const baseCatalogs = new BaseCatalogCache({
 });
 const statCatalogs = new StatCatalogCache({
   now: Date.now,
-  read: locale => JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'catalogs', `item-stats.${locale}.json`), 'utf8')),
+  read: locale => JSON.parse(fs.readFileSync(profile.file('catalogs', `item-stats.${locale}.json`), 'utf8')),
   write: catalog => {
-    const directory = path.join(app.getPath('userData'), 'catalogs'); fs.mkdirSync(directory, { recursive: true });
+    const directory = profile.file('catalogs'); fs.mkdirSync(directory, { recursive: true });
     const file = path.join(directory, `item-stats.${catalog.locale}.json`);
     fs.writeFileSync(file + '.tmp', JSON.stringify(catalog), 'utf8'); fs.renameSync(file + '.tmp', file);
   },
@@ -110,9 +124,52 @@ function observeLeague(raw: string): void {
   const league = leagueFromLog(line.message, entries); if (league) detectedLeague = league;
 }
 let priceSearchId = 0;
-let priceSearch: { id: string; text: string; cursor: { x: number; y: number }; rows: ItemStatRow[]; filters: SelectedStat[]; busy: boolean; version: number; panel: Rect | null; page?: number; sort?: PriceSort; order?: PriceOrder; queryKey?: string; resultQuery?: PriceSearchResult; whispers?: Map<string, string>; sent?: Set<string>; baseType?: string; league?: string; status?: 'any' | 'online' | 'onlineleague'; actualLeague?: string; actualStatus?: 'any' | 'online' | 'onlineleague'; actualBaseType?: string; favoriteName?: string } | null = null;
-const diag = new Diagnostics();
+let priceSearch: { id: string; text: string; cursor: { x: number; y: number }; rows: ItemStatRow[]; filters: SelectedStat[]; busy: boolean; version: number; panel: Rect | null; page?: number; sort?: PriceSort; order?: PriceOrder; queryKey?: string; resultQuery?: PriceSearchResult; whispers?: Map<string, string>; sent?: Set<string>; baseType?: string; league?: string; status?: 'any' | 'online' | 'onlineleague'; actualLeague?: string; actualStatus?: 'any' | 'online' | 'onlineleague'; actualBaseType?: string; favoriteName?: string; marketItem?: ParsedItem; marketBody?: SearchBody; marketOptions?: Pick<MarketSearchDraft, 'price' | 'rarity' | 'category' | 'match' | 'minMatches'> } | null = null;
+const diag = new Diagnostics(() => profile.directory);
+
+function initializeProfile(): void {
+  const remembered = profile.rememberedInstall();
+  const oldProfile = remembered ? path.join(remembered, 'MarketRitual') : profile.fallback;
+  const source = fs.existsSync(path.join(oldProfile, 'settings.json')) ? oldProfile : profile.fallback;
+  let manual: string | null = remembered;
+  try {
+    const value = JSON.parse(fs.readFileSync(path.join(source, 'settings.json'), 'utf8')).manual?.installDir;
+    if (typeof value === 'string') manual = value;
+  } catch { /* Game discovery still works without a readable profile. */ }
+  try {
+    const { installDir } = findGamePaths(manual, { log: () => {} });
+    if (installDir) profile.activate(installDir, source);
+  } catch (error) {
+    diag.log('warn', 'storage', `не удалось открыть профиль в каталоге игры: ${String(error)}`);
+  }
+}
+
+function relocateProfile(manual: string | null): void {
+  try {
+    const { installDir } = findGamePaths(manual, diag);
+    if (!installDir) return;
+    const target = path.join(installDir, 'MarketRitual');
+    if (!path.relative(profile.directory, target)) return;
+    if (fs.existsSync(path.join(target, 'settings.json'))) {
+      diag.log('info', 'storage', 'существующий профиль выбранной установки будет загружен при перезапуске');
+      return;
+    }
+    farm?.finish(Date.now());
+    profile.activate(installDir);
+  } catch (error) {
+    diag.log('warn', 'storage', `не удалось перенести профиль в каталог игры: ${String(error)}`);
+  }
+}
 const hotkeys = new HotkeyRegistry();
+let marketHotkeyFocused: boolean | undefined;
+function syncMarketHotkey(foreground: boolean): void {
+  if (marketHotkeyFocused === foreground) return;
+  marketHotkeyFocused = foreground;
+  if (!foreground) hotkeys.release('openMarket');
+  else if (!hotkeys.replace('openMarket', settingsStore.load().overlayHotkeys.openMarket, showMarketFromGame)) {
+    diag.log('warn', 'hotkeys', 'не удалось зарегистрировать клавиши поиска предметов');
+  }
+}
 let overlayInteractive = false;
 let priceInputFocused = false;
 function pointerInsidePrice(): boolean {
@@ -124,7 +181,7 @@ function pointerInsidePrice(): boolean {
 const priceShortcut = new PriceShortcut(() => {
   void priceCheckHovered();
 }, () => currentGameWindow(settingsStore.load()).foreground, () => {
-  if (overlayInteractive || pointerInsidePrice() || !overlay?.isVisible()) return;
+  if (priceSearch?.marketItem || overlayInteractive || pointerInsidePrice() || !overlay?.isVisible()) return;
   const game = currentGameWindow(settingsStore.load());
   const point = screen.getCursorScreenPoint();
   const bounds = game.detected;
@@ -165,11 +222,12 @@ if (!primaryInstance) {
 
 void app.whenReady().then(() => {
   if (!primaryInstance) return;
+  initializeProfile();
   app.setAppUserModelId('io.github.nicolayka.marketritual');
   tray = createAppTray(path.join(app.getAppPath(), 'assets', process.platform === 'win32' ? 'marketritual.ico' : 'marketritual-icon-256.png'), activeLang(), { settings: showSettings, quit: () => app.quit() });
 
   const settings = settingsStore.load();
-  if (settings.launchWithGame && autostartExecutable()) void setGameAutostart(true).catch(() => diag.log('warn', 'startup', 'не удалось восстановить автозапуск с игрой'));
+  if (autostartExecutable()) void setGameAutostart(settings.launchWithGame).catch(() => diag.log('warn', 'startup', 'не удалось обновить автозапуск с игрой'));
   overlay = createOverlay();
   overlay.window.on('blur', () => {
     const wasEditing = priceInputFocused; const lostContext = priceSearch; priceInputFocused = false;
@@ -179,12 +237,15 @@ void app.whenReady().then(() => {
       } catch { /* A failed window read must not dismiss a new search. */ }
     }, 0);
   });
-  overlay.window.webContents.on('render-process-gone', () => endStashFrame());
-  overlay.window.webContents.on('did-start-loading', () => { if (frameEditor) endStashFrame(); });
+  overlay.window.webContents.on('render-process-gone', () => { equippedCapture = null; endStashFrame(); });
+  overlay.window.webContents.on('did-start-loading', () => { equippedCapture = null; if (frameEditor) endStashFrame(); });
   overlay.window.webContents.once('did-finish-load', () => {
     rendererLoadedAt = Date.now();
     diag.log('info', 'overlay', 'renderer загружен');
     syncGameWindow();
+    showAreaGuide();
+    sendFarm();
+    if (app.isPackaged && shouldShowChangelog(app.getVersion(), settingsStore.load().lastSeenChangelog)) showSettings();
   });
   stopWindowTracking = trackGameWindow(syncGameWindow);
   registerIpc();
@@ -196,7 +257,7 @@ void app.whenReady().then(() => {
   tradeTimer = setInterval(pollTradeLog, 200);
   overlay.setVisible(true);
 
-  diag.log('info', 'app', `готов; userData=${app.getPath('userData')}`);
+  diag.log('info', 'app', `готов; профиль=${profile.directory}`);
   for (const problem of settingsStore.problems) {
     diag.log('warn', 'settings', problem);
   }
@@ -249,6 +310,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  farmPauseReader.stop();
+  farm?.finish(Date.now());
   if (updateStartup) clearTimeout(updateStartup);
   if (updateTimer) clearInterval(updateTimer);
   tray?.destroy(); tray = null;
@@ -270,18 +333,117 @@ function detectUiLanguage(): Lang {
   return locale.startsWith('ru') ? 'ru' : 'en';
 }
 
-function tradeState(notify = false, newOfferId?: string): TradeState {
+function tradeState(newRequestDirection?: TradeState['newRequestDirection'], newOfferId?: string): TradeState {
   const settings = settingsStore.load();
   return { ...offers.snapshot(), revision: tradeRevision, logStatus: tradeLog.status, doNotDisturb: settings.doNotDisturb,
-    sound: { ...settings.sound }, notify: notify && !settings.doNotDisturb, newOfferId };
+    sound: { ...settings.sound }, notify: !!newRequestDirection && !settings.doNotDisturb, newOfferId, newRequestDirection };
 }
 
-function broadcastOffers(notify = false, newOfferId?: string): void {
+function broadcastOffers(newRequestDirection?: TradeState['newRequestDirection'], newOfferId?: string): void {
   tradeRevision += 1;
-  const state = tradeState(notify, newOfferId);
+  const state = tradeState(newRequestDirection, newOfferId);
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send(IpcChannel.offersUpdated, state);
   }
+}
+
+const areaProgress = new AreaProgress();
+let rewardHistory = new CampaignRewardHistory();
+let rewardScan = new AbortController();
+let rewardScanStarted = false;
+let rewardScanPending: string[] | null = null;
+
+function scanCampaignRewardHistory(): void {
+  if (rewardScanStarted) return;
+  const history = rewardHistory;
+  const signal = rewardScan.signal;
+  const scan = tradeLog.scanHistory(line => history.observe(line), signal);
+  if (!scan) return;
+  rewardScanStarted = true;
+  const pending: string[] = [];
+  rewardScanPending = pending;
+  void scan.catch(() => {
+    if (!signal.aborted) diag.log('warn', 'campaign', 'Не удалось дочитать историю наград');
+  }).then(() => {
+    if (signal.aborted) return;
+    for (const line of pending) history.observe(line);
+    rewardScanPending = null;
+  });
+}
+let farm: FarmJournal | undefined;
+let farmEnabled = false;
+const farmPauseReader = new FarmPauseReader(path.join(app.getAppPath(), 'assets', 'farm-pause-reader.ps1'));
+let lastPauseProbeAt = 0;
+let pauseProbePending = false;
+let previousPauseSample: { visit: object; paused: boolean; at: number } | null = null;
+
+function pollFarmPause(): void {
+  const journal = farmEnabled ? farm : undefined;
+  const visit = journal?.snapshot(100).current;
+  const pid = journal?.activePid;
+  if (!journal || !visit || !pid) {
+    farmPauseReader.stop();
+    previousPauseSample = null;
+    return;
+  }
+  const now = Date.now();
+  if (pauseProbePending || now - lastPauseProbeAt < 500) return;
+  const game = createGameWindowReader()();
+  if (!game.foreground || !game.bounds || game.processId !== pid) {
+    previousPauseSample = null;
+    return;
+  }
+  lastPauseProbeAt = now;
+  pauseProbePending = true;
+  void farmPauseReader.read(pid, game.bounds).then(paused => {
+    if (paused === null || !farmEnabled || journal.snapshot(100).current !== visit || !createGameWindowReader()().foreground) {
+      previousPauseSample = null;
+      return;
+    }
+    const previous = previousPauseSample;
+    if (previous?.visit === visit && previous.paused === paused && now - previous.at <= 2000) {
+      if (journal.setPaused(paused, previous.at)) sendFarm();
+    }
+    previousPauseSample = { visit, paused, at: now };
+  }).catch(() => { previousPauseSample = null; }).finally(() => { pauseProbePending = false; });
+}
+
+function sendFarm(): void {
+  overlay?.send(IpcChannel.farmChanged, farmEnabled && farm ? farm.snapshot(settingsStore.load().farm.opacity) : null);
+}
+
+function configureFarm(enabled: boolean, changedLog: boolean): void {
+  if (!enabled || changedLog) farm?.finish(Date.now());
+  if (!enabled || changedLog) farmPauseReader.stop();
+  farmEnabled = enabled;
+  if (enabled && !farm) {
+    try {
+      farm = new FarmJournal(readFarmHistory(profile.file('farm-journal.json')), history => {
+        try {
+          fs.mkdirSync(profile.directory, { recursive: true });
+          writeFarmHistory(profile.file('farm-journal.json'), history);
+        } catch { diag.log('warn', 'farm', 'Не удалось сохранить дневник фарма'); }
+      });
+    } catch { diag.log('warn', 'farm', 'Не удалось прочитать дневник фарма'); }
+  }
+  sendFarm();
+}
+let guideAwaitingFocus = false;
+
+function showAreaGuide(progressOnly = false): void {
+  const settings = settingsStore.load();
+  guideAwaitingFocus = false;
+  if (!settings.areaGuide.enabled || !settings.gameFiles.readLog) {
+    overlay?.send(IpcChannel.areaGuideChanged, null);
+    return;
+  }
+  const game = createGameWindowReader()();
+  const id = areaProgress.area?.pid === game.processId ? areaProgress.area?.id : undefined;
+  if (!id || !Object.hasOwn(campaignGuide, id)) {
+    overlay?.send(IpcChannel.areaGuideChanged, null);
+  } else if (game.foreground) {
+    overlay?.send(IpcChannel.areaGuideChanged, { id, settings: settings.areaGuide, completed: areaProgress.completed(id), progressOnly });
+  } else guideAwaitingFocus = true;
 }
 
 function configureTradeLog(): void {
@@ -289,30 +451,81 @@ function configureTradeLog(): void {
   // Path discovery alone is allowed with file reading disabled; no log is opened in that case.
   const snapshot = settings.gameFiles.readLog ? buildSnapshot(settings, diag) : null;
   const files = snapshot?.installDir ? ['Client.txt', 'LatestClient.txt'].map(name => path.join(snapshot.installDir!, 'logs', name)) : [];
-  tradeLog.configure(settings.gameFiles.readLog, files);
+  const changedLog = tradeLog.configure(settings.gameFiles.readLog, files);
+  configureFarm(settings.gameFiles.readLog && settings.farm.enabled, changedLog);
   detectedLeague = null;
-  for (const raw of tradeLog.recentLines()) observeLeague(raw);
+  if (changedLog) {
+    areaProgress.reset();
+    rewardScan.abort();
+    rewardScan = new AbortController();
+    rewardHistory = new CampaignRewardHistory();
+    rewardScanPending = null;
+    rewardScanStarted = false;
+  }
+  scanCampaignRewardHistory();
+  const replayGuide = !areaProgress.area;
+  for (const raw of tradeLog.recentLines()) {
+    observeLeague(raw);
+    if (replayGuide) areaProgress.observe(raw);
+    if (changedLog) recordSentWhisper(raw);
+  }
+  showAreaGuide();
   broadcastOffers();
+}
+
+function recordSentWhisper(raw: string): boolean {
+  if (!/@(?:Кому|To)\s/iu.test(raw)) return false;
+  const line = parseClientLine(raw);
+  if (line?.level !== 'INFO') return false;
+  const message = parseSentWhisper(line.message);
+  const sentAt = clientLineEpochMs(line);
+  if (!message || !Number.isFinite(sentAt)) return false;
+  const key = createHash('sha256').update(raw.trimEnd()).digest('hex');
+  return !settingsStore.load().deletedSentTradeKeys.includes(key) && offers.recordOutgoing(message, key, sentAt);
 }
 
 function pollTradeLog(): void {
   const previousStatus = tradeLog.status;
   const lines = tradeLog.poll();
+  if (previousStatus === 'waiting' && tradeLog.status === 'reading') {
+    for (const raw of tradeLog.recentLines()) recordSentWhisper(raw);
+  }
+  scanCampaignRewardHistory();
   let changed = false;
-  let notify = false;
+  let newRequestDirection: TradeState['newRequestDirection'];
   let newId: string | undefined;
+  const previousArea = areaProgress.area;
+  let guideChanged = false;
+  let farmChanged = false;
   for (const raw of lines) {
     observeLeague(raw);
+    if (recordSentWhisper(raw)) { changed = true; newRequestDirection = 'outgoing'; }
+    if (rewardScanPending) {
+      if (isRewardHistoryLine(raw)) rewardScanPending.push(raw);
+    } else rewardHistory.observe(raw);
+    if (areaProgress.observe(raw)) guideChanged = true;
+    if (farmEnabled && farm?.observe(raw, Date.now())) farmChanged = true;
     const line = parseClientLine(raw);
     if (!line) continue;
     const event = parseTradeRequest(line.message);
-    if (!event) continue;
-    const result = offers.ingest(event, raw, Date.now());
+    if (!event) {
+      if (line.level === 'INFO' && /^@(?:От кого|From)\s/iu.test(line.message)) {
+        const message = parseReceivedWhisper(line.message);
+        const receivedAt = clientLineEpochMs(line);
+        if (message && Number.isFinite(receivedAt) && offers.recordIncoming(message, raw, receivedAt)) { changed = true; newRequestDirection = 'incoming'; }
+      }
+      continue;
+    }
+    const sentAt = clientLineEpochMs(line);
+    const result = offers.ingest(event, raw, Number.isFinite(sentAt) ? sentAt : Date.now());
     if (!result) continue;
     changed = true;
-    if (!result.repeated) { notify = true; newId = result.offer.id; }
+    if (!result.repeated) { newRequestDirection = 'incoming'; newId = result.offer.id; }
   }
-  if (changed || previousStatus !== tradeLog.status) broadcastOffers(notify, newId);
+  if (farmChanged) sendFarm();
+  pollFarmPause();
+  if (guideChanged) showAreaGuide(previousArea === areaProgress.area);
+  if (changed || previousStatus !== tradeLog.status) broadcastOffers(newRequestDirection, newId);
 }
 
 const trackedSettingsWindows = new WeakSet<BrowserWindow>();
@@ -332,9 +545,17 @@ function showSettings(): void {
 function syncGameWindow(): void {
   stashNavigator?.observe();
   const state = currentGameWindow(settingsStore.load());
+  if (state.processId && state.processId !== lastGameUpdatePid) {
+    lastGameUpdatePid = state.processId;
+    void checkAppUpdates(true);
+  }
   if (stashFrame && !state.detected) endStashFrame();
   if (frameEditor && (!state.detected || !state.bounds || state.minimized || state.bounds.width !== frameEditor.size.width || state.bounds.height !== frameEditor.size.height)) endStashFrame();
+  priceShortcut.syncFocus(state.foreground);
+  syncMarketHotkey(state.foreground);
   if (!state.foreground) priceShortcut.reset();
+  if (!state.detected && farm?.finish(Date.now())) sendFarm();
+  if (state.foreground && guideAwaitingFocus) showAreaGuide();
   overlay?.followGameWindow(state.bounds, state.minimized);
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send(IpcChannel.gameWindowUpdated, state);
@@ -474,8 +695,8 @@ function toView(outcome: PriceCheckOutcome): PriceCheckView {
 /** Price only the immutable text returned by the current capture, never reread an old clipboard. */
 async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint(), existing?: NonNullable<typeof priceSearch>, publish = true): Promise<PriceCheckView> {
   const settings = settingsStore.load();
-  if (!settings.priceCheck.enabled) return { state: 'disabled', ranAt: Date.now() };
-  const parsed = parseItemString(text);
+  if (!existing?.marketItem && !settings.priceCheck.enabled) return { state: 'disabled', ranAt: Date.now() };
+  const parsed = existing?.marketItem ?? parseItemString(text);
   const locale = parsed.locale;
   const context: NonNullable<typeof priceSearch> = existing ?? { id: String(++priceSearchId), text, cursor, rows: matchItemStats(parsed, statCatalogs.get(locale)), filters: [], busy: false, version: 0, panel: null };
   if (!existing) priceSearch = context;
@@ -485,8 +706,15 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
   const queryKey = JSON.stringify([league, status, settings.priceCheck.maxListings, context.filters, context.sort, context.order]);
   if (queryKey !== context.queryKey) { context.resultQuery = undefined; context.page = 0; context.queryKey = queryKey; }
   const version = ++context.version;
-  context.whispers = new Map();
   const outcome = await runPriceCheck({
+    marketItem: context.marketItem,
+    marketBody: context.marketBody,
+    rarity: context.marketOptions?.rarity,
+    category: context.marketOptions?.category,
+    price: context.marketOptions?.price,
+    priceCurrency: context.marketOptions?.price?.currency,
+    statMatch: context.marketOptions?.match,
+    minStatMatches: context.marketOptions?.minMatches,
     excludedAccounts: searchToolsStore.load().excluded,
     baseType: context.baseType,
     selectedStats: context.filters,
@@ -500,9 +728,19 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
     status,
   });
   void baseCatalogs.refreshIfStale(locale).then(() => statCatalogs.refreshIfStale(locale));
-  if (!settingsStore.load().priceCheck.enabled) return { state: 'disabled', ranAt: Date.now() };
-  if (outcome.kind === 'ok') context.whispers = new Map(outcome.listings.filter(listing => validTradeWhisper(listing.whisper)).map(listing => [listing.id, listing.whisper!]));
-  if (outcome.kind === 'ok') { context.resultQuery = outcome.search; context.page = outcome.page; }
+  if (!context.marketItem && !settingsStore.load().priceCheck.enabled) return { state: 'disabled', ranAt: Date.now() };
+  if (outcome.kind === 'ok') {
+    const whispers = context.whispers ??= new Map<string, string>();
+    for (const listing of outcome.listings) {
+      if (!validTradeWhisper(listing.whisper)) continue;
+      whispers.delete(listing.id);
+      whispers.set(listing.id, listing.whisper);
+      offers.rememberListingPreview(listing.whisper, listing.item.tooltip, listing.account?.language);
+    }
+    while (whispers.size > 500) whispers.delete(whispers.keys().next().value!);
+    context.resultQuery = outcome.search;
+    context.page = outcome.page;
+  }
   const view = toView(outcome);
   if (outcome.kind === 'ok' || outcome.kind === 'no-results') context.actualBaseType = outcome.item.baseType;
   view.league = league; view.favoriteName = context.favoriteName;
@@ -512,10 +750,18 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
   view.sort = context.sort ?? 'price'; view.order = context.order ?? 'asc';
   view.searchVersion = version;
   view.totalMatches = outcome.kind === 'ok' || outcome.kind === 'no-results' ? outcome.total : null;
-  view.sourceItem = sourceItemView(parsed, settings.characterStats);
-  view.comparisonItem = copiedComparison(parsed, context.rows, context.filters);
+  if (context.marketItem) {
+    view.marketSearch = true;
+    view.marketImported = !!context.marketBody;
+    view.item ??= { class: '', name: null, baseType: parsed.baseType, rarity: parsed.rarity, ilvl: null, mods: 0, unresolved: 0 };
+  } else {
+    view.sourceItem = sourceItemView(parsed, settings.characterStats);
+    view.comparisonItem = copiedComparison(parsed, context.rows, context.filters);
+  }
   view.characterStats = { ...settings.characterStats };
   view.checkId = context.id; view.modifiers = context.rows; view.selectedStats = context.filters; view.appliedStats = context.filters.length;
+  if (context.marketBody) view.appliedStats = context.marketBody.query.stats?.reduce((count, group) =>
+    count + (group.disabled ? 0 : group.filters.filter(filter => filter && !filter.disabled).length), 0) ?? 0;
   if (view.item) { view.item.mods = context.rows.length; view.item.unresolved = context.rows.filter(row => !row.candidates.length).length; }
 
   // Панель появляется там, где в момент вызова стоял курсор, — то есть у предмета, а не в углу экрана.
@@ -536,8 +782,10 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
 function settingsView(): SettingsView {
   const settings = settingsStore.load();
   return {
+    replyTexts: editableReplyTexts(settings.quickReplies),
     characterStats: { ...settings.characterStats },
     appVersion: app.getVersion(), launchWithGame: settings.launchWithGame, gameAutostartAvailable: !!autostartExecutable(),
+    showChangelog: app.isPackaged && shouldShowChangelog(app.getVersion(), settings.lastSeenChangelog),
     stashTabs: structuredClone(settings.stashTabs),
     doNotDisturb: settings.doNotDisturb,
     sound: { ...settings.sound },
@@ -552,22 +800,37 @@ function settingsView(): SettingsView {
     anchor: settings.stashAnchor,
     priceCheckEnabled: settings.priceCheck.enabled,
     openSettingsHotkey: settings.overlayHotkeys.openSettings,
+    openMarketHotkey: settings.overlayHotkeys.openMarket,
     priceCheckHotkey: settings.overlayHotkeys.priceCheck,
     priceMaxListings: settings.priceCheck.maxListings,
     priceStatus: settings.priceCheck.status,
+    areaGuide: { ...settings.areaGuide },
+    farm: { ...settings.farm },
     pricePlacement: settings.priceCheck.placement,
     panels: { ...settings.panels },
   };
 }
 
 let hoveredPriceBusy = false;
+let playerCheckBusy = false;
 
 function captureFailure(code: CaptureError): PriceCheckView {
   return { state: 'copy-error', captureError: code, ranAt: Date.now() };
 }
+function showMarketWindow(): void {
+  if (frameEditor) return;
+  overlay?.setVisible(true);
+  overlay?.send(IpcChannel.marketWindowShow, null);
+}
+
+function showMarketFromGame(): void {
+  if (currentGameWindow(settingsStore.load()).foreground) showMarketWindow();
+}
+
+let equippedCapture: symbol | null = null;
 
 async function priceCheckHovered(): Promise<PriceCheckView> {
-  if (frameEditor || hoveredPriceBusy || stashNavigationBusy) return captureFailure('busy');
+  if (frameEditor || hoveredPriceBusy || stashNavigationBusy || playerCheckBusy) return captureFailure('busy');
   if (!settingsStore.load().priceCheck.enabled) return { state: 'disabled', ranAt: Date.now() };
   priceSearch = null;
   hoveredPriceBusy = true;
@@ -605,6 +868,45 @@ function registerIpc(): void {
     overlay?.send(IpcChannel.offersWindowShow, null);
   });
   ipcMain.handle(IpcChannel.offersGet, () => tradeState());
+  ipcMain.handle(IpcChannel.offersPlayerAction, async (event, id: string, action: TradeChatAction) => {
+    if (event.sender !== overlay?.window.webContents || typeof id !== 'string' || typeof action !== 'string') return { ok: false, code: 'invalid' };
+    const character = offers.playerFor(id);
+    if (!character) return { ok: false, code: 'invalid' };
+    const request = offers.sentRequest(id);
+    if (frameEditor || hoveredPriceBusy || stashNavigationBusy || playerCheckBusy) return { ok: false, code: 'busy' };
+    playerCheckBusy = true;
+    const resume = priceShortcut.suspend(true);
+    try {
+      priceInputFocused = false;
+      overlay?.setInputFocus(false);
+      const settings = settingsStore.load();
+      const sender = priceWhisperSender();
+      switch (action) {
+        case 'repeat':
+        case 'thanks':
+        case 'wait':
+        case 'no': {
+          if (!request || !/^[\p{L}\p{N}_-]{1,120}$/u.test(request.recipient)) return { ok: false, code: 'invalid' };
+          if (action === 'repeat') return await sender.send(`@${request.recipient} ${request.text}`);
+          const language = sellerReplyLanguage(request);
+          return await sender.send(tradeReply(request.recipient, request, action, language, settings.quickReplies, language === 'ru' ? '5 мин' : '5 min'));
+        }
+        default: {
+          const language = (buildSnapshot(settings, diag).config?.language ?? activeLang()) === 'ru' ? 'ru' : 'en';
+          return action === 'leave' ? await sender.leaveParty(language) : await sender.playerAction(action, character, language);
+        }
+      }
+    } catch { return { ok: false, code: 'error' }; }
+    finally { resume(); playerCheckBusy = false; }
+  });
+  ipcMain.handle(IpcChannel.offersRemove, (event, id: string) => {
+    if (event.sender !== overlay?.window.webContents || typeof id !== 'string') return false;
+    const removed = offers.remove(id, key => settingsStore.update(settings => {
+      settings.deletedSentTradeKeys = [...settings.deletedSentTradeKeys, key].slice(-2000);
+    }));
+    if (removed) broadcastOffers();
+    return removed;
+  });
   ipcMain.handle(IpcChannel.stashFramePreview, (event, draft: StashFrameDraft | null) => {
     if (!isSettingsSender(event.sender)) throw new Error('Settings only');
     if (frameEditor) return;
@@ -632,6 +934,69 @@ function registerIpc(): void {
     endStashFrame(anchor);
   });
   const updateSender = (sender: unknown) => isSettingsSender(sender) || sender === overlay?.window.webContents;
+  ipcMain.handle(IpcChannel.marketCatalog, (event, locale: Lang, query: string, kind: string) => {
+    if (!updateSender(event.sender) || (locale !== 'ru' && locale !== 'en') || typeof query !== 'string' ||
+      query.length > 300 || typeof kind !== 'string' || kind.length > 24) throw new Error('Invalid market catalog request');
+    return searchMarketCatalog(baseCatalogs.get(locale), statCatalogs.get(locale), query, kind);
+  });
+  ipcMain.handle(IpcChannel.marketShow, event => {
+    if (!updateSender(event.sender)) return;
+    if (isSettingsSender(event.sender)) hideSettingsWindow();
+    showMarketWindow();
+  });
+  ipcMain.handle(IpcChannel.marketInputFocus, (event, focused: boolean) => {
+    if (event.sender === overlay?.window.webContents && typeof focused === 'boolean') {
+      if (focused) syncMarketHotkey(false);
+      overlay?.setInputFocus(focused);
+    }
+  });
+  ipcMain.handle(IpcChannel.marketSearch, async (event, draft: MarketSearchDraft | { link: string }) => {
+    if (event.sender !== overlay?.window.webContents || !draft || typeof draft !== 'object') return { ok: false, code: 'invalid' };
+    if (!overlay || !rendererLoadedAt || priceSearch?.busy || hoveredPriceBusy || frameEditor || stashNavigationBusy || playerCheckBusy) return { ok: false, code: 'busy' };
+    const context: NonNullable<typeof priceSearch> = { id: String(++priceSearchId), text: '', rows: [], filters: [],
+      cursor: screen.getCursorScreenPoint(), busy: true, version: 0, panel: null };
+    const previous = priceSearch;
+    let importedFields: ImportedMarketFields | undefined;
+    try {
+      if ('link' in draft) {
+        const link = parseMarketLink(draft.link);
+        const body = 'body' in link ? link.body : marketQueryBody(await getTradeClient(link.league, link.locale).savedSearch(link.id));
+        if (priceSearch !== previous || hoveredPriceBusy || frameEditor || stashNavigationBusy || playerCheckBusy) return { ok: false, code: 'busy' };
+        context.marketItem = marketItem(link.locale, body.query.type ?? '');
+        context.marketBody = body;
+        context.league = link.league;
+        context.status = body.query.status.option;
+        importedFields = importedMarketFields(body, link.league, statCatalogs.get(link.locale));
+      } else {
+        if (draft.locale !== 'ru' && draft.locale !== 'en') return { ok: false, code: 'invalid' };
+        const leagues = leagueCatalog.get(draft.locale)?.entries ?? bundledLeagues(draft.locale);
+        if (draft.league !== undefined && !leagues.some(entry => entry.id === draft.league)) return { ok: false, code: 'invalid' };
+        const prepared = prepareMarketSearch(draft, baseCatalogs.get(draft.locale), statCatalogs.get(draft.locale));
+        context.marketItem = prepared.item;
+        context.rows = prepared.rows;
+        context.filters = prepared.filters;
+        context.league = draft.league;
+        context.status = draft.status;
+        context.marketOptions = { rarity: draft.rarity, category: draft.category, price: draft.price, match: draft.match, minMatches: draft.minMatches };
+      }
+    } catch { return { ok: false, code: 'link' in draft ? 'link' : 'invalid' }; }
+    let published = false;
+    priceSearch = context;
+    try {
+      const view = await priceCheckText('', context.cursor, context, false);
+      if (priceSearch !== context) return { ok: false, code: 'stale' };
+      if (!['ok', 'no-results'].includes(view.state)) return { ok: false, code: view.state };
+      overlay.setVisible(true);
+      overlay.send(IpcChannel.priceCheckResult, view);
+      overlay.setInputFocus(false);
+      published = true;
+      return { ok: true, code: 'ready', importedFields };
+    } catch { return { ok: false, code: 'error' }; }
+    finally {
+      context.busy = false;
+      if (priceSearch === context && !published) priceSearch = previous;
+    }
+  });
   ipcMain.handle(IpcChannel.searchTools, event => {
     if (!updateSender(event.sender)) throw new Error('Application window required');
     return searchToolsStore.load();
@@ -715,6 +1080,13 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.updatesGet, event => { if (!updateSender(event.sender)) throw new Error('Application window required'); return releaseChecker.snapshot(); });
   ipcMain.handle(IpcChannel.updatesCheck, event => { if (!updateSender(event.sender)) throw new Error('Application window required'); return checkAppUpdates(true); });
+  ipcMain.handle(IpcChannel.changelogSeen, event => {
+    if (!isSettingsSender(event.sender)) return;
+    const version = app.getVersion();
+    if (shouldShowChangelog(version, settingsStore.load().lastSeenChangelog)) {
+      settingsStore.update(settings => { settings.lastSeenChangelog = version; });
+    }
+  });
   ipcMain.handle(IpcChannel.updatesOpen, async event => {
     if (!updateSender(event.sender) || releaseChecker.snapshot().status !== 'available') throw new Error('No update available');
     await shell.openExternal(RELEASES_PAGE);
@@ -739,7 +1111,7 @@ function registerIpc(): void {
     if (event.sender !== overlay?.window.webContents || !context || context.id !== id || context.version !== version || context.busy || typeof listingId !== 'string') return { ok: false, code: 'invalid' };
     const text = context.whispers?.get(listingId);
     if (!text || context.sent?.has(listingId)) return { ok: false, code: 'invalid' };
-    const resume = priceShortcut.suspend();
+    const resume = priceShortcut.suspend(true);
     try {
       priceInputFocused = false; overlay?.setInputFocus(false);
       const result = await priceWhisperSender().send(text);
@@ -762,6 +1134,39 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.priceCheckClose, (event, id: string) => {
     if (event.sender === overlay?.window.webContents && priceSearch?.id === id) priceSearch = null;
   });
+  ipcMain.handle(IpcChannel.marketEquippedCancel, event => {
+    if (event.sender === overlay?.window.webContents) equippedCapture = null;
+  });
+  ipcMain.handle(IpcChannel.marketEquippedCapture, async (event, panel: Rect) => {
+    if (!overlay || event.sender !== overlay.window.webContents || !validRect(panel) || equippedCapture) return null;
+    const request = Symbol();
+    equippedCapture = request;
+    const enabled = () => equippedCapture === request;
+    try {
+      overlay.setInputFocus(false);
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      if (!enabled() || !overlay.isVisible() || frameEditor || hoveredPriceBusy || stashNavigationBusy || playerCheckBusy || priceSearch?.busy) return null;
+      const bounds = overlay.window.getContentBounds();
+      const cursor = screen.getCursorScreenPoint();
+      const x = cursor.x - bounds.x, y = cursor.y - bounds.y;
+      if (x >= panel.x && x < panel.x + panel.width && y >= panel.y && y < panel.y + panel.height) return null;
+      hoveredPriceBusy = true;
+      const resumeShortcut = priceShortcut.suspend();
+      const resumeOverlay = overlay.suspendForCapture();
+      try {
+        const result = await captureHoveredItem(itemCapturePort(enabled));
+        if (result.kind !== 'ok' || !enabled()) return null;
+        const item = parseItemString(result.text);
+        return copiedComparison(item, matchItemStats(item, statCatalogs.get(item.locale)));
+      } finally {
+        resumeOverlay();
+        await new Promise(resolve => setTimeout(resolve, 80));
+        resumeShortcut();
+        hoveredPriceBusy = false;
+      }
+    } catch { return null; }
+    finally { if (enabled()) equippedCapture = null; }
+  });
   ipcMain.handle(IpcChannel.priceCheckRefine, async (event, id: string, filters: unknown) => {
     if (event.sender !== overlay?.window.webContents) return { ok: false, code: 'invalid' };
     const context = priceSearch;
@@ -777,7 +1182,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.priceBrowse, async (event, id: string, version: number, options: { page?: number; sort?: PriceSort; order?: PriceOrder }) => {
     const context = priceSearch;
     if (event.sender !== overlay?.window.webContents || !context || context.id !== id || context.version !== version) return { ok: false, code: 'stale' };
-    if (!settingsStore.load().priceCheck.enabled) return { ok: false, code: 'disabled' };
+    if (!context.marketItem && !settingsStore.load().priceCheck.enabled) return { ok: false, code: 'disabled' };
     if (context.busy || hoveredPriceBusy || frameEditor || stashNavigationBusy) return { ok: false, code: 'busy' };
     if (!options || typeof options !== 'object' || options.page !== undefined && (!Number.isInteger(options.page) || options.page < 0 || !context.resultQuery || options.page * settingsStore.load().priceCheck.maxListings >= context.resultQuery.result.length)) return { ok: false, code: 'invalid' };
     if (options.sort !== undefined && !['price','ilvl','dps','pdps','edps','indexed','rarity'].includes(options.sort) || options.order !== undefined && !['asc','desc'].includes(options.order)) return { ok: false, code: 'invalid' };
@@ -813,7 +1218,7 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.stashNavigate, async (event, id: string) => {
     if (event.sender !== overlay?.window.webContents) throw new Error('Overlay only');
-    if (frameEditor || stashNavigationBusy || hoveredPriceBusy) return { ok: false, code: 'busy' };
+    if (frameEditor || stashNavigationBusy || hoveredPriceBusy || playerCheckBusy) return { ok: false, code: 'busy' };
     const offer = offers.get(id);
     if (!offer || !stashNavigator) return { ok: false, code: 'not-armed' };
     stashNavigationBusy = true;
@@ -835,8 +1240,19 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.gameSnapshot, (): GameSnapshot => buildSnapshot(settingsStore.load(), diag));
 
   ipcMain.handle(IpcChannel.settingsGet, () => settingsView());
+  ipcMain.handle(IpcChannel.campaignRewards, event => {
+    if (!isSettingsSender(event.sender)) throw new Error('Settings only');
+    const pid = settingsStore.load().gameFiles.readLog ? createGameWindowReader()().processId : undefined;
+    if (pid === undefined) return campaignRewardStatus(undefined, () => false);
+    const area = rewardScanPending
+      ? areaProgress.area?.pid === pid ? areaProgress.area.id : undefined
+      : rewardHistory.currentArea(pid);
+    return campaignRewardStatus(area, key => !rewardScanPending && rewardHistory.received(pid, key));
+  });
 
   ipcMain.handle(IpcChannel.settingsUpdate, async (_event, patch: SettingsPatch) => {
+    const replyTexts = patch?.replyTexts;
+    if (replyTexts !== undefined && !validReplyTexts(replyTexts)) throw new Error('Invalid trade message templates');
     if (!isSettingsSender(_event.sender)) throw new Error('Settings only');
     if (patch.anchor !== undefined && patch.anchor !== null && !validTabProfile({ name: 'default', kind: 'normal', anchor: patch.anchor })) throw new Error('Invalid default stash frame');
     if ('gameWindow' in patch && patch.gameWindow !== null && !validRect(patch.gameWindow)) throw new Error('Invalid game window rectangle');
@@ -846,17 +1262,21 @@ function registerIpc(): void {
     if (patch.sound && (typeof patch.sound.enabled !== 'boolean' || !Number.isFinite(patch.sound.volume) || patch.sound.volume < 0 || patch.sound.volume > 1)) throw new Error('Invalid sound settings');
     stashNavigator?.disarm();
     const previous = settingsStore.load();
+    const previousManualDir = previous.manual.installDir;
     if (patch.characterStats !== undefined && !validCharacterStats(patch.characterStats)) throw new Error('Invalid character stats');
     if (patch.launchWithGame !== undefined && typeof patch.launchWithGame !== 'boolean') throw new Error('Invalid game autostart setting');
     if (patch.priceCheckEnabled !== undefined && typeof patch.priceCheckEnabled !== 'boolean') throw new Error('Invalid price check toggle');
     if (patch.priceMaxListings !== undefined && (!Number.isInteger(patch.priceMaxListings) || patch.priceMaxListings < 1 || patch.priceMaxListings > 10)) throw new Error('Invalid listing count');
     if (patch.priceStatus !== undefined && !['online', 'any', 'onlineleague'].includes(patch.priceStatus)) throw new Error('Invalid seller status');
+    if (patch.farm !== undefined && !validFarmSettings(patch.farm)) throw new Error('Invalid farm settings');
+    if (patch.areaGuide !== undefined && !validAreaGuide(patch.areaGuide)) throw new Error('Invalid area guide settings');
     if (patch.pricePlacement !== undefined && !['center', 'cursor'].includes(patch.pricePlacement)) throw new Error('Invalid price placement');
     const pricePair = parseKeyPair(patch.priceCheckHotkey ?? previous.overlayHotkeys.priceCheck);
     const settingsHotkey = normalizeAccelerator(patch.openSettingsHotkey ?? previous.overlayHotkeys.openSettings);
-    if (!settingsHotkey) throw new Error('Invalid settings hotkey');
+    const marketHotkey = normalizeAccelerator(patch.openMarketHotkey ?? previous.overlayHotkeys.openMarket);
+    if (!settingsHotkey || !marketHotkey) throw new Error('Invalid overlay hotkey');
     const pairSignature = (raw: string) => raw.replace('CommandOrControl', 'Ctrl').toLowerCase().split('+').sort().join('+');
-    if (!pricePair || pairSignature(pricePair.join('+')) === pairSignature(settingsHotkey)) throw new Error('Price check and Settings must use different keys');
+    if (!pricePair || new Set([pricePair.join('+'), settingsHotkey, marketHotkey].map(pairSignature)).size !== 3) throw new Error('Overlay hotkeys must be different');
     const priceHotkey = pricePair.join('+');
     const manual = 'gameWindow' in patch ? patch.gameWindow ?? null : previous.gameWindow;
     const correction = patch.windowCorrection ?? previous.windowCorrection;
@@ -868,11 +1288,18 @@ function registerIpc(): void {
       priceShortcut.configure(previous.priceCheck.enabled ? previous.overlayHotkeys.priceCheck : null);
       throw new Error('Settings hotkey is unavailable');
     }
+    if (marketHotkey !== previous.overlayHotkeys.openMarket && !hotkeys.replace('openMarket', marketHotkey, showMarketFromGame)) {
+      priceShortcut.configure(previous.priceCheck.enabled ? previous.overlayHotkeys.priceCheck : null);
+      hotkeys.replace('openSettings', previous.overlayHotkeys.openSettings, showSettings);
+      throw new Error('Market search hotkey is unavailable');
+    }
+    if (!marketHotkeyFocused) hotkeys.release('openMarket');
     if (patch.launchWithGame !== undefined && patch.launchWithGame !== previous.launchWithGame) {
       try { await setGameAutostart(patch.launchWithGame); }
       catch {
         priceShortcut.configure(previous.priceCheck.enabled ? previous.overlayHotkeys.priceCheck : null);
         hotkeys.replace('openSettings', previous.overlayHotkeys.openSettings, showSettings);
+        if (marketHotkeyFocused) hotkeys.replace('openMarket', previous.overlayHotkeys.openMarket, showMarketFromGame);
         throw new Error('Could not update game autostart');
       }
     }
@@ -880,24 +1307,35 @@ function registerIpc(): void {
       if (patch.characterStats) current.characterStats = { ...patch.characterStats };
       if (patch.launchWithGame !== undefined) current.launchWithGame = patch.launchWithGame;
       current.overlayHotkeys.openSettings = settingsHotkey;
+      current.overlayHotkeys.openMarket = marketHotkey;
       current.overlayHotkeys.priceCheck = priceHotkey;
       current.priceCheck.enabled = priceEnabled;
       if (patch.priceMaxListings !== undefined) current.priceCheck.maxListings = patch.priceMaxListings;
       if (patch.priceStatus !== undefined) current.priceCheck.status = patch.priceStatus;
       if (patch.stashTabs) current.stashTabs = patch.stashTabs.map(tab => ({ ...tab, name: tab.name.trim(), anchor: { ...tab.anchor }, ...(tab.folder ? { folder: { ...tab.folder, name: tab.folder.name.trim() } } : {}) }));
       if (typeof patch.doNotDisturb === 'boolean') current.doNotDisturb = patch.doNotDisturb;
+      if (replyTexts) {
+        for (const id of editableReplies) {
+          const template = current.quickReplies.find(entry => entry.id === id);
+          if (template) template.text = { ...replyTexts[id] };
+          else current.quickReplies.push({ ...defaultReplyTemplate(id), text: { ...replyTexts[id] } });
+        }
+      }
       if (patch.sound) current.sound = { ...patch.sound };
       if (patch.windowCorrection) current.windowCorrection = { ...patch.windowCorrection };
       if (typeof patch.showWindowFrame === 'boolean') current.showWindowFrame = patch.showWindowFrame;
       if (patch.uiLanguage) current.uiLanguage = patch.uiLanguage;
       if (patch.leagueMode === 'auto' || patch.leagueMode === 'manual') current.leagueMode = patch.leagueMode;
       if (typeof patch.league === 'string' && patch.league.trim() !== '') current.league = patch.league.trim();
+      if (patch.farm !== undefined) current.farm = { ...patch.farm };
+      if (patch.areaGuide !== undefined) current.areaGuide = { ...patch.areaGuide };
       if (patch.pricePlacement !== undefined) current.priceCheck.placement = patch.pricePlacement;
       if (patch.gameFiles) current.gameFiles = { ...patch.gameFiles };
       if ('manualInstallDir' in patch) current.manual.installDir = patch.manualInstallDir ?? null;
       if ('gameWindow' in patch) current.gameWindow = patch.gameWindow ?? null;
       if ('anchor' in patch) current.stashAnchor = patch.anchor ?? null;
     });
+    if ('manualInstallDir' in patch && patch.manualInstallDir !== previousManualDir) relocateProfile(settings.manual.installDir);
     tray?.update(activeLang());
     syncGameWindow();
     diag.log('info', 'settings', 'настройки обновлены');
@@ -917,6 +1355,7 @@ function registerIpc(): void {
     settingsStore.update((current) => {
       current.manual.installDir = chosen.filePaths[0] ?? null;
     });
+    relocateProfile(chosen.filePaths[0] ?? null);
     diag.log('info', 'settings', `каталог игры указан вручную: ${chosen.filePaths[0]}`);
     configureTradeLog();
     const snapshot = buildSnapshot(settingsStore.load(), diag);
@@ -926,10 +1365,12 @@ function registerIpc(): void {
 
   ipcMain.handle(IpcChannel.settingsWindowOpen, () => { showSettings(); });
 
-  ipcMain.handle(IpcChannel.panelPositionSet, (_event, name: string, x: number, y: number) => {
-    if (typeof name !== 'string' || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  ipcMain.handle(IpcChannel.panelPositionSet, (_event, name: string, x: number, y: number, size?: unknown) => {
+    if (typeof name !== 'string' || !/^[a-z][a-zA-Z0-9]{0,40}$/u.test(name) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (size !== undefined && !validPanelSize(size)) return;
     settingsStore.update((current) => {
-      current.panels[name] = { x: Math.round(x), y: Math.round(y) };
+      const savedSize = size ?? (Object.hasOwn(current.panels, name) ? current.panels[name]?.size : undefined);
+      current.panels[name] = { x: Math.round(x), y: Math.round(y), ...(savedSize ? { size: { width: savedSize.width, height: savedSize.height } } : {}) };
     });
   });
 
@@ -1000,7 +1441,13 @@ function registerHotkeys(settings: ReturnType<SettingsStore['load']>): void {
     demoCard: showDemoCard,
   };
 
+  if (settings.areaGuide.enabled && settings.gameFiles.readLog) {
+    bindings.areaGuide = 'Shift+F8';
+    handlers.areaGuide = showAreaGuide;
+  }
+
   for (const template of settings.quickReplies) {
+    if (!template.accelerator) continue;
     if (!['sold', 'no', 'wait', 'fixed', 'thanks'].includes(template.id)) continue;
     const action = `reply_${template.id}`;
     bindings[action] = template.accelerator;
@@ -1021,6 +1468,7 @@ function registerHotkeys(settings: ReturnType<SettingsStore['load']>): void {
   if (!priceShortcut.configure(settings.priceCheck.enabled ? settings.overlayHotkeys.priceCheck : null)) {
     diag.log('warn', 'hotkeys', 'не удалось запустить обработчик двух клавиш прайс-чека');
   }
+  syncMarketHotkey(currentGameWindow(settings).foreground);
 
   diag.log('info', 'hotkeys', 'история текущего запуска доступна в торговой панели; хоткей журнала пока не подключён');
 }

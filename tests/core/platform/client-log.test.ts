@@ -1,8 +1,80 @@
 import { describe, expect, it } from 'vitest';
 import { parseClientLine } from '../../../src/core/platform/client-log/line';
 import { LogTailer } from '../../../src/core/platform/client-log/tailer';
+import { campaignGuide, generatedArea } from '../../../src/core/features/area-guide';
+import { AreaProgress } from '../../../src/core/features/area-progress';
+import { FarmJournal, type FarmVisit } from '../../../src/core/features/farm-journal';
+
+it('excludes multiple pauses, including leaving the area while paused', () => {
+  const farm = new FarmJournal();
+  farm.observe('2026/12/14 01:04:05 2933343 2caa1679 [DEBUG Client 42] Generating level 64 area "G6_6_2" with seed 123', 1000);
+  expect(farm.setPaused(true, 4000)).toBe(true);
+  expect(farm.setPaused(true, 7000)).toBe(false);
+  expect(farm.snapshot(90)).toMatchObject({ runningSince: null, current: { durationMs: 3000 } });
+  expect(farm.setPaused(false, 9000)).toBe(true);
+  expect(farm.setPaused(true, 11000)).toBe(true);
+  farm.finish(15000);
+  expect(farm.snapshot(90).history[0]?.durationMs).toBe(5000);
+});
+
+it('records a visit without replaying duplicate instance entries or counting chat as deaths', () => {
+  let saved: FarmVisit[] = [];
+  const farm = new FarmJournal([], history => { saved = structuredClone(history); });
+  const debug = (message: string) => `2026/12/14 01:04:05 2933343 2caa1679 [DEBUG Client 42] ${message}`;
+  const info = (message: string) => `2026/12/14 01:04:05 2933343 2caa1679 [INFO Client 42] ${message}`;
+  const enter = debug('Generating level 64 area "G6_6_2" with seed 123');
+  expect(farm.observe(enter, 1000)).toBe(true);
+  expect(farm.observe(enter, 2000)).toBe(false);
+  expect(farm.observe(info('#Player: TestHero has been slain.'), 2500)).toBe(false);
+  expect(farm.observe(info(': TestHero has been slain.').replace('Client 42', 'Client 43'), 2500)).toBe(false);
+  farm.observe(info(': TestHero has been slain.'), 3000);
+  farm.observe(info(': TestHero (Warrior) is now level 65.'), 4000);
+  farm.observe(debug('Generating level 65 area "G_Endgame_Town" with seed 456'), 6000);
+  expect(farm.snapshot(90).current).toBeNull();
+  expect(saved).toEqual([{ area: 'g6_6_2', level: 64, startedAt: 1000, durationMs: 5000, deaths: 1, levelUps: 1, bossConfirmations: 1 }]);
+  expect(new FarmJournal(saved).snapshot(90).history).toEqual(saved);
+});
+
+it('marks a confirmed reward without treating a visit or chat as completion', () => {
+  const progress = new AreaProgress();
+  progress.observe('2026/12/14 01:04:05 2933343 2caa1679 [DEBUG Client 42] Generating level 2 area "G1_2" with seed 123');
+  expect(progress.completed('g1_2')).toEqual([]);
+  const reward = '2026/12/14 01:04:05 2933343 2caa1679 [INFO Client 42] : TestHero has received +10% to [Resistances|Cold Resistance].';
+  expect(progress.observe(reward.replace('Client 42', 'Client 43'))).toBe(false);
+  expect(progress.observe(reward.replace('] : ', '] #Player: '))).toBe(false);
+  expect(progress.observe(reward)).toBe(true);
+  expect(progress.completed('g1_2')).toEqual(['bosses', 'reward']);
+  expect(progress.observe(reward)).toBe(false);
+  progress.observe('2026/12/14 01:05:00 ***** LOG FILE OPENING *****');
+  expect(progress.completed('g1_2')).toEqual([]);
+});
+
+it('marks a gated objective only after the matching exit', () => {
+  const progress = new AreaProgress();
+  const enter = (id: string) => progress.observe(`2026/12/14 01:04:05 2933343 2caa1679 [DEBUG Client 42] Generating level 64 area "${id}" with seed 123`);
+  enter('G6_6_2');
+  enter('G6_6_1');
+  expect(progress.completed('g6_6_2')).toEqual([]);
+  enter('G6_6_2');
+  enter('G_Endgame_Town');
+  expect(progress.completed('g6_6_2')).toEqual(['story', 'bosses']);
+});
 
 describe('parseClientLine', () => {
+  it('identifies the campaign zone from a generation line without guessing from chat', () => {
+    const line = parseClientLine('2026/12/14 01:04:05 2933343 2caa1679 [DEBUG Client 21364] Generating level 13 area "G1_13_2" with seed 3923526772');
+    expect(line?.date).toBe('2026-12-14');
+    expect(campaignGuide[generatedArea(line!.message)!]?.title[1]).toBe('Ogham Village');
+    expect(generatedArea('#Someone: Generating level 13 area "G1_13_2" with seed 123')).toBeUndefined();
+    expect(campaignGuide[generatedArea('Generating level 65 area "MapCrypt" with seed 123')!]).toBeUndefined();
+  });
+  it.each(['G1_15', 'G2_12', 'G3_17', 'G4_11_2', 'G5_16', 'G6_6_2'])('has bilingual guidance for the act finale %s', id => {
+    const area = campaignGuide[generatedArea(`Generating level 64 area "${id}" with seed 42`)!];
+    expect(area?.title.every(Boolean)).toBe(true);
+    expect(area?.story?.every(Boolean)).toBe(true);
+    expect(area?.bosses?.every(Boolean)).toBe(true);
+  });
+
   it('разбирает подтверждённый формат строки Client.txt', () => {
     const line = parseClientLine(
       '2026-12-12 18:44:47 2511031 4915b749 [CRIT Client 1052] Failed to preload UI assets, UI::Core is not initialised yet.',

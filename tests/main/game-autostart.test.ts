@@ -4,8 +4,8 @@ vi.mock('electron', () => ({ app: { get isPackaged() { return fake.packaged; }, 
 vi.mock('node:fs', () => ({ default: { mkdirSync: vi.fn(), existsSync: () => false, readFileSync: vi.fn(), copyFileSync: fake.copy, writeFileSync: fake.writes, renameSync: vi.fn() } }));
 vi.mock('node:child_process', () => ({ execFile: (...args: unknown[]) => { fake.run(...args); (args.at(-1) as (error: Error | null) => void)(fake.fail ? new Error('denied') : null); }, spawn: (...args: unknown[]) => { fake.spawn(...args); return { on: vi.fn(), unref: fake.unref }; } }));
 import { setGameAutostart } from '../../src/main/game-autostart';
-beforeEach(() => { vi.clearAllMocks(); fake.packaged = true; fake.fail = false; vi.stubEnv('PORTABLE_EXECUTABLE_FILE', 'C:/Synthetic Folder/MarketRitual.exe'); });
-it('registers a hidden per-user watcher using the actual portable EXE path', async () => {
+beforeEach(() => { vi.clearAllMocks(); fake.packaged = true; fake.fail = false; vi.stubEnv('PORTABLE_EXECUTABLE_FILE', 'C:/Synthetic Folder/MarketRitual.exe'); vi.stubEnv('MR_NATIVE_PIPE', undefined); });
+it('registers a hidden per-user watcher for the older Electron package', async () => {
   await setGameAutostart(true);
   const args = fake.run.mock.calls[0]!;
   const command = Buffer.from(args[1].at(-1), 'base64').toString('utf16le');
@@ -14,6 +14,16 @@ it('registers a hidden per-user watcher using the actual portable EXE path', asy
   expect(args[2].windowsHide).toBe(true);
   expect(fake.writes).toHaveBeenCalledWith(expect.stringContaining('game-launcher.json.tmp'), expect.stringContaining('C:/Synthetic Folder/MarketRitual.exe'), 'utf8');
   expect(fake.spawn.mock.calls[0]![2]).toMatchObject({ windowsHide: true, detached: true, stdio: 'ignore' });
+});
+it('replaces the login command with the Windows EXE watcher in the current package', async () => {
+  vi.stubEnv('MR_NATIVE_PIPE', 'synthetic');
+  await setGameAutostart(true);
+  const args = fake.run.mock.calls[0]!;
+  const command = Buffer.from(args[1].at(-1), 'base64').toString('utf16le');
+  expect(command).toContain('"C:/Synthetic Folder/MarketRitual.exe" --watch-game');
+  expect(command).not.toContain('powershell.exe');
+  expect(fake.copy).not.toHaveBeenCalled();
+  expect(fake.spawn).toHaveBeenCalledWith('C:/Synthetic Folder/MarketRitual.exe', ['--watch-game', '--from-app'], expect.objectContaining({ windowsHide: true }));
 });
 it('disables the watcher without launching a process', async () => {
   await setGameAutostart(false); expect(fake.spawn).not.toHaveBeenCalled();

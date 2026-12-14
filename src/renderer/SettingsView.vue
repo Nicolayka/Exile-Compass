@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { defaultFarmSettings } from '../core/features/farm-journal';
+import { defaultAreaGuide } from '../core/features/area-guide';
 import UpdateNotice from './UpdateNotice.vue';
 import FavoriteSearches from './FavoriteSearches.vue';
 import SearchToolsManager from './SearchToolsManager.vue';
-import { computed, watch, onMounted, onBeforeUnmount, reactive, ref } from 'vue';
+import CampaignRewards from './CampaignRewards.vue';
+import { defaultReplyTexts, editableReplies, validReplyTexts } from '../core/features/offers/quick-replies';
+import { computed, watch, onMounted, onBeforeUnmount, reactive, ref, nextTick } from 'vue';
 import GameInfo from './GameInfo.vue';
 import appIcon from '../../assets/marketritual-icon-256.png';
 import { version as packageVersion } from '../../package.json';
@@ -15,6 +19,7 @@ import HotkeyInput from './HotkeyInput.vue';
 import CurrencyIcon from './CurrencyIcon.vue';
 import currencies from '../../data/currencies.json';
 import { settingsTabs, type SettingsTab } from './settings-tabs';
+import { changelog } from '../shared/changelog';
 import { validTabProfile, type StashTabProfile } from '../core/features/stash/offer-highlight';
 import { I18n, type Dictionary } from '../core/platform/i18n';
 import en from '../../locales/en.json';
@@ -38,6 +43,12 @@ async function openSupport(): Promise<void> {
 }
 const saveError = ref('');
 const snapshot = ref<GameSnapshot | null>(null);
+const campaignLanguage = computed(() => {
+  const gameLanguage = snapshot.value?.config?.language;
+  return gameLanguage === 'ru' || gameLanguage === 'en' ? gameLanguage : lang.value;
+});
+const campaignI18n = computed(() => new I18n({ ru: ru as Dictionary, en: en as Dictionary }, campaignLanguage.value));
+const campaignLabel = (key: string, vars?: Record<string, string | number>) => campaignI18n.value.t(key, vars);
 const activeTab = ref<SettingsTab>('general');
 const loaded = ref(false);
 const loadError = ref('');
@@ -83,6 +94,8 @@ function previewLanguage(): void {
 }
 
 const form = reactive({
+  areaGuide: { ...defaultAreaGuide },
+  farm: { ...defaultFarmSettings },
   uiLanguage: 'auto' as 'auto' | Lang,
   league: '',
   manualInstallDir: '',
@@ -93,6 +106,7 @@ const form = reactive({
   launchWithGame: false,
   leagueMode: 'auto' as 'auto' | 'manual',
   openSettingsHotkey: 'Shift+Space',
+  openMarketHotkey: 'Shift+R',
   priceCheckHotkey: 'Shift+E',
   priceMaxListings: 10,
   priceStatus: 'online' as 'any' | 'online' | 'onlineleague',
@@ -109,6 +123,7 @@ const form = reactive({
   showWindowFrame: false,
   stashTabs: [] as StashTabProfile[],
   doNotDisturb: false,
+  replyTexts: structuredClone(defaultReplyTexts),
   soundEnabled: true,
   soundVolume: 0.6,
   anchorOriginX: 0.6,
@@ -119,6 +134,7 @@ const form = reactive({
 });
 
 const frameSize = computed(() => snapshot.value?.gameWindow ? { width: snapshot.value.gameWindow.width, height: snapshot.value.gameWindow.height } : null);
+function resetTradeReplies(): void { form.replyTexts = structuredClone(defaultReplyTexts); }
 const defaultAnchor = computed<StashAnchor>({
   get: () => ({ originX: form.anchorOriginX, originY: form.anchorOriginY, cellWidth: form.anchorCellW, cellHeight: form.anchorCellH }),
   set: anchor => { form.hasAnchor = true; form.anchorOriginX = anchor.originX; form.anchorOriginY = anchor.originY; form.anchorCellW = anchor.cellWidth; form.anchorCellH = anchor.cellHeight; },
@@ -158,9 +174,12 @@ function apply(model: SettingsModel): void {
   form.league = model.league;
   form.manualInstallDir = model.manualInstallDir ?? '';
   form.readLog = model.gameFiles.readLog;
+  form.areaGuide = { ...defaultAreaGuide, ...model.areaGuide };
+  form.farm = { ...defaultFarmSettings, ...model.farm };
   form.readConfig = model.gameFiles.readConfig;
   form.priceCheckEnabled = model.priceCheckEnabled;
   form.openSettingsHotkey = model.openSettingsHotkey ?? model.hotkeys.openSettings ?? 'Shift+Space';
+  form.openMarketHotkey = model.openMarketHotkey ?? model.hotkeys.openMarket ?? 'Shift+R';
   appVersion.value = model.appVersion ?? packageVersion;
   form.characterLevel = model.characterStats?.level ?? ''; form.characterStrength = model.characterStats?.strength ?? ''; form.characterDexterity = model.characterStats?.dexterity ?? ''; form.characterIntelligence = model.characterStats?.intelligence ?? '';
   form.launchWithGame = model.launchWithGame ?? false;
@@ -180,6 +199,7 @@ function apply(model: SettingsModel): void {
   form.showWindowFrame = model.showWindowFrame;
   form.stashTabs = structuredClone(model.stashTabs);
   form.doNotDisturb = model.doNotDisturb;
+  form.replyTexts = structuredClone(model.replyTexts ?? defaultReplyTexts);
   form.soundEnabled = model.sound.enabled;
   form.soundVolume = model.sound.volume;
   if (model.gameWindow) {
@@ -245,6 +265,7 @@ async function save(): Promise<void> {
   saveError.value = '';
   if (form.hasAnchor && !validTabProfile({ name: 'default', kind: 'normal', anchor: defaultAnchor.value })) { activeTab.value = 'stash'; saveError.value = t('stashFrame.invalid'); return; }
   if (form.stashTabs.length > 100 || !form.stashTabs.every(validTabProfile) || new Set(form.stashTabs.map(tab => tab.name.trim())).size !== form.stashTabs.length) { activeTab.value = 'stash'; saveError.value = t('settings.invalidTabs'); return; }
+  if (!validReplyTexts(form.replyTexts)) { activeTab.value = 'trading'; saveError.value = t('settings.tradeRepliesInvalid'); return; }
   saving.value = true;
   try {
     const patch: SettingsPatch = {
@@ -253,16 +274,20 @@ async function save(): Promise<void> {
       launchWithGame: form.launchWithGame,
       leagueMode: form.leagueMode,
       openSettingsHotkey: form.openSettingsHotkey.trim(),
+      openMarketHotkey: form.openMarketHotkey.trim(),
       priceCheckHotkey: form.priceCheckHotkey.trim(),
       priceMaxListings: form.priceMaxListings,
       priceStatus: form.priceStatus,
       stashTabs: form.stashTabs.map(tab => ({ ...tab, name: tab.name.trim(), anchor: { ...tab.anchor }, ...(tab.folder ? { folder: { ...tab.folder, name: tab.folder.name.trim() } } : {}) })),
       doNotDisturb: form.doNotDisturb,
+      replyTexts: form.replyTexts,
       sound: { enabled: form.soundEnabled, volume: form.soundVolume },
       windowCorrection: { x: form.correctionX, y: form.correctionY, width: form.correctionW, height: form.correctionH },
       showWindowFrame: form.showWindowFrame,
       uiLanguage: form.uiLanguage,
       league: form.league,
+      areaGuide: { ...form.areaGuide },
+      farm: { ...form.farm },
       gameFiles: { readLog: form.readLog, readConfig: form.readConfig },
       pricePlacement: form.pricePlacement,
       manualInstallDir: form.manualInstallDir.trim() === '' ? null : form.manualInstallDir.trim(),
@@ -294,6 +319,11 @@ async function reload(): Promise<void> {
     const [settings, state, offers] = await Promise.all([api.settings(), api.snapshot(), api.offers()]);
     apply(settings); snapshot.value = state; pendingOffers.value = offers.active.length;
     loaded.value = true; loadError.value = '';
+    if (settings.showChangelog) {
+      activeTab.value = 'changelog';
+      await nextTick();
+      void api.markChangelogSeen().catch(() => {});
+    }
   } catch { loadError.value = t('settings.loadError'); }
 }
 async function refreshData(): Promise<void> {
@@ -356,7 +386,9 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <section>
               <h2>{{ t('gameFiles.title') }}</h2>
               <label class="check"><input v-model="form.readConfig" type="checkbox" />{{ t('gameFiles.enableConfig') }}</label>
+              <p class="status game-file-hint">{{ t('gameFiles.configHint') }}</p>
               <label class="check"><input v-model="form.readLog" type="checkbox" />{{ t('gameFiles.enableLog') }}</label>
+              <p class="status game-file-hint">{{ t('gameFiles.logHint') }}</p>
               <p class="status warn">{{ t('gameFiles.warn') }}</p>
             </section>
           </template>
@@ -395,6 +427,27 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <SearchToolsManager :language="lang" mode="excluded" />
             <FavoriteSearches :language="lang" :t="t" />
             <SearchToolsManager :language="lang" mode="templates" />
+          </section>
+          <section v-else-if="activeTab === 'market'">
+            <label>{{ t('marketSearch.hotkey') }}</label>
+            <HotkeyInput v-model="form.openMarketHotkey" :t="t" />
+            <button type="button" class="market-open" @click="api.showMarketSearch()">{{ t('marketSearch.open') }}</button>
+          </section>
+          <section v-else-if="activeTab === 'campaign'">
+            <h2>{{ t('areaGuide.title') }}</h2>
+            <label class="check"><input v-model="form.areaGuide.enabled" type="checkbox" />{{ t('areaGuide.enable') }}</label>
+            <template v-if="form.areaGuide.enabled">
+              <p class="status">{{ t(form.readLog ? 'areaGuide.hint' : 'areaGuide.logRequired') }}</p>
+              <label class="check"><input v-model="form.areaGuide.showBosses" type="checkbox" />{{ t('areaGuide.showBosses') }}</label>
+              <label>{{ t('areaGuide.opacity', { value: form.areaGuide.opacity }) }}<input v-model.number="form.areaGuide.opacity" type="range" min="30" max="100" step="1" /></label>
+            </template>
+            <h2>{{ t('farm.title') }}</h2>
+            <label class="check"><input v-model="form.farm.enabled" type="checkbox" />{{ t('farm.enable') }}</label>
+            <template v-if="form.farm.enabled">
+              <p class="status">{{ t(form.readLog ? 'farm.hint' : 'areaGuide.logRequired') }}</p>
+              <label>{{ t('areaGuide.opacity', { value: form.farm.opacity }) }}<input v-model.number="form.farm.opacity" type="range" min="30" max="100" step="1" /></label>
+            </template>
+            <CampaignRewards :language="campaignLanguage" :t="campaignLabel" />
           </section>
           <section v-else-if="activeTab === 'game'">
             <h2>{{ t('section.client') }}</h2>
@@ -473,6 +526,17 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <p v-if="supportError" class="status warn" role="alert">{{ supportError }}</p>
             <UpdateNotice :t="t" />
           </section>
+          <section v-else-if="activeTab === 'changelog'" class="settings-changelog">
+            <details v-for="release in changelog" :key="release.version" :open="release.version === changelog[0]?.version">
+              <summary>{{ release.version }}</summary>
+              <template v-for="group in (['added', 'changed'] as const)" :key="group">
+                <template v-if="release[lang][group].length">
+                  <h3>{{ t('changelog.' + group) }}</h3>
+                  <ul><li v-for="entry in release[lang][group]" :key="entry">{{ entry }}</li></ul>
+                </template>
+              </template>
+            </details>
+          </section>
           <section v-else-if="activeTab === 'trading'">
             <h2>{{ t('settings.section.trading') }}</h2><p class="status">{{ t('settings.tradingHint') }}</p>
             <label class="check"><input v-model="form.doNotDisturb" type="checkbox" />{{ t('settings.dnd') }}</label>
@@ -480,6 +544,16 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <label>{{ t('settings.soundVolume') }}<input v-model.number="form.soundVolume" type="range" min="0" max="1" step="0.05" /></label>
             <p class="status">{{ t('offers.pending') }}: {{ pendingOffers }}</p>
             <button @click="api.showOffers()">{{ t('settings.openOffers') }}</button>
+            <h2>{{ t('settings.tradeReplies') }}</h2>
+            <p class="status">{{ t('settings.tradeRepliesHint') }}</p>
+            <fieldset v-for="action in editableReplies" :key="action" class="trade-reply-template">
+              <legend>{{ t('offers.action.' + action) }}</legend>
+              <label v-for="locale in ['ru', 'en'] as const" :key="locale">
+                {{ locale.toUpperCase() }}
+                <input v-model="form.replyTexts[action][locale]" :data-trade-reply="action + '-' + locale" maxlength="500" />
+              </label>
+            </fieldset>
+            <button type="button" class="trade-replies-reset" @click="resetTradeReplies">{{ t('settings.tradeRepliesReset') }}</button>
           </section>
         </div>
       </div>

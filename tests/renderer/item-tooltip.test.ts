@@ -43,7 +43,7 @@ it.each(['Rare', 'Unique', 'Magic', 'Currency', 'Gem'])('uses a distinct %s fram
   const view = mount(ItemTooltip, { props: { tooltip: model, language: 'ru', x: 10, y: 10, viewport: { width: 1000, height: 800 } } });
   expect(view.classes()).toContain('tone-' + frameType.toLowerCase());
   expect(view.get('header').text()).toContain('Original Name');
-  expect(view.get('header').classes()).toContain('single-title');
+  expect(view.get('header').classes()).toContain('item-name-frame');
   expect(view.findAll('.gem-socket')).toHaveLength(frameType === 'Gem' ? 2 : 0);
   if (frameType === 'Gem') expect(view.get('.gem-sockets').attributes('title')).toBe('Гнёзда поддержки: 2');
   view.unmount();

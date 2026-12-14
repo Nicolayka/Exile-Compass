@@ -194,7 +194,7 @@ async function search(baseOnly = false, favorite = false): Promise<void> {
 <template>
   <div class="price-filter-block">
   <section class="price-filters price-item-details" :class="'rarity-' + (view.sourceItem?.rarity ?? 'normal')">
-    <header v-if="itemTitle.length" class="price-item-header" :class="{ 'single-title': itemTitle.length === 1 }">
+    <header v-if="itemTitle.length" class="price-item-header item-name-frame">
       <ItemFrameOrnament :variant="view.sourceItem?.rarity" /><div><p v-for="(line, index) in itemTitle" :key="index">{{ line }}</p></div><ItemFrameOrnament :variant="view.sourceItem?.rarity" class="item-frame-ornament-right" />
       <GemSockets v-if="view.sourceItem?.rarity === 'gem' && view.sourceItem.sockets !== undefined" :count="view.sourceItem.sockets" :label="t('price.supportSockets')" />
     </header>

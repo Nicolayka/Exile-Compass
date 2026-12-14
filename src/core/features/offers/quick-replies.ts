@@ -5,6 +5,43 @@ export type QuickReplyTemplate = {
   accelerator: string;
   text: Record<Lang, string>;
 };
+export const editableReplies = ['thanks', 'wait', 'no', 'sold', 'fixed'] as const;
+export type EditableReply = typeof editableReplies[number];
+export type ReplyTexts = Record<EditableReply, Record<Lang, string>>;
+export const defaultReplyTexts: ReplyTexts = {
+  thanks: { ru: 'Спасибо за сделку!', en: 'Thanks for the trade!' },
+  wait: { ru: 'Подожди {time}, я в бою.', en: 'Wait {time}, I am in a fight.' },
+  no: { ru: 'Нет, спасибо.', en: 'No, thanks.' },
+  sold: { ru: 'Продано, спасибо!', en: 'Sold, thanks!' },
+  fixed: { ru: 'Цена фиксированная.', en: 'The price is fixed.' },
+};
+
+const defaultAccelerators: Partial<Record<EditableReply, string>> = {
+  sold: 'CommandOrControl+Alt+1', no: 'CommandOrControl+Alt+2', wait: 'CommandOrControl+Alt+3',
+};
+
+export function defaultReplyTemplate(id: EditableReply): QuickReplyTemplate {
+  return { id, accelerator: defaultAccelerators[id] ?? '', text: { ...defaultReplyTexts[id] } };
+}
+
+export function editableReplyTexts(templates: QuickReplyTemplate[]): ReplyTexts {
+  const texts = structuredClone(defaultReplyTexts);
+  for (const id of editableReplies) {
+    const saved = templates.find(template => template.id === id);
+    if (saved) texts[id] = { ...saved.text };
+  }
+  return texts;
+}
+
+export function validReplyTexts(raw: unknown): raw is ReplyTexts {
+  if (!raw || typeof raw !== 'object') return false;
+  const texts = raw as ReplyTexts;
+  return editableReplies.every(id => ['ru', 'en'].every(language => {
+    const text = texts[id]?.[language as Lang];
+    return typeof text === 'string' && !!text.trim() && text.length <= 500 && !/[\x00-\x1f\x7f]/u.test(text)
+      && [...text.matchAll(/\{(\w+)\}/gu)].every(match => ['name', 'item', 'price', 'time'].includes(match[1]!));
+  }));
+}
 
 /**
  * Подстановка переменных в шаблон ответа (F-23).

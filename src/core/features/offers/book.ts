@@ -1,27 +1,93 @@
-import type { TradeRequestEvent } from '../../platform/client-log/trade-line';
+import type { ReceivedWhisperEvent, SentWhisperEvent, TradeRequestEvent } from '../../platform/client-log/trade-line';
 import { validReplyLanguage, type ReplyLanguageMode } from './reply-language';
+import type { ItemTooltip } from '../price-check/tooltip';
+import type { Lang } from '../../../shared/types';
 
 export type Offer = Omit<TradeRequestEvent, 'raw'> & {
   id: string; receivedAt: number; lastReceivedAt: number; repeats: number;
   status: 'pending' | 'sold' | 'dismissed' | 'overflow'; closedAt?: number;
   replyLanguage?: ReplyLanguageMode;
 };
-export type OfferSnapshot = { active: Offer[]; history: Offer[]; selectedId: string | null; overflow: number };
+export type SentWhisper = Omit<SentWhisperEvent, 'text'> & { id: string; sentAt: number; tooltip?: ItemTooltip; sellerLanguage?: Lang };
+export type ReceivedWhisper = ReceivedWhisperEvent & { id: string; receivedAt: number };
+export type OfferSnapshot = { active: Offer[]; history: Offer[]; outgoing: SentWhisper[]; incomingMessages?: ReceivedWhisper[]; selectedId: string | null; overflow: number };
 
 /** Session-only queue. Raw log lines are not retained in cards or sent to the renderer. */
 export class OfferBook {
   private active: Offer[] = [];
   private history: Offer[] = [];
+  private outgoing: (SentWhisper & { text: string; sourceKey: string })[] = [];
+  private incomingMessages: ReceivedWhisper[] = [];
+  private outgoingKeys = new Set<string>();
+  private listingPreviews = new Map<string, { tooltip?: ItemTooltip; language?: Lang }>();
   private selectedId: string | null = null;
   private seen = new Set<string>();
   private nextId = 1;
   private overflow = 0;
   constructor(private readonly limit = 100, private readonly historyLimit = 200) {}
 
-  ingest(event: TradeRequestEvent, sourceKey: string, at: number): { offer: Offer; repeated: boolean } | null {
-    if (this.seen.has(sourceKey)) return null;
+  rememberListingPreview(whisper: string, tooltip: ItemTooltip, language?: Lang): void {
+    const match = /^@([^\s]+)\s+([^\r\n]+)$/u.exec(whisper);
+    if (!match || (!tooltip.lines.length && !language)) return;
+    const key = this.previewKey(match[1]!, match[2]!);
+    this.listingPreviews.delete(key);
+    this.listingPreviews.set(key, { tooltip: tooltip.lines.length ? tooltip : undefined, language });
+    if (this.listingPreviews.size > this.historyLimit) this.listingPreviews.delete(this.listingPreviews.keys().next().value!);
+  }
+  private previewKey(recipient: string, text: string): string {
+    return JSON.stringify([recipient.toLowerCase(), text.trim().replace(/\s+/gu, ' ')]);
+  }
+  recordOutgoing(event: SentWhisperEvent, sourceKey: string, sentAt: number): boolean {
+    if (this.outgoingKeys.has(sourceKey)) return false;
+    this.outgoingKeys.add(sourceKey);
+    if (this.outgoingKeys.size > 2000) this.outgoingKeys.delete(this.outgoingKeys.values().next().value!);
+    const listing = this.listingPreviews.get(this.previewKey(event.recipient, event.text));
+    this.outgoing.unshift({ ...event, sourceKey, sentAt, id: `sent-${this.nextId++}`, tooltip: listing?.tooltip, sellerLanguage: listing?.language });
+    this.outgoing.sort((a, b) => b.sentAt - a.sentAt);
+    this.outgoing.length = Math.min(this.outgoing.length, this.historyLimit);
+    return true;
+  }
+  recordIncoming(event: ReceivedWhisperEvent, sourceKey: string, receivedAt: number): boolean {
+    if (!this.remember(sourceKey)) return false;
+    this.incomingMessages.unshift({ ...event, receivedAt, id: `received-${this.nextId++}` });
+    this.incomingMessages.length = Math.min(this.incomingMessages.length, this.historyLimit);
+    return true;
+  }
+  playerFor(id: string): string | undefined {
+    return this.active.find(entry => entry.id === id)?.buyer ?? this.history.find(entry => entry.id === id)?.buyer
+      ?? this.outgoing.find(entry => entry.id === id)?.recipient ?? this.incomingMessages.find(entry => entry.id === id)?.sender;
+  }
+  sentRequest(id: string): (SentWhisperEvent & { sellerLanguage?: Lang }) | undefined {
+    const entry = this.outgoing.find(message => message.id === id);
+    return entry && { recipient: entry.recipient, text: entry.text, item: entry.item, amount: entry.amount, currency: entry.currency, sellerLanguage: entry.sellerLanguage };
+  }
+  remove(id: string, rememberOutgoingDeletion: (key: string) => void): boolean {
+    const outgoing = this.outgoing.findIndex(entry => entry.id === id);
+    if (outgoing >= 0) {
+      rememberOutgoingDeletion(this.outgoing[outgoing]!.sourceKey);
+      this.outgoing.splice(outgoing, 1);
+      return true;
+    }
+    const incoming = this.incomingMessages.findIndex(entry => entry.id === id);
+    if (incoming >= 0) {
+      this.incomingMessages.splice(incoming, 1);
+      return true;
+    }
+    const active = this.active.findIndex(entry => entry.id === id);
+    if (active < 0) return false;
+    this.active.splice(active, 1);
+    if (this.selectedId === id) this.selectedId = this.active[0]?.id ?? null;
+    return true;
+  }
+
+  private remember(sourceKey: string): boolean {
+    if (this.seen.has(sourceKey)) return false;
     this.seen.add(sourceKey);
     if (this.seen.size > 2000) this.seen.delete(this.seen.values().next().value!);
+    return true;
+  }
+  ingest(event: TradeRequestEvent, sourceKey: string, at: number): { offer: Offer; repeated: boolean } | null {
+    if (!this.remember(sourceKey)) return null;
     const existing = this.active.find(offer => offer.buyer === event.buyer && offer.item === event.item &&
       offer.section === event.section && offer.column === event.column && offer.row === event.row &&
       offer.league === event.league && offer.currency === event.currency && offer.amount === event.amount);
@@ -57,5 +123,5 @@ export class OfferBook {
     if (this.selectedId === id) this.selectedId = this.active[0]?.id ?? null;
     return true;
   }
-  snapshot(): OfferSnapshot { return { active: this.active.map(offer => ({ ...offer })), history: this.history.map(offer => ({ ...offer })), selectedId: this.selectedId, overflow: this.overflow }; }
+  snapshot(): OfferSnapshot { return { active: this.active.map(offer => ({ ...offer })), history: this.history.map(offer => ({ ...offer })), outgoing: this.outgoing.map(({ sourceKey: _key, text: _text, ...message }) => message), incomingMessages: this.incomingMessages.map(message => ({ ...message })), selectedId: this.selectedId, overflow: this.overflow }; }
 }

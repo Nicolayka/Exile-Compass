@@ -31,6 +31,7 @@ export function isGameInstall(fs: FileSystem, dir: string): boolean {
     join(dir, 'PathOfExileSteam.exe'),
     join(dir, 'PathOfExile_x64Steam.exe'),
     join(dir, 'PathOfExile.exe'),
+    join(dir, 'PathOfExile_x64.exe'),
     join(dir, 'logs', 'Client.txt'),
   ].some((marker) => fs.exists(marker));
 }

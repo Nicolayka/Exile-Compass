@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import ItemComparison from '../../src/renderer/ItemComparison.vue';
@@ -11,6 +12,34 @@ const found:ComparisonItem={title:['Найденный предмет'],rarity:'
 const props={own,found,selected:[{row:0,id:'property.dps',min:100}],language:'ru' as const,t:(key:string,vars?:Record<string,string|number>)=>i18n.t(key,vars)};
 afterEach(()=>vi.restoreAllMocks());
 describe('comparison table',()=>{
+  it('uses the rarity color for the centered title and label despite the card text style', () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = readFileSync('src/renderer/styles.css', 'utf8');
+    document.head.append(sheet);
+    const view = mount(ItemComparison, { props, attachTo: document.body });
+    try {
+      for (const [rarity, color] of [['rare', '#ffdf71'], ['unique', '#dc9a56']] as const) {
+        const probe = document.createElement('span');
+        probe.style.color = color;
+        document.body.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.remove();
+        const title = getComputedStyle(view.get(`.rarity-${rarity} .comparison-title`).element);
+        expect(title.color).toBe(expected);
+        expect(title.textAlign).toBe('center');
+        const ornaments = view.get(`.rarity-${rarity} .comparison-item-name`).findAll('.item-frame-ornament');
+        expect(ornaments).toHaveLength(2);
+        for (const ornament of ornaments) {
+          expect(ornament.attributes('preserveAspectRatio')).toBe('none');
+          expect(getComputedStyle(ornament.element).height).toBe('100%');
+        }
+        expect(getComputedStyle(view.get(`.comparison-table .comparison-rarity.rarity-${rarity}`).element).color).toBe(expected);
+      }
+    } finally {
+      view.unmount();
+      sheet.remove();
+    }
+  });
   it('drags by the header in client coordinates and emits the final position',async()=>{
     const view=mount(ItemComparison,{props:{...props,position:{x:100,y:80}}});
     expect(view.get('.comparison-drag-handle').text()).toBe('⠿');
@@ -50,6 +79,9 @@ describe('comparison table',()=>{
     const view=mount(ItemComparison,{props});
     expect(view.get('.rarity-rare').text()).toContain('Ваш редкий предмет');
     expect(view.get('.rarity-unique').text()).toContain('Найденный предмет');
+    expect(view.find('.comparison-titles .comparison-rarity').exists()).toBe(false);
+    expect(view.get('[data-metric="property.rarity"] .rarity-rare').text()).toBe('Редкий');
+    expect(view.get('[data-metric="property.rarity"] .rarity-unique').text()).toBe('Уникальный');
     expect(view.get('[data-metric="property.dps"]').text()).toContain('+12,5');
     expect(view.get('[data-metric="property.int"] .comparison-better').text()).toBe('-10');
     expect(view.get('[data-metric="property.int"]').text()).toContain('Требуемый интеллект');
@@ -57,13 +89,67 @@ describe('comparison table',()=>{
     expect(view.get('footer').text()).toContain('не считается нулём');
     view.unmount();
   });
+  it('places each change under its listing value without a separate difference column', () => {
+    const view = mount(ItemComparison, { props: {
+      ...props, seller: 'First seller', additional: [{
+        id: 'second', seller: 'Second seller',
+        item: { ...found, metrics: [{ id: 'property.dps', label: 'УВС', values: [40] }] },
+      }],
+    } });
+    expect(view.findAll('thead th').map(header => header.text())).toEqual(['Характеристика', 'Ваш предмет', 'First seller', 'Second seller']);
+    const cells = view.findAll('[data-metric="property.dps"] td');
+    expect(cells[0]!.find('.comparison-delta').exists()).toBe(false);
+    expect(cells[1]!.get('.comparison-value').text()).toBe('62,5');
+    expect(cells[1]!.get('.comparison-delta.comparison-better').text()).toBe('+12,5');
+    expect(cells[2]!.get('.comparison-value').text()).toBe('40');
+    expect(cells[2]!.get('.comparison-delta.comparison-worse').text()).toBe('-10');
+    expect(view.findAll('[data-metric="property.rarity"] td')).toHaveLength(3);
+    view.unmount();
+  });
   it('filters to selected search IDs without changing the compared values',async()=>{
     const view=mount(ItemComparison,{props});
-    expect(view.findAll('tbody tr')).toHaveLength(3);
+    expect(view.findAll('tbody tr')).toHaveLength(4);
     await view.get('.comparison-controls button').trigger('click');
     expect(view.findAll('tbody tr')).toHaveLength(1);
     expect(view.get('[data-metric="property.dps"]').text()).toContain('+12,5');
     expect(view.get('.comparison-controls button').attributes('aria-pressed')).toBe('true');
+    view.unmount();
+  });
+  it('groups affixes once and preserves the colour of each item when affix groups differ', async () => {
+    const view = mount(ItemComparison, { props: {
+      ...props,
+      own: { ...own, metrics: [
+        { id: 'explicit.stat_1', label: 'Damage', values: [47], affix: 'prefix', tier: 3 },
+        { id: 'explicit.stat_2', label: 'Strength', values: [5], affix: 'suffix', tier: 8 },
+        { id: 'explicit.stat_3', label: 'Mana', values: [20], affix: 'prefix' },
+      ] },
+      found: { ...found, metrics: [{ id: 'desecrated.stat_1', label: 'Damage', values: [57], affix: 'suffix', tier: 12 }] },
+      selected: [{ row: 0, id: 'explicit.stat_1' }],
+    } });
+    expect(view.get('.comparison-group-prefix .comparison-group-heading').text()).toBe('Префиксы');
+    expect(view.findAll('.comparison-group-prefix [data-metric]')).toHaveLength(2);
+    expect(view.get('.comparison-group-suffix .comparison-group-heading').text()).toBe('Суффиксы');
+    const damage = view.get('[data-metric="explicit.stat_1"]');
+    expect(damage.get('.comparison-affix-prefix .comparison-value').text()).toBe('47');
+    expect(damage.get('.comparison-affix-suffix .comparison-value').text()).toBe('57');
+    const tiers = damage.get('th .comparison-affix-tiers');
+    expect(tiers.get('.comparison-affix-prefix').text()).toBe('T3');
+    expect(tiers.get('.comparison-affix-prefix').attributes('title')).toBe('Ваш предмет');
+    expect(tiers.get('.comparison-affix-suffix').text()).toBe('T12');
+    expect(view.get('[data-metric="explicit.stat_2"] th .comparison-affix-tiers').text()).toBe('T8');
+    expect(view.get('[data-metric="explicit.stat_3"] th .comparison-affix-tiers').text()).toBe('');
+    expect(damage.text()).toContain('+10');
+    await view.get('.comparison-controls button').trigger('click');
+    expect(view.find('.comparison-group-suffix').exists()).toBe(false);
+    view.unmount();
+  });
+  it('displays the bounds of a damage range with a dash', () => {
+    const metric = { id: 'explicit.stat_1', label: 'Урон от огня', template: 'Добавляет от # до # урона от огня', values: [1, 4] };
+    const view = mount(ItemComparison, { props: {
+      ...props, own: { ...own, metrics: [metric] }, found: { ...found, metrics: [{ ...metric, values: [2, 6] }] },
+    } });
+    expect(view.findAll('.comparison-value').map(cell => cell.text())).toEqual(['1 - 4', '2 - 6']);
+    expect(view.get('.comparison-neutral').text()).toBe('+1 · +2');
     view.unmount();
   });
   it('closes only by an explicit action and disables selection filtering when none is selected',async()=>{

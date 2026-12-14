@@ -11,7 +11,7 @@ import { parseTradeRequest } from '../../src/core/platform/client-log/trade-line
 const translator = new I18n({ ru: ru as Dictionary }, 'ru');
 async function render(overrides: Partial<TradeState> = {}): Promise<string> {
   vi.stubGlobal('window', { marketRitual: {} });
-  const state: TradeState = { active: [], history: [], selectedId: null, overflow: 0, revision: 1,
+  const state: TradeState = { active: [], history: [], outgoing: [], selectedId: null, overflow: 0, revision: 1,
     logStatus: 'disabled', doNotDisturb: false, sound: { enabled: false, volume: 0 }, notify: false, ...overrides };
   return renderToString(createSSRApp({ render: () => h(OffersPanel, {
     trade: state, snapshot: null, viewport: { x: 0, y: 0, width: 1920, height: 1080 }, language: 'ru',
@@ -24,7 +24,8 @@ describe('trade card rendering without desktop access', () => {
   it('explains why the queue is empty when log access is disabled', async () => {
     const html = await render();
     expect(html).toContain('Приём запросов выключен');
-    expect(html).toContain('Новых запросов пока нет');
+    expect(html).toContain('Входящих запросов нет.');
+    expect(html).toContain('offer-message-area');
     expect(html).not.toContain('offers.log.disabled');
   });
   it('shows buyer, requested tab and clipboard actions with safe text rendering', async () => {
@@ -33,11 +34,10 @@ describe('trade card rendering without desktop access', () => {
     const html = await render({ ...book.snapshot(), logStatus: 'reading' });
     expect(html).toContain('Buyer');
     expect(html).toContain('Продажа');
-    expect(html).toContain('Пригласить');
+    expect(html).toContain('title="Пригласить"');
     expect(html).toContain('Вкладка «Продажа» открыта');
     expect(html).toContain('&lt;script&gt;bad&lt;/script&gt;');
     expect(html).not.toContain('<script>bad</script>');
-    expect(html).toContain('вставку и отправку выполняете вы');
   });
   it('shows DND and overflow instead of hiding those conditions', async () => {
     const html = await render({ doNotDisturb: true, overflow: 3 });
