@@ -14,6 +14,13 @@ import {
 const api: OverlayApi = {
   campaignRewards: () => ipcRenderer.invoke(IpcChannel.campaignRewards),
   onFarm: handler => { ipcRenderer.on(IpcChannel.farmChanged, (_event, view) => handler(view as import('../core/features/farm-journal').FarmView | null)); },
+  setAtlasInputFocus: focused => ipcRenderer.invoke(IpcChannel.atlasInputFocus, focused),
+  showChaos: () => ipcRenderer.invoke(IpcChannel.chaosShow),
+  scanChaos: () => ipcRenderer.invoke(IpcChannel.chaosScan),
+  onChaos: handler => { ipcRenderer.on(IpcChannel.chaosShow, handler); },
+  showTrialPlan: rooms => ipcRenderer.invoke(IpcChannel.trialShow, rooms),
+  onTrialPlan: handler => { ipcRenderer.on(IpcChannel.trialPlan, (_event, rooms) => handler(rooms)); },
+  onAtlasCard: handler => { ipcRenderer.on(IpcChannel.atlasCard, (_event, view) => handler(view as import('../core/features/atlas-guide').AtlasCard | null)); },
   onAreaGuide: handler => { ipcRenderer.on(IpcChannel.areaGuideChanged, (_event, view) => handler(view as import('../shared/ipc').AreaGuideView | null)); },
   searchTools: () => ipcRenderer.invoke(IpcChannel.searchTools),
   changeSearchTools: action => ipcRenderer.invoke(IpcChannel.searchToolsChange, action),
@@ -68,6 +75,8 @@ const api: OverlayApi = {
     ipcRenderer.on(IpcChannel.offersUpdated, (_event, payload) => handler(payload as TradeState));
   },
   snapshot: () => ipcRenderer.invoke(IpcChannel.gameSnapshot) as Promise<GameSnapshot>,
+  captureRelic: () => ipcRenderer.invoke(IpcChannel.relicCapture),
+  captureTrialScreen: () => ipcRenderer.invoke(IpcChannel.trialScreen),
   settings: () => ipcRenderer.invoke(IpcChannel.settingsGet) as Promise<SettingsView>,
   updateSettings: (patch: SettingsPatch) => ipcRenderer.invoke(IpcChannel.settingsUpdate, patch) as Promise<SettingsView>,
   pickGameDir: () => ipcRenderer.invoke(IpcChannel.gameDirPick) as Promise<GameSnapshot>,

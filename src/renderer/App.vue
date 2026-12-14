@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import ChaosHelper from './ChaosHelper.vue';
+import TrialLive from './TrialLive.vue';
+import AtlasCard from './AtlasCard.vue';
+import type { AtlasCard as AtlasModel } from '../core/features/atlas-guide';
 import { campaignGuide } from '../core/features/area-guide';
 import type { AreaGuideView } from '../shared/ipc';
 import FarmJournal from './FarmJournal.vue';
@@ -28,10 +32,28 @@ import { validPanelSize, type Lang, type Point, type Rect, type Size } from '../
 
 const i18n = new I18n({ ru: ru as Dictionary, en: en as Dictionary }, 'ru');
 const api = window.marketRitual;
+const windowOpacity = ref(90);
 const updateVisible = ref(false);
 const startupVisible = ref(false);
 let startupTimer: ReturnType<typeof setTimeout> | undefined;
 let announcedGamePid: number | undefined;
+const atlas = ref<AtlasModel | null>(null);
+const trialRooms = ref<import('../core/features/endgame').TrialRoom[]>([]);
+const trialOpen = ref(false);
+const chaosOpen = ref(false);
+const chaosPinned = ref(false);
+const chaosRules = ref('');
+const chaosPosition = computed(() => place('chaos', { x: 30, y: 80 }));
+const trialPinned = ref(false);
+const trialPosition = computed(() => place('trial', { x: 20, y: 80 }));
+const atlasEditing = ref(false);
+const atlasPinned = ref(false);
+const atlasPosition = computed(() => place('atlas', { x: Math.max(0, viewport.width - 308), y: 16 }));
+function atlasInputFocus(focused: boolean): void {
+  if (atlasEditing.value === focused) return;
+  atlasEditing.value = focused;
+  void api.setAtlasInputFocus?.(focused);
+}
 const guide = ref<AreaGuideView | null>(null);
 const guideVisible = ref(false);
 const guidePin = ref<Point | null>(null);
@@ -49,6 +71,7 @@ function showFarm(view: FarmView | null) {
 }
 let guideTimer: ReturnType<typeof setTimeout> | undefined;
 function pauseGuideTimer() { clearTimeout(guideTimer); }
+const guideNext = computed(() => guide.value?.route?.next ? campaignGuide[guide.value.route.next] : undefined);
 const guideEntry = computed(() => guide.value ? campaignGuide[guide.value.id] : undefined);
 function restartGuideTimer() {
   clearTimeout(guideTimer);
@@ -73,7 +96,7 @@ const guideLanguage = computed(() => {
 });
 const guideTextIndex = computed(() => guideLanguage.value === 'ru' ? 0 : 1);
 const guideI18n = computed(() => new I18n({ ru: ru as Dictionary, en: en as Dictionary }, guideLanguage.value));
-const guideLabel = (key: string) => guideI18n.value.t(key);
+const guideLabel = (key: string, vars?: Record<string, string | number>) => guideI18n.value.t(key, vars);
 
 const snapshot = ref<GameSnapshot | null>(null);
 watch(() => snapshot.value?.windowState, state => {
@@ -507,7 +530,7 @@ function rememberCapturedOffer(next: PriceCheckView): void {
   if (itemTooltip) offerItemPreviews[offer.id] = itemTooltip;
 }
 
-watch(() => Boolean((updateVisible.value || startupVisible.value) && snapshot.value?.windowState.foreground || (guideVisible.value && guideEntry.value && snapshot.value?.windowState.foreground) || (farmView.value && !farmHidden.value && snapshot.value?.windowState.foreground) || stashFrame.value || marketOpen.value || price.value || card.value || (trade.value && offersPanelOpen.value) || snapshot.value?.windowState.showFrame || highlight.value),
+watch(() => Boolean((updateVisible.value || startupVisible.value) && snapshot.value?.windowState.foreground || (guideVisible.value && guideEntry.value && snapshot.value?.windowState.foreground) || (farmView.value && !farmHidden.value && snapshot.value?.windowState.foreground) || (atlas.value && (snapshot.value?.windowState.foreground || atlasEditing.value)) || ((trialOpen.value || chaosOpen.value) && (snapshot.value?.windowState.foreground || atlasEditing.value)) || stashFrame.value || marketOpen.value || price.value || card.value || (trade.value && offersPanelOpen.value) || snapshot.value?.windowState.showFrame || highlight.value),
   visible => { void api.setContentVisible(visible); }, { immediate: true, flush: 'post' });
 onBeforeUnmount(() => { void api.setContentVisible(false); });
 
@@ -561,6 +584,8 @@ function closePrice(): void {
 
 async function refreshSettings(): Promise<void> {
   const settings = await api.settings();
+  chaosRules.value = settings.endgame?.chaosRules ?? '';
+  windowOpacity.value = settings.windowOpacity ?? 90;
   i18n.setLang(settings.uiLanguage === 'auto' ? (navigator.language.startsWith('ru') ? 'ru' : 'en') : settings.uiLanguage);
   lang.value = i18n.language;
   if (!settings.priceCheckEnabled && !price.value?.marketSearch) closePrice();
@@ -579,6 +604,9 @@ onMounted(async () => {
   await refreshSettings();
   await reload();
 
+  api.onChaos?.(() => { chaosOpen.value = true; });
+  api.onTrialPlan?.(rooms => { trialRooms.value = rooms; trialOpen.value = true; });
+  api.onAtlasCard?.(card => { atlas.value = card; });
   api.onAreaGuide?.(showGuide);
   api.onGameWindowUpdate((state) => {
     if (snapshot.value) {
@@ -626,7 +654,28 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="stage" @pointerdown.capture="activateOverlayPanel" @focusin="activateOverlayPanel">
+  <div class="stage" :style="{ '--window-opacity': windowOpacity / 100 }" @pointerdown.capture="activateOverlayPanel" @focusin="activateOverlayPanel">
+    <section v-if="chaosOpen" v-show="snapshot?.windowState.foreground || atlasEditing" class="card floating ornate-panel trial-overlay chaos-overlay" :style="{ left: chaosPosition.x + 'px', top: chaosPosition.y + 'px' }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+      <header :class="{ drag: !chaosPinned }" @pointerdown="!chaosPinned && $event.button === 0 && startDrag($event, 'chaos', chaosPosition)">
+        <strong>{{ guideLabel('chaos.title') }}</strong>
+        <PanelPin :pinned="chaosPinned" :label="guideLabel(chaosPinned ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="chaosPinned = !chaosPinned" />
+        <button @pointerdown.stop @click="chaosOpen = false; atlasInputFocus(false); api.setInteractive(false)">×</button>
+      </header>
+      <ChaosHelper :rules="chaosRules" :language-index="guideTextIndex" :t="guideLabel" @input-focus="atlasInputFocus" />
+    </section>
+    <section v-if="trialOpen" v-show="snapshot?.windowState.foreground" class="card floating ornate-panel trial-overlay" :style="{ left: trialPosition.x + 'px', top: trialPosition.y + 'px' }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+      <header :class="{ drag: !trialPinned }" @pointerdown="!trialPinned && $event.button === 0 && startDrag($event, 'trial', trialPosition)">
+        <strong>{{ guideLabel('endgame.trial.title') }}</strong>
+        <PanelPin :pinned="trialPinned" :label="guideLabel(trialPinned ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="trialPinned = !trialPinned" />
+        <button @pointerdown.stop @click="trialOpen = false; api.setInteractive(false)">×</button>
+      </header>
+      <TrialLive :rooms="trialRooms" :t="guideLabel" />
+    </section>
+    <section v-if="atlas" v-show="(snapshot?.windowState.foreground || atlasEditing) && !stashFrame?.editable" class="card floating ornate-panel atlas-panel" :style="{ left: atlasPosition.x + 'px', top: atlasPosition.y + 'px', right: 'auto' }"
+      @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+      <header :class="{ drag: !atlasPinned }" @pointerdown="!atlasPinned && $event.button === 0 && startDrag($event, 'atlas', atlasPosition)"><strong>{{ guideLabel('atlas.title') }}</strong><PanelPin :pinned="atlasPinned" :label="guideLabel(atlasPinned ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="atlasPinned = !atlasPinned" /><button type="button" :aria-label="guideLabel('areaGuide.close')" @mousedown.prevent @click="atlasInputFocus(false); atlas = null; api.setInteractive(false)">×</button></header>
+      <AtlasCard :card="atlas" :language-index="guideTextIndex" :t="guideLabel" @input-focus="atlasInputFocus" />
+    </section>
     <section v-if="guideEntry" v-show="guideVisible && snapshot?.windowState.foreground && !stashFrame?.editable" ref="guideEl" class="card floating ornate-panel campaign-panel area-guide" data-overlay-panel="guide" :data-overlay-active="activePanel === 'guide' || undefined" :style="resizableStyle('areaGuide', guidePosition, (guide?.settings.opacity ?? 90) / 100)" @mouseenter="api.setInteractive(true); pauseGuideTimer()" @mouseleave="api.setInteractive(false); restartGuideTimer()">
       <header :class="{ drag: !guidePin }" @pointerdown="!guidePin && $event.button === 0 && startDrag($event, 'areaGuide', guidePosition)">
         <strong>{{ guideEntry.title[guideTextIndex] }}</strong>
@@ -635,11 +684,21 @@ onMounted(async () => {
       </header>
       <p class="muted">{{ guideLabel(guideEntry.story || guideEntry.optional || guideEntry.reward || (guide?.settings.showBosses && guideEntry.bosses) ? 'areaGuide.available' : 'areaGuide.empty') }}</p>
       <dl>
+        <template v-if="guideNext"><dt>{{ guideLabel('areaGuide.next') }}</dt><dd>{{ guideNext.title[guideTextIndex] }}</dd></template>
         <template v-if="guideEntry.story"><dt :class="{ 'guide-done': guide?.completed?.includes('story') }">{{ guideLabel('areaGuide.story') }}<span v-if="guide?.completed?.includes('story')"> · ✓ {{ guideLabel('areaGuide.completed') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('story') }">{{ guideEntry.story[guideTextIndex] }}</dd></template>
         <template v-if="guideEntry.optional"><dt :class="{ 'guide-done': guide?.completed?.includes('side') }">{{ guideLabel('areaGuide.side') }}<span v-if="guide?.completed?.includes('side')"> · ✓ {{ guideLabel('areaGuide.completed') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('side') }">{{ guideEntry.optional[guideTextIndex] }}</dd></template>
         <template v-if="guide?.settings.showBosses && guideEntry.bosses"><dt :class="{ 'guide-done': guide?.completed?.includes('bosses') }">{{ guideLabel('areaGuide.bosses') }}<span v-if="guide?.completed?.includes('bosses')"> · ✓ {{ guideLabel('areaGuide.defeated') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('bosses') }">{{ guideEntry.bosses[guideTextIndex] }}</dd></template>
         <template v-if="guideEntry.reward"><dt :class="{ 'guide-done': guide?.completed?.includes('reward') }">{{ guideLabel('areaGuide.reward') }}<span v-if="guide?.completed?.includes('reward')"> · ✓ {{ guideLabel('areaGuide.completed') }}</span></dt><dd :class="{ 'guide-done': guide?.completed?.includes('reward') }">{{ guideEntry.reward[guideTextIndex] }}</dd></template>
       </dl>
+      <details v-if="guide?.route?.pending.length" class="guide-missed-rewards">
+        <summary>{{ guideLabel('areaGuide.pendingRewards') }}</summary>
+        <dl>
+          <template v-for="reward in guide.route.pending" :key="reward.id">
+            <dt>{{ campaignGuide[reward.area]?.title[guideTextIndex] }} / {{ reward.reward[guideTextIndex] }}</dt>
+            <dd>{{ (reward.objective ?? campaignGuide[reward.area]?.optional)?.[guideTextIndex] }}</dd>
+          </template>
+        </dl>
+      </details>
     </section>
     <section v-if="farmView && !farmHidden && snapshot?.windowState.foreground && !stashFrame?.editable" ref="farmEl" class="card floating ornate-panel campaign-panel farm-journal" data-overlay-panel="farm" :data-overlay-active="activePanel === 'farm' || undefined" :style="resizableStyle('farmJournal', farmPosition, farmView.opacity / 100)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
       <header :class="{ drag: !farmPin }" @pointerdown="!farmPin && $event.button === 0 && startDrag($event, 'farmJournal', farmPosition)">

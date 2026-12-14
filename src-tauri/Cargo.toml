@@ -1,12 +1,12 @@
 [package]
 name = "marketritual"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 authors = ["Nicolayka"]
 license = "MIT"
 
 [[bin]]
-name = "MarketRitual"
+name = "ExileCompass"
 path = "src/main.rs"
 
 [build-dependencies]

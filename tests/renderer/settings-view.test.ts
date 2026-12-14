@@ -175,6 +175,18 @@ describe('vertical settings pages', () => {
     await view.get('#settings-tab-campaign').trigger('click');
     expect(view.get('[role="tabpanel"]').text()).toContain('Дневник фарма');
     expect(view.get('[role="tabpanel"]').text()).toContain('Путеводитель по кампании');
+    const campaignBlocks = view.findAll('.campaign-settings-group > details');
+    expect(campaignBlocks).toHaveLength(7);
+    const campaignGroups = view.findAll('.campaign-settings-group');
+    expect(campaignGroups.map(group => group.get('h2').text())).toEqual(['Кампания', 'Фарм', 'Эндгейм']);
+    expect(campaignGroups.map(group => group.findAll(':scope > details').length)).toEqual([2, 1, 4]);
+    expect(campaignBlocks.every(block => block.attributes('open') === undefined)).toBe(true);
+    campaignBlocks[0]!.element.setAttribute('open', '');
+    expect(campaignBlocks[1]!.attributes('open')).toBeUndefined();
+    expect(view.get('.settings-brand span').text()).toBe('Exile Compass');
+    expect(view.find('#settings-tab-endgame').exists()).toBe(false);
+    expect(view.get('[role="tabpanel"]').text()).toContain('Опасные свойства путевых камней');
+    expect(view.get('[role="tabpanel"]').text()).toContain('Планировщик испытания Сехем');
     await view.get('#settings-tab-game').trigger('click');
     expect(view.get('.game-info').text()).toContain('1920 × 1080');
     expect(view.get('.game-info').text()).toContain('Vulkan');
@@ -184,7 +196,7 @@ describe('vertical settings pages', () => {
     api.settings.mockResolvedValue({ ...settingsModel(), appVersion: '0.1.2', showChangelog: true });
     const view = await settings();
     expect(view.get('#settings-tab-changelog').attributes('aria-selected')).toBe('true');
-    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.2', '0.1.1', '0.1.0']);
+    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.3', '0.1.2', '0.1.1', '0.1.0']);
     expect(view.get('.settings-changelog details').attributes('open')).toBeDefined();
     expect(view.findAll('.settings-changelog details')[1]!.attributes('open')).toBeUndefined();
     expect(api.markChangelogSeen).toHaveBeenCalledOnce();
@@ -197,7 +209,7 @@ describe('vertical settings pages', () => {
     wrapper = mount(App);
     await flushPromises();
     const status = () => wrapper!.find('.startup-toast');
-    expect(status().text()).toContain('MarketRitual запущен');
+    expect(status().text()).toContain('Exile Compass запущен');
     const publish = api.onGameWindowUpdate.mock.calls[0]![0];
     await vi.advanceTimersByTimeAsync(5500);
     expect(status().exists()).toBe(false);
@@ -208,7 +220,7 @@ describe('vertical settings pages', () => {
     expect(status().exists()).toBe(false);
     publish({ ...snapshot.windowState, foreground: true, processId: 102 });
     await flushPromises();
-    expect(status().text()).toContain('MarketRitual запущен');
+    expect(status().text()).toContain('Exile Compass запущен');
   });
   it('refreshes game data without resetting edits from another tab', async () => {
     const view = await settings();

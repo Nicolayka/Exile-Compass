@@ -24,13 +24,13 @@ while (true) {
   entries.set(name, raw.subarray(offset, offset + size)); offset += size;
 }
 assert.equal(offset, raw.length);
-for (const name of ['node.exe','NODE-LICENSE','LICENSE','service.cjs','assets/game-launcher.ps1','assets/farm-pause-reader.ps1','data/tab-grids.json','node_modules/koffi/LICENSE.txt',`node_modules/@koromix/koffi-win32-${cpu}/win32_${cpu}/koffi.node`,`node_modules/uiohook-napi/prebuilds/win32-${cpu}/uiohook-napi.node`]) assert(entries.has(name), name);
+for (const name of ['node.exe','NODE-LICENSE','LICENSE','service.cjs','assets/game-launcher.ps1','assets/farm-pause-reader.ps1','assets/trial-screen.ps1','data/tab-grids.json','node_modules/koffi/LICENSE.txt',`node_modules/@koromix/koffi-win32-${cpu}/win32_${cpu}/koffi.node`,`node_modules/uiohook-napi/prebuilds/win32-${cpu}/uiohook-napi.node`]) assert(entries.has(name), name);
 assert(!/require\(["']electron["']\)/.test(entries.get('service.cjs').toString()));
 for (const [name, bytes] of entries) if (/\.(exe|node)$/i.test(name)) {
   assert.equal(bytes.subarray(0,2).toString(), 'MZ', name);
   assert.equal(bytes.readUInt16LE(bytes.readUInt32LE(0x3c) + 4), machine, name + ' architecture');
 }
-const file = path.join(root, `release/windows/MarketRitual-${version}-win-${arch}.exe`);
+const file = path.join(root, `release/windows/ExileCompass-${version}-win-${arch}.exe`);
 const exe = fs.readFileSync(file);
 assert.equal(exe.subarray(0,2).toString(), 'MZ');
 const pe = exe.readUInt32LE(0x3c); assert.equal(exe.readUInt16LE(pe+4), machine);

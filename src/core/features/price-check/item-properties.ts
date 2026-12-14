@@ -2,6 +2,8 @@ import type { ParsedItem } from './item-parser';
 import propertyCatalog from '../../../../data/item-property-filters.json';
 
 /** Official trade2/data/filters numeric fields. The controller resolves IDs, never the renderer. */
+export const corruptedProperty = 'property.corrupted';
+
 export const propertyFilters: Record<string, readonly [string, string]> = {
   ilvl: ['type_filters', 'ilvl'], quality: ['type_filters', 'quality'],
   ar: ['equipment_filters', 'ar'], ev: ['equipment_filters', 'ev'], es: ['equipment_filters', 'es'], ward: ['equipment_filters', 'ward'],

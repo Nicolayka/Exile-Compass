@@ -2,9 +2,24 @@ import fs from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { bundledStats, matchItemStats, parseStatCatalog, validateSelectedStats } from '../../../../src/core/features/market-api/stat-catalog';
 import { parseItemString } from '../../../../src/core/features/price-check/item-parser';
+import { buildSearchQuery } from '../../../../src/core/features/market-api/query';
 import { runPriceCheck } from '../../../../src/core/features/price-check/price-check';
 const text = fs.readFileSync('tests/fixtures/magic-wand-ru.txt', 'utf8');
 describe('official stat matching and selected query filters', () => {
+  it.each(['Осквернено', 'Осквернён', 'Corrupted'])('uses %s as a presence-only search filter', marker => {
+    const item = parseItemString(text + '\n--------\n' + marker);
+    const rows = matchItemStats(item);
+    const row = rows.find(row => row.text === marker)!;
+    expect(row.lineIndex).toBe(item.raw.split(/\r?\n/).length - 1);
+    expect(row.candidates).toEqual([{ id: 'property.corrupted', type: 'corrupted', text: marker, values: [] }]);
+    const selection = { row: row.key, id: 'property.corrupted' };
+    const selectedStats = validateSelectedStats(rows, [selection]);
+    const query = buildSearchQuery(item, { selectedStats }).body.query;
+    expect(query.filters?.misc_filters).toEqual({ filters: { corrupted: { option: 'true' } } });
+    expect(query.stats).toBeUndefined();
+    expect(buildSearchQuery(item, { selectedStats: [] }).body.query.filters?.misc_filters).toBeUndefined();
+    expect(() => validateSelectedStats(rows, [{ ...selection, min: 1 }])).toThrow();
+  });
   it('resolves both reported wand modifiers to official IDs with rolled values', () => {
     const rows = matchItemStats(parseItemString(text));
     const fire = rows.find(row => row.text.startsWith('Наносит'))!;

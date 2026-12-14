@@ -4,7 +4,7 @@ vi.mock('electron', () => ({ Menu: { buildFromTemplate: (entries: unknown[]) => 
 import { createAppTray } from '../../src/main/app-tray';
 it('shows the icon at startup, opens settings and exits only on explicit actions', () => {
   const settings = vi.fn(), quit = vi.fn(); const tray = createAppTray('icon.ico', 'ru', { settings, quit });
-  expect(fake.icon).toHaveBeenCalledWith('icon.ico'); expect(fake.tooltip).toHaveBeenCalledWith('MarketRitual');
+  expect(fake.icon).toHaveBeenCalledWith('icon.ico'); expect(fake.tooltip).toHaveBeenCalledWith('Exile Compass');
   expect(settings).not.toHaveBeenCalled(); expect(quit).not.toHaveBeenCalled();
   const entries = fake.menu.mock.calls.at(-1)![0];
   expect(entries.map((entry: {label?: string}) => entry.label)).toEqual(['Параметры', undefined, 'Выйти']);

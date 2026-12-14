@@ -1,4 +1,4 @@
-import { generatedArea } from './area-guide';
+import { campaignGuide, generatedArea } from './area-guide';
 import { clientCharacter, clientLogOpening } from './area-progress';
 import { campaignGrant, rewardIdForGrant } from './campaign-reward-signals';
 import { parseClientLine } from '../platform/client-log/line';
@@ -9,6 +9,7 @@ export function isRewardHistoryLine(raw: string): boolean {
 }
 
 export class CampaignRewardHistory {
+  private readonly visitsByCharacter = new Map<string, Set<string>>();
   private readonly rewardsByCharacter = new Map<string, Set<string>>();
   private pid: number | undefined;
   private area: string | undefined;
@@ -30,7 +31,15 @@ export class CampaignRewardHistory {
     const character = clientCharacter.exec(line.message)?.[1];
     if (character) this.character = character;
     const area = line.level === 'DEBUG' ? generatedArea(line.message) : undefined;
-    if (area) this.area = area;
+    if (area) {
+      this.area = area;
+      if (this.character && campaignGuide[area]) {
+        const visits = this.visitsByCharacter.get(this.character) ?? new Set<string>();
+        visits.delete(area);
+        visits.add(area);
+        this.visitsByCharacter.set(this.character, visits);
+      }
+    }
     const grant = campaignGrant(line);
     if (!grant) return;
     this.character = grant.character;
@@ -43,6 +52,10 @@ export class CampaignRewardHistory {
 
   received(pid: number, id: string): boolean {
     return this.pid === pid && !!this.character && this.rewardsByCharacter.get(this.character)?.has(id) === true;
+  }
+
+  visited(pid: number): string[] | undefined {
+    return this.pid === pid && this.character ? [...(this.visitsByCharacter.get(this.character) ?? [])].reverse() : undefined;
   }
 
   currentArea(pid: number): string | undefined {

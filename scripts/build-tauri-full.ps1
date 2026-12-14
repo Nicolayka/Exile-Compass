@@ -27,8 +27,8 @@ try {
         $output = Join-Path $repo 'release/windows'
         New-Item -ItemType Directory -Force $output | Out-Null
         $version = (Get-Content (Join-Path $repo 'package.json') -Raw | ConvertFrom-Json).version
-        $binary = if ($Arch -eq 'x86') { "$target/release/MarketRitual.exe" } else { 'release/MarketRitual.exe' }
-        Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR $binary) -Destination (Join-Path $output "MarketRitual-$version-win-$Arch.exe")
+        $binary = if ($Arch -eq 'x86') { "$target/release/ExileCompass.exe" } else { 'release/ExileCompass.exe' }
+        Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR $binary) -Destination (Join-Path $output "ExileCompass-$version-win-$Arch.exe")
         & node (Join-Path $PSScriptRoot 'audit-tauri.mjs') $Arch --load-native
         if ($LASTEXITCODE -ne 0) { throw 'Runtime audit failed' }
     }

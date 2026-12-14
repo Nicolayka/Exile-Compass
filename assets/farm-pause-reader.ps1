@@ -1,4 +1,5 @@
-﻿param([switch]$Check)
+﻿param([switch]$Check, [switch]$ReadAtlas)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -29,7 +30,7 @@ foreach ($tag in @('en-US', 'ru-RU')) {
 }
 if (!$engines.Count) { [Console]::WriteLine('unavailable'); exit 0 }
 
-function Test-PauseBanner([System.Drawing.Bitmap]$bitmap) {
+function Read-GameText([System.Drawing.Bitmap]$bitmap) {
     $memory = [System.IO.MemoryStream]::new()
     $stream = [Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
     $writer = [Windows.Storage.Streams.DataWriter]::new($stream)
@@ -44,15 +45,18 @@ function Test-PauseBanner([System.Drawing.Bitmap]$bitmap) {
         try {
             foreach ($engine in $engines) {
                 $result = Await-Result ($engine.RecognizeAsync($pixels)) ([Windows.Media.Ocr.OcrResult])
-                foreach ($line in $result.Lines) {
-                    # The complete banner avoids matching normal chat words such as “paused”.
-                    $banner = $line.Text -replace '[^\p{L}]', ''
-                    if ($banner -match '^(gamepaused|gameispaused|играприостановлена|игранапаузе|играпоставленанапаузу)$') { return $true }
-                }
+                foreach ($line in $result.Lines) { $line.Text }
             }
-            return $false
         } finally { $pixels.Dispose() }
     } finally { $writer.Dispose(); $stream.Dispose(); $memory.Dispose() }
+}
+
+function Test-PauseBanner([System.Drawing.Bitmap]$bitmap) {
+    foreach ($line in (Read-GameText $bitmap)) {
+        $banner = $line -replace '[^\p{L}]', ''
+        if ($banner -match '^(gamepaused|gameispaused|играприостановлена|игранапаузе|играпоставленанапаузу)$') { return $true }
+    }
+    return $false
 }
 
 if ($Check) {
@@ -93,8 +97,12 @@ while ($null -ne ($request = [Console]::ReadLine())) {
         try {
             $graphics.CopyFromScreen([int]$region.x, [int]$region.y, 0, 0, $bitmap.Size)
             if ([MarketRitualPauseWindow]::GetForegroundWindow() -ne $target) { [Console]::WriteLine('unknown'); continue }
-            $paused = Test-PauseBanner $bitmap
-            if ($paused) { [Console]::WriteLine('paused') } else { [Console]::WriteLine('running') }
+            if ($ReadAtlas) {
+                $lines = @(Read-GameText $bitmap)
+                if ([MarketRitualPauseWindow]::GetForegroundWindow() -ne $target) { [Console]::WriteLine('[]'); continue }
+                [Console]::WriteLine((ConvertTo-Json -InputObject $lines -Compress))
+            } elseif (Test-PauseBanner $bitmap) { [Console]::WriteLine('paused') }
+            else { [Console]::WriteLine('running') }
         } finally { $graphics.Dispose(); $bitmap.Dispose() }
     } catch { [Console]::WriteLine('unknown') }
 }

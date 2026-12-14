@@ -1,10 +1,10 @@
-# MarketRitual — торговый оверлей для Path of Exile 2 (PoE 2)
+# Exile Compass — оверлей для Path of Exile 2 (PoE 2)
 
 [Русский](#русский) · [English](#english)
 
 ## Русский
 
-Бесплатный оверлей для торговли в Path of Exile 2 на Windows x64 и x86. Проверяйте цены прямо в игре, ищите предметы на торговой площадке PoE 2, сравнивайте экипировку и подсвечивайте вещи в тайнике по запросам покупателей.
+Exile Compass (ранее MarketRitual) — бесплатный оверлей для PoE 2 на Windows x64 и x86. Помогает торговать, проходить кампанию и планировать эндгейм.
 
 - Проверка цены предмета и подбор по выбранным характеристикам: нажмите на свойство и задайте диапазон «От» и «До».
 - Карточки с оформлением по редкости, отдельными группами собственных свойств, префиксов и суффиксов, цветами и тирами.
@@ -20,16 +20,24 @@
 - Торговые уведомления, быстрые ответы и подсветка предметов в тайнике.
 - Отдельные вкладки для входящих и исходящих торговых запросов и истории. Из исходящего запроса можно проверить игрока, перейти в его убежище, запросить обмен или пригласить в группу.
 - Готовые и редактируемые шаблоны ответов на русском и английском. Для ответа продавцу учитывается язык его объявления.
-- Русский и английский интерфейс, настраиваемые сочетания клавиш.
+- Русский и английский интерфейс, настраиваемые сочетания клавиш и прозрачность фона окон.
 - Выбор лиги с переведёнными названиями и автоматическое определение по журналу игры, когда лига в нём указана.
 - Размещение прайс-чека в центре игрового окна или у курсора; закрытие крестиком или щелчком по игре.
 - Системный трей с настройками, выходом и тихим автозапуском вместе с игрой. В начале игровой сессии оверлей подтверждает запуск и проверяет обновления.
 - Уведомления о новых версиях на GitHub.
 - Вкладка «Что нового» с историей по версиям открывается при первом запуске после обновления.
-- Путеводитель по актам 1–6 с сюжетными и побочными целями, боссами и наградами. Включается в разделе «Кампания и фарм».
+- Путеводитель по актам 1–6 с сюжетными и побочными целями, боссами и наградами. Включается в сворачиваемом блоке «Путеводитель по кампании» на вкладке «Кампания и фарм».
 - Карта постоянных наград с подсказками, где их получить, и фильтром по актам.
 - Поиск предметов в оверлее по Shift + R. Сочетание можно изменить в настройках. Можно искать по категории без выбора конкретной базы, задать фильтры вручную или загрузить поиск по ссылке с торговой площадки. Результаты появляются под фильтрами в том же окне. Размер окна можно менять за правый нижний угол.
 - Автоматический дневник визитов с временем в локации и событиями из журнала игры.
+- На вкладке «Кампания и фарм» задайте список опасных свойств путевых камней. Прайс-чек покажет совпадения над свойствами камня.
+- В прайс-чеке нажмите «Осквернено», чтобы искать только осквернённые предметы.
+- Маршрут Сехем можно открыть отдельной карточкой в игре, перемещать и закреплять. Доступны наборы реликвий с суммой бонусов и сравнением.
+- Помощник испытания Хаоса распознаёт варианты осложнений, подсвечивает заданные опасные свойства и ведёт список выбранных осложнений.
+- Планировщик испытания Сехем считывает комнаты и переходы с открытой карты после калибровки. Схему можно проверить, поправить и построить маршрут по риску и награде.
+
+- Маршрут кампании показывает следующую сюжетную локацию и награды без подтверждения в посещённых областях.
+- В группе «Эндгейм» можно сохранить и найти реликвии Сехем по их свойствам. Карточка Атласа по Shift + F9 показывает босса, схему и среднее время визита для 128 карт Атласа PoE 2 1.0.
 
 Настройки открываются по **Shift+Space**, проверка предмета — **Shift+E**. Сочетания можно изменить в параметрах.
 
@@ -75,9 +83,17 @@ Current interface with sample items, names and prices. Click a thumbnail to open
 </tr>
 </table>
 
+**Атлас и испытания / Atlas and trials**
+
+<table><tr>
+<td width="33%" align="center"><a href="assets/readme/gallery-atlas.png"><img src="assets/readme/gallery-atlas.png" width="300" height="225" alt="Карточка Атласа / Atlas map card"></a><br>Атлас — босс, планировка и время визита.<br>Atlas — boss, layout and visit time.</td>
+<td width="33%" align="center"><a href="assets/readme/gallery-sekhemas.png"><img src="assets/readme/gallery-sekhemas.png" width="300" height="225" alt="Маршрут Сехем / Sekhemas route"></a><br>Схема маршрута Сехем.<br>Sekhemas route planner.</td>
+<td width="33%" align="center"><a href="assets/readme/gallery-chaos.png"><img src="assets/readme/gallery-chaos.png" width="300" height="225" alt="Помощник Хаоса / Chaos helper"></a><br>Осложнения испытания Хаоса.<br>Trial of Chaos tribulations.</td>
+</tr></table>
+
 ## Скачать и запустить
 
-[Скачать MarketRitual для Windows x64 или x86](https://github.com/Nicolayka/MarketRitual/releases/latest).
+[Скачать Exile Compass для Windows x64 или x86](https://github.com/Nicolayka/Exile-Compass/releases/latest).
 
 Если Microsoft Edge WebView2 Runtime отсутствует, [скачайте его с официального сайта Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/). Выберите **Evergreen Bootstrapper** или установщик для своей системы.
 
@@ -88,14 +104,14 @@ npm install
 npm start
 ```
 
-[Скачать релиз](https://github.com/Nicolayka/MarketRitual/releases) · [Discord](https://discord.gg/9kdv7sntmn)
+[Скачать релиз](https://github.com/Nicolayka/Exile-Compass/releases) · [Discord](https://discord.gg/9kdv7sntmn)
 
 Разработчик: Nicolayka. [Лицензия MIT](LICENSE).
 Игровые изображения и материалы принадлежат Grinding Gear Games.
 
 ## English
 
-A free Path of Exile 2 trade overlay for Windows x64 and x86. Check item prices in-game, search the PoE 2 market, compare gear and highlight requested items in your stash.
+Exile Compass (formerly MarketRitual) is a free Path of Exile 2 overlay for Windows x64 and x86. It includes in-game trading tools, a campaign guide and endgame tools.
 
 - Check item prices and search by selected properties: click a property and set its minimum and maximum values.
 - Item cards styled by rarity, with separate implicit, prefix and suffix groups, colours and tiers.
@@ -111,22 +127,28 @@ A free Path of Exile 2 trade overlay for Windows x64 and x86. Check item prices 
 - Trade notifications, quick replies and stash item highlighting.
 - Separate tabs for incoming requests, outgoing requests and history. Sent requests can be used to locate a player, visit their hideout, request a trade or invite them to a party.
 - Default and editable quick replies in Russian and English. Replies to sellers use the listing language when available.
-- Russian and English interface with customisable keyboard shortcuts.
+- Russian and English interface with customisable keyboard shortcuts and window background opacity.
 - Translated league names and automatic league detection when available in the game log.
 - Price-check placement at the centre of the game window or near the cursor; close it with the × button or a click inside the game.
 - System tray menu for settings and exit, with silent startup alongside the game. The overlay confirms it is running and checks for updates at the start of a game session.
 - Notifications about new GitHub releases.
 - What’s New opens once after an update and lists changes by version.
-- An optional campaign guide for Acts 1–6 with story objectives, side objectives, bosses and rewards. Enable it under Campaign and Farming.
+- An optional campaign guide for Acts 1–6 with story objectives, side objectives, bosses and rewards. Enable it in the collapsible Campaign Guide section under Campaign and Farming.
 - A permanent rewards checklist with locations, instructions and an act filter.
 - Press Shift + R to open item search in the overlay. You can change the shortcut in Settings. Search by category without selecting a base type, set filters manually, or load a search from a trade site link. Listings appear below the filters in the same window. Drag the bottom-right corner to resize it.
 - An automatic visit journal with time in each area and events from the game log.
+- Set dangerous waystone modifiers under Campaign and Farming. Price Check highlights matches above the waystone’s stats.
+- Select Corrupted in Price Check to search for corrupted items only.
+- Scan a Trial of the Sekhemas floor map after calibration. Review and edit the detected rooms and connections, then plan a route based on risk and rewards.
+
+- The campaign guide shows the next story area and unconfirmed rewards in visited areas.
+- In Endgame, save Sekhemas relics and search their modifiers. Press Shift + F9 to see a supported Atlas map’s boss, schematic and average visit time.
 
 Open settings with **Shift+Space** and check an item with **Shift+E**. Both shortcuts can be changed in settings. The **i** buttons explain property selection and search modes.
 
 Settings, logs, favourites and templates are stored in the `MarketRitual` folder inside the game installation. Existing data is copied automatically on the first launch after updating. If the game folder is unavailable, the app uses the previous Windows storage location.
 
-[View screenshots](#screenshots) · [Download for Windows x64 or x86](https://github.com/Nicolayka/MarketRitual/releases/latest) · [Discord](https://discord.gg/9kdv7sntmn)
+[View screenshots](#screenshots) · [Download for Windows x64 or x86](https://github.com/Nicolayka/Exile-Compass/releases/latest) · [Discord](https://discord.gg/9kdv7sntmn)
 
 If Microsoft Edge WebView2 Runtime is missing, [download it from Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/). Choose the **Evergreen Bootstrapper** or the installer matching your system.
 

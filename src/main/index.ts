@@ -1,3 +1,5 @@
+import { captureTrialScreen } from './trial-screen';
+import { dangerousWaystoneMods, validEndgame } from '../core/features/endgame';
 import type { PriceSearchResult } from '../core/features/price-check/rarity-search';
 import { marketItem, prepareMarketSearch, searchMarketCatalog, type MarketSearchDraft } from '../core/features/market-api/manual-search';
 import { importedMarketFields, marketQueryBody, parseMarketLink, type ImportedMarketFields } from '../core/features/market-api/import-search';
@@ -40,6 +42,9 @@ import { FarmJournal, validFarmSettings } from '../core/features/farm-journal';
 import { FarmPauseReader } from './farm-pause-reader';
 import { readFarmHistory, writeFarmHistory } from './farm-journal-store';
 import { AreaProgress } from '../core/features/area-progress';
+import { readAtlasScreen } from './atlas-reader';
+import { atlasAverage, atlasMapIds, matchAtlasScreen, type AtlasCard } from '../core/features/atlas-guide';
+import { campaignRoute } from '../core/features/campaign-route';
 import { campaignGuide, validAreaGuide } from '../core/features/area-guide';
 import { campaignRewardStatus } from '../core/features/campaign-rewards';
 import { CampaignRewardHistory, isRewardHistoryLine } from '../core/features/campaign-reward-history';
@@ -368,6 +373,7 @@ function scanCampaignRewardHistory(): void {
     if (signal.aborted) return;
     for (const line of pending) history.observe(line);
     rewardScanPending = null;
+    showAreaGuide(true);
   });
 }
 let farm: FarmJournal | undefined;
@@ -428,6 +434,41 @@ function configureFarm(enabled: boolean, changedLog: boolean): void {
   }
   sendFarm();
 }
+let atlasBusy = false;
+let atlasHotkeyActive = false;
+function syncAtlasHotkey(active: boolean): void {
+  if (active === atlasHotkeyActive) return;
+  atlasHotkeyActive = active;
+  if (!active) {
+    hotkeys.release('atlas');
+  } else if (!hotkeys.replace('atlas', 'Shift+F9', () => { void showAtlasCard(); })) {
+    diag.log('warn', 'hotkeys', 'Atlas shortcut unavailable');
+  }
+}
+async function showAtlasCard(): Promise<void> {
+  const settings = settingsStore.load();
+  if (!settings.endgame.atlasEnabled || atlasBusy || process.platform !== 'win32' || frameEditor) return;
+  atlasBusy = true;
+  try {
+    const target = itemCapturePort(() => true).target();
+    if (!target) return;
+    overlay?.send(IpcChannel.atlasCard, null);
+    const script = path.join(app.getAppPath().replace(/\.asar$/i, '.asar.unpacked'), 'assets', 'farm-pause-reader.ps1');
+    const id = matchAtlasScreen(await readAtlasScreen(script, target.processId, target.bounds, target.cursor));
+    const game = createGameWindowReader()();
+    if (!game.foreground || game.processId !== target.processId || !settingsStore.load().endgame.atlasEnabled) return;
+    let history: ReturnType<typeof readFarmHistory> = [];
+    try { history = readFarmHistory(profile.file('farm-journal.json')); } catch { /* No readable diary. */ }
+    const averages: AtlasCard['averages'] = {};
+    for (const map of atlasMapIds) {
+      const average = atlasAverage(map, history);
+      if (average) averages[map] = average;
+    }
+    overlay?.send(IpcChannel.atlasCard, { id: id ?? null, averages });
+  } catch { overlay?.send(IpcChannel.atlasCard, { id: null, averages: {} }); }
+  finally { atlasBusy = false; }
+}
+
 let guideAwaitingFocus = false;
 
 function showAreaGuide(progressOnly = false): void {
@@ -442,7 +483,10 @@ function showAreaGuide(progressOnly = false): void {
   if (!id || !Object.hasOwn(campaignGuide, id)) {
     overlay?.send(IpcChannel.areaGuideChanged, null);
   } else if (game.foreground) {
-    overlay?.send(IpcChannel.areaGuideChanged, { id, settings: settings.areaGuide, completed: areaProgress.completed(id), progressOnly });
+    const pid = game.processId!;
+    const visited = rewardScanPending ? undefined : rewardHistory.visited(pid);
+    const route = campaignRoute(id, visited && (key => rewardHistory.received(pid, key)), visited);
+    overlay?.send(IpcChannel.areaGuideChanged, { id, settings: settings.areaGuide, completed: areaProgress.completed(id), progressOnly, route });
   } else guideAwaitingFocus = true;
 }
 
@@ -497,12 +541,16 @@ function pollTradeLog(): void {
   const previousArea = areaProgress.area;
   let guideChanged = false;
   let farmChanged = false;
+  let rewardChanged = false;
   for (const raw of lines) {
     observeLeague(raw);
     if (recordSentWhisper(raw)) { changed = true; newRequestDirection = 'outgoing'; }
     if (rewardScanPending) {
       if (isRewardHistoryLine(raw)) rewardScanPending.push(raw);
-    } else rewardHistory.observe(raw);
+    } else {
+      rewardHistory.observe(raw);
+      if (/(?: has received | получили )/u.test(raw)) rewardChanged = true;
+    }
     if (areaProgress.observe(raw)) guideChanged = true;
     if (farmEnabled && farm?.observe(raw, Date.now())) farmChanged = true;
     const line = parseClientLine(raw);
@@ -524,7 +572,7 @@ function pollTradeLog(): void {
   }
   if (farmChanged) sendFarm();
   pollFarmPause();
-  if (guideChanged) showAreaGuide(previousArea === areaProgress.area);
+  if (guideChanged || rewardChanged) showAreaGuide(previousArea === areaProgress.area);
   if (changed || previousStatus !== tradeLog.status) broadcastOffers(newRequestDirection, newId);
 }
 
@@ -553,6 +601,7 @@ function syncGameWindow(): void {
   if (frameEditor && (!state.detected || !state.bounds || state.minimized || state.bounds.width !== frameEditor.size.width || state.bounds.height !== frameEditor.size.height)) endStashFrame();
   priceShortcut.syncFocus(state.foreground);
   syncMarketHotkey(state.foreground);
+  syncAtlasHotkey(state.foreground && settingsStore.load().endgame.atlasEnabled === true);
   if (!state.foreground) priceShortcut.reset();
   if (!state.detected && farm?.finish(Date.now())) sendFarm();
   if (state.foreground && guideAwaitingFocus) showAreaGuide();
@@ -756,6 +805,8 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
     view.item ??= { class: '', name: null, baseType: parsed.baseType, rarity: parsed.rarity, ilvl: null, mods: 0, unresolved: 0 };
   } else {
     view.sourceItem = sourceItemView(parsed, settings.characterStats);
+    const dangerMods = dangerousWaystoneMods(parsed, settings.endgame.waystoneRules);
+    if (dangerMods.length) view.sourceItem.dangerMods = dangerMods;
     view.comparisonItem = copiedComparison(parsed, context.rows, context.filters);
   }
   view.characterStats = { ...settings.characterStats };
@@ -805,7 +856,9 @@ function settingsView(): SettingsView {
     priceMaxListings: settings.priceCheck.maxListings,
     priceStatus: settings.priceCheck.status,
     areaGuide: { ...settings.areaGuide },
+    windowOpacity: settings.windowOpacity,
     farm: { ...settings.farm },
+    endgame: settings.endgame,
     pricePlacement: settings.priceCheck.placement,
     panels: { ...settings.panels },
   };
@@ -943,6 +996,10 @@ function registerIpc(): void {
     if (!updateSender(event.sender)) return;
     if (isSettingsSender(event.sender)) hideSettingsWindow();
     showMarketWindow();
+  });
+  ipcMain.handle(IpcChannel.atlasInputFocus, (event, focused: boolean) => {
+    if (event.sender === overlay?.window.webContents && typeof focused === 'boolean' &&
+        (!focused || settingsStore.load().endgame.atlasEnabled)) overlay?.setInputFocus(focused);
   });
   ipcMain.handle(IpcChannel.marketInputFocus, (event, focused: boolean) => {
     if (event.sender === overlay?.window.webContents && typeof focused === 'boolean') {
@@ -1239,6 +1296,67 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.gameSnapshot, (): GameSnapshot => buildSnapshot(settingsStore.load(), diag));
 
+  let relicCapturePending = false;
+  ipcMain.handle(IpcChannel.relicCapture, async event => {
+    if (!isSettingsSender(event.sender) || relicCapturePending) return null;
+    relicCapturePending = true;
+    try {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      if (!isSettingsSender(event.sender) || !overlay || frameEditor || hoveredPriceBusy || stashNavigationBusy || playerCheckBusy || priceSearch?.busy || equippedCapture) return null;
+      hoveredPriceBusy = true;
+      const resumeShortcut = priceShortcut.suspend();
+      const resumeOverlay = overlay.suspendForCapture();
+      try {
+        const result = await captureHoveredItem(itemCapturePort(() => isSettingsSender(event.sender)));
+        return result.kind === 'ok' ? result.text : null;
+      } finally {
+        resumeOverlay();
+        await new Promise(resolve => setTimeout(resolve, 80));
+        resumeShortcut();
+        hoveredPriceBusy = false;
+      }
+    } catch { return null; }
+    finally { relicCapturePending = false; }
+  });
+  let chaosScanning = false;
+  ipcMain.handle(IpcChannel.chaosShow, event => {
+    if (!isSettingsSender(event.sender)) return;
+    overlay?.send(IpcChannel.chaosShow, null);
+    hideSettingsWindow();
+    overlay?.setVisible(true);
+  });
+  ipcMain.handle(IpcChannel.chaosScan, async event => {
+    if (event.sender !== overlay?.window.webContents || chaosScanning) return [];
+    chaosScanning = true;
+    try {
+      overlay?.setInputFocus(false);
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      const target = itemCapturePort(() => true).target();
+      if (!target) return [];
+      const script = path.join(app.getAppPath().replace(/\.asar$/i, '.asar.unpacked'), 'assets', 'farm-pause-reader.ps1');
+      return await readAtlasScreen(script, target.processId, target.bounds, target.cursor);
+    } catch { return []; }
+    finally { chaosScanning = false; }
+  });
+  ipcMain.handle(IpcChannel.trialShow, (event, rooms) => {
+    if (!isSettingsSender(event.sender) || !validEndgame({ waystoneRules: '', trialRooms: rooms }) || !rooms.length) return;
+    overlay?.send(IpcChannel.trialPlan, rooms);
+    hideSettingsWindow();
+    overlay?.setVisible(true);
+  });
+  let trialCapturePending = false;
+  ipcMain.handle(IpcChannel.trialScreen, async event => {
+    if (!isSettingsSender(event.sender) || process.platform !== 'win32' || trialCapturePending) return null;
+    trialCapturePending = true;
+    try {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      const game = createGameWindowReader()();
+      if (!game.foreground || !game.bounds || !game.processId) return null;
+      const root = app.getAppPath().replace(/\.asar$/i, '.asar.unpacked');
+      return await captureTrialScreen(path.join(root, 'assets', 'trial-screen.ps1'), game.processId, game.bounds);
+    } catch { return null; }
+    finally { trialCapturePending = false; }
+  });
   ipcMain.handle(IpcChannel.settingsGet, () => settingsView());
   ipcMain.handle(IpcChannel.campaignRewards, event => {
     if (!isSettingsSender(event.sender)) throw new Error('Settings only');
@@ -1268,6 +1386,8 @@ function registerIpc(): void {
     if (patch.priceCheckEnabled !== undefined && typeof patch.priceCheckEnabled !== 'boolean') throw new Error('Invalid price check toggle');
     if (patch.priceMaxListings !== undefined && (!Number.isInteger(patch.priceMaxListings) || patch.priceMaxListings < 1 || patch.priceMaxListings > 10)) throw new Error('Invalid listing count');
     if (patch.priceStatus !== undefined && !['online', 'any', 'onlineleague'].includes(patch.priceStatus)) throw new Error('Invalid seller status');
+    if (patch.windowOpacity !== undefined && (!Number.isInteger(patch.windowOpacity) || patch.windowOpacity < 30 || patch.windowOpacity > 100)) throw new Error('Invalid window opacity');
+    if (patch.endgame !== undefined && !validEndgame(patch.endgame)) throw new Error('Invalid endgame settings');
     if (patch.farm !== undefined && !validFarmSettings(patch.farm)) throw new Error('Invalid farm settings');
     if (patch.areaGuide !== undefined && !validAreaGuide(patch.areaGuide)) throw new Error('Invalid area guide settings');
     if (patch.pricePlacement !== undefined && !['center', 'cursor'].includes(patch.pricePlacement)) throw new Error('Invalid price placement');
@@ -1327,6 +1447,8 @@ function registerIpc(): void {
       if (patch.uiLanguage) current.uiLanguage = patch.uiLanguage;
       if (patch.leagueMode === 'auto' || patch.leagueMode === 'manual') current.leagueMode = patch.leagueMode;
       if (typeof patch.league === 'string' && patch.league.trim() !== '') current.league = patch.league.trim();
+      if (patch.windowOpacity !== undefined) current.windowOpacity = patch.windowOpacity;
+      if (patch.endgame !== undefined) current.endgame = patch.endgame;
       if (patch.farm !== undefined) current.farm = { ...patch.farm };
       if (patch.areaGuide !== undefined) current.areaGuide = { ...patch.areaGuide };
       if (patch.pricePlacement !== undefined) current.priceCheck.placement = patch.pricePlacement;

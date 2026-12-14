@@ -1,6 +1,6 @@
 {
   "appId": "io.github.nicolayka.marketritual",
-  "productName": "MarketRitual",
+  "productName": "Exile Compass",
   "directories": {
     "output": "release/compact",
     "buildResources": "assets"
@@ -12,6 +12,8 @@
     "dist/main/**/*",
     "dist/renderer/**/*",
     "assets/marketritual.ico",
+    "assets/trial-screen.ps1",
+    "assets/farm-pause-reader.ps1",
     "assets/marketritual-icon-256.png",
     "data/tab-grids.json",
     "LICENSE",
@@ -23,6 +25,8 @@
     "!node_modules/koffi/**/*.{cc,hh,h,c,inc,def}"
   ],
   "asarUnpack": [
+    "assets/farm-pause-reader.ps1",
+    "assets/trial-screen.ps1",
     "node_modules/koffi/**/*",
     "node_modules/@koromix/**/*",
     "node_modules/uiohook-napi/**/*",
@@ -38,7 +42,7 @@
         ]
       }
     ],
-    "artifactName": "MarketRitual-${version}-win-${arch}.${ext}"
+    "artifactName": "ExileCompass-${version}-win-${arch}.${ext}"
   },
   "compression": "maximum",
   "electronLanguages": [

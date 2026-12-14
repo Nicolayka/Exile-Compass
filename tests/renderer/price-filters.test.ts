@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import PriceFilters from '../../src/renderer/PriceFilters.vue';
 import type { OverlayApi, PriceCheckView } from '../../src/shared/ipc';
+import ru from '../../locales/ru.json';
+import { I18n, type Dictionary } from '../../src/core/platform/i18n';
 let view: VueWrapper | null = null;
 const api = { refinePrice: vi.fn(), setPriceInputFocus: vi.fn() };
 const model = (): PriceCheckView => ({ state: 'ok', ranAt: 1, checkId: 'item-1', selectedStats: [], sourceItem: { title: ['Searing Siphoning Wand'], itemClass: 'Wands', rarity: 'magic', properties: [{ label: 'Requires', value: 'Level 12', flags: [] }] }, modifiers: [
@@ -14,9 +16,43 @@ const model = (): PriceCheckView => ({ state: 'ok', ranAt: 1, checkId: 'item-1',
 ] });
 beforeEach(() => { vi.clearAllMocks(); api.refinePrice.mockResolvedValue({ ok: true, code: 'ready' }); api.setPriceInputFocus.mockResolvedValue(undefined); window.marketRitual = api as unknown as OverlayApi; });
 afterEach(() => { view?.unmount(); view = null; });
-function mountView(value = model()) { view = mount(PriceFilters, { props: { view: value, t: key => key } }); return view; }
+function mountView(value = model()) { view = mount(PriceFilters, { global: { stubs: { teleport: true } }, props: { view: value, t: key => key } }); return view; }
 const action = (panel: VueWrapper, index = 0) => panel.findAll('.price-filter-actions button')[index]!;
 describe('clickable copied-item parameters', () => {
+  it('localizes types in the modifier picker and falls back for new trade categories', async () => {
+    const value = model();
+    value.modifiers![0]!.candidates.push(
+      { id: 'augment.life', type: 'augment', text: '# к максимуму здоровья', values: [23] },
+      { id: 'desecrated.life', type: 'desecrated', text: '# к максимуму здоровья', values: [23] },
+      { id: 'future.life', type: 'future', text: '# к максимуму здоровья', values: [23] },
+    );
+    const i18n = new I18n({ ru: ru as Dictionary });
+    view = mount(PriceFilters, { global: { stubs: { teleport: true } }, props: { view: value, t: key => i18n.t(key) } });
+    await view.get('.price-property-toggle').trigger('click');
+    expect(view.get('[data-stat-id="augment.life"]').text()).toContain('Свойство усилителя');
+    expect(view.get('[data-stat-id="desecrated.life"]').text()).toContain('Очернённое свойство');
+    expect(view.get('[data-stat-id="future.life"]').text()).toContain('Неизвестный тип свойства');
+    await view.get('[data-stat-id="augment.life"]').trigger('click');
+    expect(view.get('.price-variant-toggle').text()).toBe('Свойство усилителя');
+  });
+  it('opens the source picker above a row near the viewport bottom', async () => {
+    const value = model();
+    value.modifiers![0]!.candidates.push({ id: 'implicit.life', type: 'implicit', text: '# Life', values: [23] });
+    view = mount(PriceFilters, { attachTo: document.body, props: { view: value, t: key => key } });
+    const row = view.get('.price-filter-row');
+    const top = window.innerHeight - 22;
+    vi.spyOn(row.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, top, 460, 16));
+    await row.get('.price-property-toggle').trigger('click');
+    const popup = document.body.querySelector<HTMLElement>('.price-variant-options')!;
+    expect(popup.parentElement).toBe(document.body);
+    vi.spyOn(popup, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 460, 80));
+    window.dispatchEvent(new Event('resize'));
+    await view.vm.$nextTick();
+    expect(popup.style.top).toBe(`${top - 84}px`);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await view.vm.$nextTick();
+    expect(document.body.contains(popup)).toBe(false);
+  });
   it('keeps one inline range editor for combined requirements while retaining all selected filters', async () => {
     const item = parseItemString('Класс предмета: Перчатки\nРедкость: Волшебный\nПерчатки\n--------\nТребуется: Уровень 16, 22 Ловк, 12 Инт');
     const value = model(); value.sourceItem = sourceItemView(item); value.modifiers = matchItemStats(item);

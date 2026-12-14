@@ -1,4 +1,5 @@
 import { parseClientLine } from '../platform/client-log/line';
+import { matchAtlasTitle, type AtlasId } from './atlas-guide';
 import { generatedArea } from './area-guide';
 import { gateObjectives, logObjectives } from './area-progress';
 
@@ -12,6 +13,7 @@ export function validFarmSettings(value: unknown): value is FarmSettings {
 
 export type FarmVisit = {
   area: string;
+  atlasId?: AtlasId;
   level: number;
   startedAt: number;
   durationMs: number;
@@ -75,6 +77,11 @@ export class FarmJournal {
       return true;
     }
     if (!this.active || line.pid !== this.active.pid || line.level !== 'INFO') return false;
+    const title = /^: (?:You have entered|Вы вошли в) (.+?)\.?$/iu.exec(line.message)?.[1];
+    if (title && this.active.visit.level >= 65 && !/^g[1-6]_/u.test(this.active.visit.area)) {
+      const atlas = matchAtlasTitle(title);
+      if (atlas) this.active.visit.atlasId = atlas;
+    }
     if (logObjectives(this.active.visit.area, line).includes('bosses')) return this.confirmBoss();
     if (/^: [\p{L}\p{N}_-]+ (?:has been slain|погиб(?:ла)?|был(?:а)? убит(?:а)?)\.$/u.test(line.message)) {
       this.active.visit.deaths += 1;

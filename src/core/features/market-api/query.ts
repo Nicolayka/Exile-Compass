@@ -1,4 +1,4 @@
-import { propertyFilters } from '../price-check/item-properties';
+import { corruptedProperty, propertyFilters } from '../price-check/item-properties';
 import type { SelectedStat } from './stat-catalog';
 import { normalizeRarity, type ItemMod, type ParsedItem } from '../price-check/item-parser';
 import type { QueryBuildResult, SearchBody } from './types';
@@ -91,11 +91,11 @@ export function buildSearchQuery(item: ParsedItem, options: BuildOptions = {}): 
   } };
   for (const selected of options.selectedStats ?? []) {
     if (!selected.id.startsWith('property.') || selected.kind === 'base-skill') continue;
-    const mapping = propertyFilters[selected.id.slice(9)];
+    const mapping = selected.id === corruptedProperty ? ['misc_filters', 'corrupted'] as const : propertyFilters[selected.id.slice(9)];
     if (!mapping) throw new Error('Unsupported item property');
     const [group, field] = mapping;
     const target = query.filters[group] as { filters: Record<string, unknown> } | undefined;
-    const value = { ...(selected.min !== undefined ? { min: selected.min } : {}), ...(selected.max !== undefined ? { max: selected.max } : {}) };
+    const value = selected.id === corruptedProperty ? { option: 'true' } : { ...(selected.min !== undefined ? { min: selected.min } : {}), ...(selected.max !== undefined ? { max: selected.max } : {}) };
     if (target) target.filters[field] = value; else query.filters[group] = { filters: { [field]: value } };
   }
 

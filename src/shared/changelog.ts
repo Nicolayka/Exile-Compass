@@ -6,6 +6,33 @@ type ReleaseNotes = { version: string } & Record<Lang, Changes>;
 
 export const changelog: ReleaseNotes[] = [
   {
+  "version": "0.1.3",
+  "ru": {
+    "added": [
+      "Добавлены карточки 128 карт Атласа, поиск по названию, группировка локаций по актам, перемещение и закрепление.",
+      "Добавлены сканирование этажа Сехем, игровая карточка маршрута и наборы реликвий со сравнением бонусов.",
+      "Добавлен помощник Хаоса с каталогом осложнений, считыванием вариантов и подсветкой опасных свойств.",
+      "Добавлены подсказки маршрута кампании и поиск по признаку осквернения."
+    ],
+    "changed": [
+      "Приложение переименовано в Exile Compass. Обновлены оформление настроек, прозрачность окон и названия локаций.",
+      "Исправлены расположение меток тиров, выбор источников свойств и перенос записи автозапуска на новое имя."
+    ]
+  },
+  "en": {
+    "added": [
+      "Added 128 Atlas map cards, name search, campaign act groups, dragging and pinning.",
+      "Added Sekhemas floor scanning, an in-game route card and relic sets with bonus comparison.",
+      "Added a Chaos helper with tribulation catalog, screen reading and danger highlighting.",
+      "Added campaign route hints and a Corrupted price-check filter."
+    ],
+    "changed": [
+      "Renamed the app to Exile Compass. Updated settings appearance, window background opacity and area names.",
+      "Fixed tier placement, modifier source selection and startup registration migration."
+    ]
+  }
+},
+  {
     version: '0.1.2',
     ru: {
       added: [

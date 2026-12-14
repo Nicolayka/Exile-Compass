@@ -80,7 +80,7 @@ pub fn open_external(address: &str) -> Result<(), String> {
     if !matches!(
         address,
         "https://discord.gg/9kdv7sntmn"
-            | "https://github.com/Nicolayka/MarketRitual/releases/latest"
+            | "https://github.com/Nicolayka/Exile-Compass/releases/latest"
     ) {
         return Err("Unsupported URL".into());
     }

@@ -166,8 +166,16 @@ export const IpcChannel = {
   gameSnapshot: 'game:snapshot',
   gameWindowUpdated: 'game:window-updated',
   snapshotUpdated: 'game:snapshot-updated',
+  atlasInputFocus: 'game:atlas-input-focus',
+  chaosShow: 'chaos:show',
+  chaosScan: 'chaos:scan',
+  trialPlan: 'trial:plan',
+  trialShow: 'trial:show',
+  atlasCard: 'game:atlas-card',
   areaGuideChanged: 'game:area-guide',
   farmChanged: 'game:farm',
+  relicCapture: 'relic:capture',
+  trialScreen: 'trial:screen',
   settingsGet: 'settings:get',
   campaignRewards: 'settings:campaign-rewards',
   settingsUpdate: 'settings:update',
@@ -197,9 +205,12 @@ export type AreaGuideView = {
   settings: import('../core/features/area-guide').AreaGuideSettings;
   completed?: import('../core/features/area-progress').GuideObjective[];
   progressOnly?: boolean;
+  route?: ReturnType<typeof import('../core/features/campaign-route').campaignRoute>;
 };
 
 export type SettingsView = {
+  windowOpacity?: number;
+  endgame?: import('../core/features/endgame').EndgameSettings;
   replyTexts?: import('../core/features/offers/quick-replies').ReplyTexts;
   farm?: import('../core/features/farm-journal').FarmSettings;
   areaGuide?: AreaGuideView['settings'];
@@ -233,6 +244,8 @@ export type SettingsView = {
 };
 
 export type SettingsPatch = Partial<{
+  windowOpacity: number;
+  endgame: import('../core/features/endgame').EndgameSettings;
   replyTexts: import('../core/features/offers/quick-replies').ReplyTexts;
   farm: import('../core/features/farm-journal').FarmSettings;
   areaGuide: AreaGuideView['settings'];
@@ -318,6 +331,8 @@ export type OverlayApi = {
   snapshot: () => Promise<GameSnapshot>;
   settings: () => Promise<SettingsView>;
   updateSettings: (patch: SettingsPatch) => Promise<SettingsView>;
+  captureRelic?: () => Promise<string | null>;
+  captureTrialScreen?: () => Promise<string | null>;
   pickGameDir: () => Promise<GameSnapshot>;
   openSettingsWindow: () => Promise<void>;
   setPanelPosition: (name: string, x: number, y: number, size?: Size) => Promise<void>;
@@ -332,6 +347,13 @@ export type OverlayApi = {
   onVisibility: (handler: (visible: boolean) => void) => void;
   onGameWindowUpdate: (handler: (state: GameWindowView) => void) => void;
   onFarm: (handler: (view: import('../core/features/farm-journal').FarmView | null) => void) => void;
+  setAtlasInputFocus?: (focused: boolean) => Promise<void>;
+  showChaos?: () => Promise<void>;
+  scanChaos?: () => Promise<string[]>;
+  onChaos?: (handler: () => void) => void;
+  showTrialPlan?: (rooms: import('../core/features/endgame').TrialRoom[]) => Promise<void>;
+  onTrialPlan?: (handler: (rooms: import('../core/features/endgame').TrialRoom[]) => void) => void;
+  onAtlasCard?: (handler: (view: import('../core/features/atlas-guide').AtlasCard | null) => void) => void;
   onAreaGuide: (handler: (view: AreaGuideView | null) => void) => void;
   onSnapshotUpdate: (handler: (snapshot: GameSnapshot) => void) => void;
   onPriceClear: (handler: () => void) => void;

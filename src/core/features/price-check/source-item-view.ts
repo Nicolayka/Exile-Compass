@@ -4,7 +4,7 @@ import { itemSourceHeader, itemSourceKinds, type ItemSourceKind } from './item-s
 import { itemTextSegments, type ItemTextSegment } from './item-text';
 import { normalizeRarity, type ParsedItem, type ItemProperty } from './item-parser';
 export type SourceItemLine = { text: string; lineIndex: number; separator: boolean; segments?: ItemTextSegment[]; sourceKind?: ItemSourceKind };
-export type SourceItemView = { title: string[]; itemClass: string; rarity: string; properties: ItemProperty[]; sockets?: number; lines?: SourceItemLine[] };
+export type SourceItemView = { title: string[]; itemClass: string; rarity: string; properties: ItemProperty[]; sockets?: number; dangerMods?: string[]; lines?: SourceItemLine[] };
 /** Presentation of the copied item, retaining its original magic title and rolled property values. */
 export function sourceItemView(item: ParsedItem, character?: CharacterStats): SourceItemView {
   const header: string[] = [];

@@ -10,7 +10,11 @@ it('registers a hidden per-user watcher for the older Electron package', async (
   const args = fake.run.mock.calls[0]!;
   const command = Buffer.from(args[1].at(-1), 'base64').toString('utf16le');
   expect(command).toContain(String.raw`HKCU:\Software\Microsoft\Windows\CurrentVersion\Run`);
-  expect(command).toContain("-Name 'MarketRitualGameLauncher'");
+  expect(command).toContain("Set-ItemProperty");
+  expect(command).toContain("-Name 'ExileCompassGameLauncher'");
+  expect(command).toContain("Remove-ItemProperty -LiteralPath");
+  expect(command).toContain("-Name 'MarketRitualGameLauncher' }");
+  expect(command.indexOf("Set-ItemProperty")).toBeLessThan(command.indexOf("Remove-ItemProperty"));
   expect(args[2].windowsHide).toBe(true);
   expect(fake.writes).toHaveBeenCalledWith(expect.stringContaining('game-launcher.json.tmp'), expect.stringContaining('C:/Synthetic Folder/MarketRitual.exe'), 'utf8');
   expect(fake.spawn.mock.calls[0]![2]).toMatchObject({ windowsHide: true, detached: true, stdio: 'ignore' });

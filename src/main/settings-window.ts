@@ -24,7 +24,7 @@ export function openSettingsWindow(bounds?: { x: number; y: number; width: numbe
     minWidth: 720,
     minHeight: 520,
     show: false,
-    title: 'MarketRitual — настройки',
+    title: 'Exile Compass — настройки',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(app.getAppPath(), 'dist/main/preload.cjs'),

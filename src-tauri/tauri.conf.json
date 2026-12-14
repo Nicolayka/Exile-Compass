@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MarketRitual",
-  "version": "0.1.2",
+  "productName": "Exile Compass",
+  "mainBinaryName": "ExileCompass",
+  "version": "0.1.3",
   "identifier": "io.github.nicolayka.marketritual",
   "build": {
     "beforeBuildCommand": "npm run tauri:full:prepare",
@@ -16,7 +17,7 @@
     "windows": [
       {
         "label": "settings",
-        "title": "MarketRitual",
+        "title": "Exile Compass",
         "url": "index.html?view=settings",
         "width": 980,
         "height": 740,
@@ -27,7 +28,7 @@
       },
       {
         "label": "overlay",
-        "title": "MarketRitual Overlay",
+        "title": "Exile Compass Overlay",
         "url": "index.html",
         "width": 1280,
         "height": 720,

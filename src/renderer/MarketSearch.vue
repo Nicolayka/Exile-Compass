@@ -5,6 +5,7 @@ import { bundledLeagues, leagueLabel } from '../core/features/market-api/leagues
 import type { Lang } from '../shared/types';
 import type { ImportedMarketFields } from '../core/features/market-api/import-search';
 import currencies from '../../data/currencies.json';
+import { statKindLabel } from './stat-kind-label';
 
 const props = defineProps<{ language: Lang; t: (key: string) => string }>();
 const api = window.marketRitual;
@@ -113,7 +114,7 @@ function addFilter(entry: MarketFilter): void {
   filters.value.push({ ...entry, min: '', max: '' });
 }
 function kindLabel(kind: string): string {
-  return props.t(['all', 'augment', 'pseudo'].includes(kind) ? 'marketSearch.kind.' + kind : 'price.filters.kind.' + kind);
+  return kind === 'all' ? props.t('marketSearch.kind.all') : statKindLabel(kind, props.t);
 }
 async function focusInput(event: PointerEvent): Promise<void> {
   const field = event.target;

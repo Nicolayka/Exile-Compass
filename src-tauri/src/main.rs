@@ -416,7 +416,7 @@ fn dispatch(app: &tauri::AppHandle, request: Value) -> Result<Value, String> {
                 args["url"].as_str(),
                 Some(
                     "https://discord.gg/9kdv7sntmn"
-                        | "https://github.com/Nicolayka/MarketRitual/releases/latest"
+                        | "https://github.com/Nicolayka/Exile-Compass/releases/latest"
                 )
             ) {
                 return Err("Unknown support URL".into());
@@ -651,7 +651,7 @@ fn main() {
                         .ok_or("Missing application icon")?
                         .clone(),
                 )
-                .tooltip("MarketRitual")
+                .tooltip("Exile Compass")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| {
@@ -705,7 +705,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Could not build MarketRitual")
+        .expect("Could not build Exile Compass")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 let state = app.state::<Backend>();

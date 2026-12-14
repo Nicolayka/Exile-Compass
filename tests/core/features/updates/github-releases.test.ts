@@ -11,7 +11,7 @@ it('offers a newer stable release and sends no credentials or user data', async 
   const checker = new GitHubReleaseChecker('0.1.0',fetcher,()=>1000);
   expect(await checker.check()).toEqual({status:'available',currentVersion:'0.1.0',latestVersion:'0.2.0',checkedAt:1000});
   expect(fetcher.mock.calls[0]![0]).toBe(RELEASES_API);
-  expect(fetcher.mock.calls[0]![1].headers).toEqual({accept:'application/vnd.github+json','user-agent':'MarketRitual/0.1.0'});
+  expect(fetcher.mock.calls[0]![1].headers).toEqual({accept:'application/vnd.github+json','user-agent':'ExileCompass/0.1.0'});
   expect(checker.snapshot()).not.toHaveProperty('url');
 });
 it.each([{tag_name:'v0.1.0'}, {tag_name:'v0.0.9'}, {tag_name:'v0.2.0',prerelease:true}, {tag_name:'v0.2.0',draft:true}])('does not offer equal, older, draft or preview releases: %j', async release => {

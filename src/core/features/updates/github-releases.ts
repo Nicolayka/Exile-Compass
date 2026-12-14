@@ -1,5 +1,5 @@
-export const RELEASES_API = 'https://api.github.com/repos/Nicolayka/MarketRitual/releases/latest';
-export const RELEASES_PAGE = 'https://github.com/Nicolayka/MarketRitual/releases/latest';
+export const RELEASES_API = 'https://api.github.com/repos/Nicolayka/Exile-Compass/releases/latest';
+export const RELEASES_PAGE = 'https://github.com/Nicolayka/Exile-Compass/releases/latest';
 export type UpdateState = { status: 'idle' | 'available' | 'current' | 'unavailable' | 'error'; currentVersion: string; latestVersion?: string; checkedAt?: number };
 type Version = { numbers: number[]; pre: string[] };
 function version(raw: string): Version | null {
@@ -38,7 +38,8 @@ export class GitHubReleaseChecker {
   private async request(): Promise<UpdateState> {
     const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await this.fetcher(RELEASES_API, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'MarketRitual/' + this.current }, signal: controller.signal, redirect: 'error' });
+      const options = { headers: { accept: 'application/vnd.github+json', 'user-agent': 'ExileCompass/' + this.current }, signal: controller.signal, redirect: 'error' as const };
+      const response = await this.fetcher(RELEASES_API, options);
       if (response.status === 404) { this.state = { status:'unavailable', currentVersion:this.current, checkedAt:this.now() }; return this.snapshot(); }
       if (response.status !== 200) throw new Error('Release check failed');
       const release = await response.json() as { tag_name?: unknown; draft?: boolean; prerelease?: boolean };

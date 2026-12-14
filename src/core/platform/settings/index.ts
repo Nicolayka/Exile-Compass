@@ -1,3 +1,4 @@
+import { defaultEndgame, validEndgame, type EndgameSettings } from '../../features/endgame';
 import { emptyCharacterStats, validCharacterStats, type CharacterStats } from '../../features/price-check/requirements';
 import { normalizeAccelerator } from '../hotkeys';
 import { parseKeyPair } from '../hotkeys/key-pair';
@@ -22,6 +23,7 @@ import { defaultAreaGuide, validAreaGuide, type AreaGuideSettings } from '../../
 import { defaultFarmSettings, validFarmSettings, type FarmSettings } from '../../features/farm-journal';
 
 export type Settings = {
+  endgame: EndgameSettings;
   farm: FarmSettings;
   areaGuide: AreaGuideSettings;
   version: number;
@@ -30,6 +32,7 @@ export type Settings = {
   lastSeenChangelog: string | null;
   characterStats: CharacterStats;
   overlay: OverlaySettings;
+  windowOpacity: number;
   sound: { enabled: boolean; volume: number };
   doNotDisturb: boolean;
   deletedSentTradeKeys: string[];
@@ -84,10 +87,12 @@ export function defaultSettings(): Settings {
     lastSeenChangelog: null,
     characterStats: emptyCharacterStats(),
     overlay: { mode: 'window', scale: 1, hideWhenGameNotFocused: true },
+    windowOpacity: 90,
     sound: { enabled: true, volume: 0.6 },
     doNotDisturb: false,
     deletedSentTradeKeys: [],
     areaGuide: { ...defaultAreaGuide },
+    endgame: defaultEndgame(),
     farm: { ...defaultFarmSettings },
     gameFiles: { readLog: false, readConfig: false },
     league: 'Conquerors of Wraeclast',
@@ -160,6 +165,8 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
 
   const source = raw as Record<string, unknown>;
   const settings: Settings = structuredClone(base);
+  if (Number.isInteger(source.windowOpacity) && Number(source.windowOpacity) >= 30 && Number(source.windowOpacity) <= 100) settings.windowOpacity = Number(source.windowOpacity);
+  if (validEndgame(source.endgame)) settings.endgame = source.endgame;
   if (validFarmSettings(source.farm)) settings.farm = { ...source.farm };
   if (validAreaGuide(source.areaGuide)) settings.areaGuide = { ...source.areaGuide };
 

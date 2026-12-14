@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { corruptedProperty } from '../core/features/price-check/item-properties';
 import { highlightRequirements } from '../core/features/price-check/requirements';
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { PriceCheckView } from '../shared/ipc';
 import GemSockets from './GemSockets.vue';
 import ItemFrameOrnament from './ItemFrameOrnament.vue';
 import InfoTip from './InfoTip.vue';
 import SearchToolsManager from './SearchToolsManager.vue';
+import { statKindLabel } from './stat-kind-label';
 import { applySearchTemplate, type SearchTemplate } from '../core/features/price-check/search-tools';
 import { bundledLeagues, leagueLabel } from '../core/features/market-api/leagues';
 import type { Lang } from '../shared/types';
@@ -37,7 +39,8 @@ function useTemplate(template: SearchTemplate) {
   const result = applySearchTemplate(template, rows.value);
   // Do not silently broaden the search by dropping unavailable or ambiguous filters.
   if (result.missing.length) { templateNotice.value = l('Шаблон не применён. Недоступные свойства: ', 'Template not applied. Unavailable properties: ') + result.missing.join('; '); return; }
-  for (const choice of Object.values(choices)) { choice.enabled = false; choice.expanded = false; }
+  closeVariants();
+  for (const choice of Object.values(choices)) choice.enabled = false;
   for (const filter of result.filters) Object.assign(choices[filter.row]!, { enabled: true, id: filter.id, min: filter.min?.toString() ?? '', max: filter.max?.toString() ?? '' });
   templateNotice.value = l('Применён шаблон: ', 'Applied template: ') + template.name;
 }
@@ -62,13 +65,73 @@ async function persistFavorite(): Promise<void> {
   finally { favoriteSaving.value = false; }
 }
 const editingCombined = ref<number | null>(null);
-const choices = reactive<Record<number, { enabled: boolean; id: string; min: string; max: string; expanded: boolean }>>({});
+const choices = reactive<Record<number, { enabled: boolean; id: string; min: string; max: string }>>({});
 for (const row of props.view.modifiers ?? []) {
   const selected = props.view.selectedStats?.find(filter => filter.row === row.key);
-  choices[row.key] = { enabled: !!selected, id: selected?.id ?? row.preferredId ?? (row.candidates.length === 1 ? row.candidates[0]!.id : ''), min: selected?.min?.toString() ?? '', max: selected?.max?.toString() ?? '', expanded: false };
+  choices[row.key] = { enabled: !!selected, id: selected?.id ?? row.preferredId ?? (row.candidates.length === 1 ? row.candidates[0]!.id : ''), min: selected?.min?.toString() ?? '', max: selected?.max?.toString() ?? '' };
 }
 watch(choices, () => { favoriteSaved.value = false; }, { deep: true });
 const rows = computed(() => props.view.modifiers ?? []);
+const variantKey = ref<number | null>(null);
+const variantRow = computed(() => rows.value.find(row => row.key === variantKey.value));
+const variantPopup = ref<HTMLElement | null>(null);
+const variantStyle = ref({ left: '0px', top: '0px', visibility: 'hidden' as 'hidden' | 'visible' });
+let variantAnchor: HTMLElement | null = null;
+let variantInteractive = false;
+function setVariantInteractive(interactive: boolean): void {
+  if (variantInteractive === interactive) return;
+  variantInteractive = interactive;
+  void api.setInteractive?.(interactive);
+}
+function closeVariants(): void {
+  variantKey.value = null;
+  variantAnchor = null;
+  setVariantInteractive(false);
+}
+function placeVariants(): void {
+  if (!variantAnchor || !variantPopup.value) return;
+  const anchor = variantAnchor.getBoundingClientRect();
+  const panel = variantAnchor.closest('.price-panel')?.getBoundingClientRect();
+  if (panel && (anchor.bottom <= panel.top || anchor.top >= panel.bottom)) { closeVariants(); return; }
+  const { width, height } = variantPopup.value.getBoundingClientRect();
+  const gap = 4;
+  const below = window.innerHeight - anchor.bottom - 8;
+  const above = anchor.top - 8;
+  const top = height + gap <= below || below >= above ? anchor.bottom + gap : anchor.top - height - gap;
+  variantStyle.value = {
+    left: Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8)) + 'px',
+    top: Math.max(8, Math.min(top, window.innerHeight - height - 8)) + 'px',
+    visibility: 'visible',
+  };
+}
+function openVariants(key: number, event?: MouseEvent): void {
+  if (variantKey.value === key) { closeVariants(); return; }
+  const anchor = event?.currentTarget;
+  if (!(anchor instanceof HTMLElement)) return;
+  variantAnchor = anchor.closest<HTMLElement>('.price-filter-row') ?? anchor;
+  variantStyle.value.visibility = 'hidden';
+  variantKey.value = key;
+  void nextTick(placeVariants);
+}
+function closeVariantsOutside(event: Event): void {
+  if (variantKey.value !== null && event.target instanceof Node && !variantAnchor?.contains(event.target) && !variantPopup.value?.contains(event.target)) closeVariants();
+}
+function closeVariantsOnEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && variantKey.value !== null) { closeVariants(); event.stopPropagation(); }
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', closeVariantsOutside, true);
+  document.addEventListener('keydown', closeVariantsOnEscape, true);
+  document.addEventListener('scroll', placeVariants, true);
+  window.addEventListener('resize', placeVariants);
+});
+onBeforeUnmount(() => {
+  closeVariants();
+  document.removeEventListener('pointerdown', closeVariantsOutside, true);
+  document.removeEventListener('keydown', closeVariantsOnEscape, true);
+  document.removeEventListener('scroll', placeVariants, true);
+  window.removeEventListener('resize', placeVariants);
+});
 const displaySegments = (row: ItemStatRow) => row.candidates.some(candidate => /^property\.(lvl|str|dex|int)$/.test(candidate.id))
   ? highlightRequirements(row.segments ?? [{ text: row.text, tone: 'normal' as const }], props.view.characterStats) : row.segments;
 const selectedCandidate = (key: number) => rows.value.find(row => row.key === key)?.candidates.find(candidate => candidate.id === choices[key]?.id);
@@ -95,7 +158,7 @@ const presentationLines = computed(() => {
   for (const row of rows.value) if (!used.has(row.key)) lines.push({ key: 'stat-' + row.key, text: row.text, row });
   const grouped: typeof lines = []; let previous = ''; let previousAffix = '';
   for (const [index, line] of lines.entries()) {
-    const groupOf = (entry: typeof line) => entry.row?.affix?.kind ?? entry.row?.sourceKind ?? entry.sourceKind ?? (props.view.sourceItem?.rarity === 'unique' && entry.row && entry.row.propertyIndex === undefined && !entry.row.computed ? 'unique' : undefined) ?? (entry.row?.computed ? 'computed' : 'properties');
+    const groupOf = (entry: typeof line) => entry.row?.preferredId === corruptedProperty ? 'properties' : entry.row?.affix?.kind ?? entry.row?.sourceKind ?? entry.sourceKind ?? (props.view.sourceItem?.rarity === 'unique' && entry.row && entry.row.propertyIndex === undefined && !entry.row.computed ? 'unique' : undefined) ?? (entry.row?.computed ? 'computed' : 'properties');
     const group = line.separator ? groupOf(lines.slice(index + 1).find(next => !next.separator) ?? line) : groupOf(line);
     const key = group;
     if (line.separator && previous === group && ['prefix','suffix','implicit','unique'].includes(group)) continue;
@@ -137,16 +200,19 @@ function initializeRange(key: number): void {
   const choice = choices[key]!; const candidate = rangeCandidate(key);
   if (choice.enabled && candidate?.values.length === 1 && choice.min === '' && choice.max === '') { choice.min = String(candidate.values[0]); if (candidate.type === 'gem-sockets') choice.max = choice.min; }
 }
-function toggle(key: number): void {
+function toggle(key: number, event?: MouseEvent): void {
   if (busy.value) return;
   const row = rows.value.find(row => row.key === key); if (!row?.candidates.length) return;
   const choice = choices[key]!; choice.enabled = !choice.enabled;
   if (choice.enabled) editingCombined.value = key;
-  if (choice.enabled) { choice.expanded = !choice.id; initializeRange(key); }
+  if (choice.enabled) {
+    if (!choice.id) openVariants(key, event);
+    initializeRange(key);
+  } else if (variantKey.value === key) closeVariants();
   error.value = '';
 }
 function choose(key: number, id: string): void {
-  const choice = choices[key]!; choice.id = id; choice.expanded = false;
+  const choice = choices[key]!; choice.id = id; closeVariants();
   if (selectedCandidate(key)?.values.length !== 1) { choice.min = ''; choice.max = ''; }
   initializeRange(key); error.value = '';
 }
@@ -199,6 +265,10 @@ async function search(baseOnly = false, favorite = false): Promise<void> {
       <GemSockets v-if="view.sourceItem?.rarity === 'gem' && view.sourceItem.sockets !== undefined" :count="view.sourceItem.sockets" :label="t('price.supportSockets')" />
     </header>
     <p v-if="view.sourceItem" class="price-item-class">{{ view.sourceItem.itemClass }}</p>
+    <aside v-if="view.sourceItem?.dangerMods?.length" class="waystone-warning" role="status">
+      <strong>{{ t('endgame.waystone.warning') }}</strong>
+      <ul><li v-for="mod in view.sourceItem.dangerMods" :key="mod">{{ mod }}</li></ul>
+    </aside>
     <template v-for="line in presentationLines" :key="line.key">
       <div v-if="line.separator" :class="'group-' + line.group" class="price-item-separator" aria-hidden="true"></div>
       <div v-else-if="line.parts" class="price-filter-combined" :class="{ active: line.parts.some(part => choices[part.key]?.enabled) }">
@@ -208,25 +278,31 @@ async function search(baseOnly = false, favorite = false): Promise<void> {
       <p v-else-if="!line.row" class="price-item-info" :class="{ implicit: line.sourceKind === 'implicit' }"><span v-if="line.sourceKind === 'implicit' && line.showGroupLabel" class="price-affix-badge implicit-badge" :title="t('price.filters.kind.implicit')">{{ t('price.affix.implicitShort') }}</span><template v-if="line.segments?.length"><span v-for="(segment, index) in line.segments" :key="index" :class="'source-text-' + segment.tone">{{ segment.text }}</span></template><template v-else>{{ line.text }}</template></p>
       <template v-else v-for="row in [line.row]" :key="row.key">
     <div class="price-filter-row" :class="{ active: choices[row.key]!.enabled, unavailable: !row.candidates.length, implicit: row.sourceKind === 'implicit', 'item-property': selectedCandidate(row.key)?.id.startsWith('property.'), 'affix-prefix': row.affix?.kind === 'prefix', 'affix-suffix': row.affix?.kind === 'suffix', 'computed-property': row.computed }" :data-stat-row="row.key">
-      <div class="price-filter-line">
-        <button class="price-property-toggle" :title="!row.candidates.length ? t(row.computed ? 'price.dps.unavailable' : 'price.filters.unknown') : selectedCandidate(row.key)?.values.length !== 1 ? t(selectedCandidate(row.key)?.type === 'base-skill' ? 'price.filters.baseSkill' : 'price.filters.presence') : undefined" :aria-pressed="choices[row.key]!.enabled" :disabled="busy || !row.candidates.length" @click="toggle(row.key)"><span v-if="row.affix && line.showGroupLabel" class="price-affix-badge" :title="t('price.affix.' + row.affix.kind) + ': ' + row.affix.affix + (row.affix.tier === null ? '' : ' · T' + row.affix.tier)">{{ t('price.affix.' + row.affix.kind) }}</span><span v-else-if="row.sourceKind === 'implicit' && line.showGroupLabel" class="price-affix-badge implicit-badge" :title="t('price.filters.kind.implicit')">{{ t('price.affix.implicitShort') }}</span><span v-else-if="line.group === 'unique' && line.showGroupLabel" class="price-affix-badge">{{ t('price.affix.unique') }}</span><span class="price-property-text"><template v-if="row.segments?.length"><span v-for="(segment, index) in displaySegments(row)" :key="index" :class="'source-text-' + segment.tone">{{ segment.text }}</span></template><template v-else>{{ row.text }}</template></span><span v-if="line.showTier && row.affix?.tier !== null && row.affix?.tier !== undefined" class="price-affix-tier" :title="row.affix.affix">T{{ row.affix.tier }}</span></button>
+      <div class="price-filter-line" :class="{ 'has-variants': row.candidates.length > 1 && !row.preferredId }">
+        <button class="price-property-toggle" :title="!row.candidates.length ? t(row.computed ? 'price.dps.unavailable' : 'price.filters.unknown') : selectedCandidate(row.key)?.values.length !== 1 && selectedCandidate(row.key)?.type !== 'corrupted' ? t(selectedCandidate(row.key)?.type === 'base-skill' ? 'price.filters.baseSkill' : 'price.filters.presence') : undefined" :aria-pressed="choices[row.key]!.enabled" :disabled="busy || !row.candidates.length" @click="toggle(row.key, $event)"><span v-if="row.affix && line.showGroupLabel" class="price-affix-badge" :title="t('price.affix.' + row.affix.kind) + ': ' + row.affix.affix + (row.affix.tier === null ? '' : ' · T' + row.affix.tier)">{{ t('price.affix.' + row.affix.kind) }}</span><span v-else-if="row.sourceKind === 'implicit' && line.showGroupLabel" class="price-affix-badge implicit-badge" :title="t('price.filters.kind.implicit')">{{ t('price.affix.implicitShort') }}</span><span v-else-if="line.group === 'unique' && line.showGroupLabel" class="price-affix-badge">{{ t('price.affix.unique') }}</span><span class="price-property-text"><template v-if="row.segments?.length"><span v-for="(segment, index) in displaySegments(row)" :key="index" :class="'source-text-' + segment.tone">{{ segment.text }}</span></template><template v-else>{{ row.text }}</template></span></button>
         <div v-if="choices[row.key]!.enabled && rangeCandidate(row.key)?.values.length === 1" class="price-filter-range" @click.stop>
           <label>{{ t('price.filters.from') }}<input :value="choices[row.key]!.min" type="number" :step="numericStep(row.key)" :min="isLevel(row.key) ? 1 : undefined" @input="setBound(row.key, 'min', $event)" :aria-label="t('price.filters.from') + ': ' + row.text" :disabled="busy" @pointerdown="inputFocus" @blur="api.setPriceInputFocus(false)" @keydown.esc="($event.target as HTMLInputElement).blur()" /></label>
           <label>{{ t('price.filters.to') }}<input :value="choices[row.key]!.max" type="number" :step="numericStep(row.key)" :min="isLevel(row.key) ? 1 : undefined" @input="setBound(row.key, 'max', $event)" :aria-label="t('price.filters.to') + ': ' + row.text" :disabled="busy" @pointerdown="inputFocus" @blur="api.setPriceInputFocus(false)" @keydown.esc="($event.target as HTMLInputElement).blur()" /></label>
         </div>
+        <button v-if="choices[row.key]!.enabled && row.candidates.length > 1 && !row.preferredId" class="price-variant-toggle" :aria-expanded="variantKey === row.key" :disabled="busy" @click="openVariants(row.key, $event)">{{ selectedCandidate(row.key) ? statKindLabel(selectedCandidate(row.key)!.type, t) : t('price.filters.choose') }}</button>
+        <span v-if="line.showTier && row.affix?.tier !== null && row.affix?.tier !== undefined" class="price-affix-tier" :title="row.affix.affix">T{{ row.affix.tier }}</span>
       </div>
       <template v-if="choices[row.key]!.enabled">
-        <button v-if="row.candidates.length > 1 && !row.preferredId" class="price-variant-toggle" :aria-expanded="choices[row.key]!.expanded" :disabled="busy" @click="choices[row.key]!.expanded = !choices[row.key]!.expanded">{{ selectedCandidate(row.key) ? t('price.filters.kind.' + selectedCandidate(row.key)!.type) : t('price.filters.choose') }}</button>
-        <div v-if="row.candidates.length > 1 && !row.preferredId && choices[row.key]!.expanded" class="price-variant-options" role="group" :aria-label="t('price.filters.choose')">
-          <button v-for="candidate in row.candidates" :key="candidate.id" :data-stat-id="candidate.id" :aria-pressed="choices[row.key]!.id === candidate.id" :title="candidate.id" :disabled="busy" @click="choose(row.key, candidate.id)">{{ t('price.filters.kind.' + candidate.type) }} · {{ candidate.text }}</button>
-        </div>
-        <p v-if="selectedCandidate(row.key) && selectedCandidate(row.key)?.values.length !== 1" class="status price-property-note">{{ t(selectedCandidate(row.key)?.type === 'base-skill' ? 'price.filters.baseSkill' : 'price.filters.presence') }}</p>
+        <p v-if="selectedCandidate(row.key) && selectedCandidate(row.key)?.values.length !== 1 && selectedCandidate(row.key)?.type !== 'corrupted'" class="status price-property-note">{{ t(selectedCandidate(row.key)?.type === 'base-skill' ? 'price.filters.baseSkill' : 'price.filters.presence') }}</p>
       </template>
     </div>
       </template>
     </template>
     <p v-if="!rows.length" class="status">{{ t('price.filters.empty') }}</p>
   </section>
+    <Teleport to="body">
+      <div v-if="variantRow" ref="variantPopup" class="price-variant-options" :style="variantStyle" role="group" :aria-label="t('price.filters.choose')"
+        @mouseenter="setVariantInteractive(true)" @mouseleave="setVariantInteractive(false)">
+        <button v-for="candidate in variantRow.candidates" :key="candidate.id" :data-stat-id="candidate.id"
+          :aria-pressed="choices[variantRow.key]!.id === candidate.id" :title="candidate.id" :disabled="busy"
+          @click="choose(variantRow.key, candidate.id)">{{ statKindLabel(candidate.type, t) }} · {{ candidate.text }}</button>
+      </div>
+    </Teleport>
     <div class="buttons price-filter-actions"><button :disabled="busy || favoriteSaving" @click="search(false)">{{ t(busy ? 'price.filters.searching' : 'price.filters.search') }}</button><button :disabled="busy || favoriteSaving" @click="search(true)">{{ t('price.filters.base') }}</button><InfoTip :text="t('price.filters.clickHint')" :label="t('price.info.properties')" /><button class="favorite-add" :disabled="busy || favoriteSaving || view.searchVersion === undefined" :title="t('favorites.add')" :aria-label="t('favorites.add')" @click="search(false, true)">{{ favoriteSaved ? '★' : '☆' }}</button><button class="favorites-open" @click="openFavorites">★ {{ t('favorites.short') }}</button></div>
     <div class="buttons price-filter-actions"><button :disabled="busy || templateSaving" @click="templateDialog = !templateDialog">{{ l('Сохранить шаблон', 'Save template') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'templates'" @click="showTools('templates')">{{ l('Шаблоны', 'Templates') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'excluded'" @click="showTools('excluded')">{{ l('Исключённые продавцы', 'Excluded sellers') }}</button></div>
     <form v-if="templateDialog" class="favorite-save-dialog" @submit.prevent="saveTemplate">

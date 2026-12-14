@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import EndgameTools from './EndgameTools.vue';
+import { defaultEndgame } from '../core/features/endgame';
 import { defaultFarmSettings } from '../core/features/farm-journal';
 import { defaultAreaGuide } from '../core/features/area-guide';
+import ItemFrameOrnament from './ItemFrameOrnament.vue';
 import UpdateNotice from './UpdateNotice.vue';
 import FavoriteSearches from './FavoriteSearches.vue';
 import SearchToolsManager from './SearchToolsManager.vue';
@@ -95,7 +98,9 @@ function previewLanguage(): void {
 
 const form = reactive({
   areaGuide: { ...defaultAreaGuide },
+  windowOpacity: 90,
   farm: { ...defaultFarmSettings },
+  endgame: defaultEndgame(),
   uiLanguage: 'auto' as 'auto' | Lang,
   league: '',
   manualInstallDir: '',
@@ -175,7 +180,9 @@ function apply(model: SettingsModel): void {
   form.manualInstallDir = model.manualInstallDir ?? '';
   form.readLog = model.gameFiles.readLog;
   form.areaGuide = { ...defaultAreaGuide, ...model.areaGuide };
+  form.windowOpacity = model.windowOpacity ?? 90;
   form.farm = { ...defaultFarmSettings, ...model.farm };
+  form.endgame = model.endgame ?? defaultEndgame();
   form.readConfig = model.gameFiles.readConfig;
   form.priceCheckEnabled = model.priceCheckEnabled;
   form.openSettingsHotkey = model.openSettingsHotkey ?? model.hotkeys.openSettings ?? 'Shift+Space';
@@ -287,7 +294,9 @@ async function save(): Promise<void> {
       uiLanguage: form.uiLanguage,
       league: form.league,
       areaGuide: { ...form.areaGuide },
+      windowOpacity: form.windowOpacity,
       farm: { ...form.farm },
+      endgame: form.endgame,
       gameFiles: { readLog: form.readLog, readConfig: form.readConfig },
       pricePlacement: form.pricePlacement,
       manualInstallDir: form.manualInstallDir.trim() === '' ? null : form.manualInstallDir.trim(),
@@ -354,13 +363,13 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
 <template>
   <div class="settings settings-shell" :data-language="lang">
     <aside class="settings-sidebar">
-      <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" />MarketRitual<small>{{ form.openSettingsHotkey.split('+').join(' + ') }}</small></div>
+      <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" /><span>{{ t('app.title') }}</span><small>{{ form.openSettingsHotkey.split('+').join(' + ') }}</small></div>
       <nav class="settings-nav" role="tablist" aria-orientation="vertical" :aria-label="t('settings.title')">
         <button v-for="tab in settingsTabs" :id="'settings-tab-' + tab" :key="tab" role="tab" :aria-controls="'settings-panel-' + tab" :aria-selected="activeTab === tab" :tabindex="activeTab === tab ? 0 : -1" :class="{ active: activeTab === tab }" @click="activeTab = tab" @keydown="onTabKey($event, tab)">{{ t('settings.tab.' + tab) }}</button>
       </nav>
     </aside>
     <main class="settings-main">
-      <header class="settings-header"><h1>{{ t('settings.tab.' + activeTab) }}</h1><span class="muted">{{ t('settings.title') }}</span></header>
+      <header class="settings-header"><ItemFrameOrnament variant="rare" class="settings-header-ornament" /><h1>{{ t('settings.tab.' + activeTab) }}</h1><span class="muted">{{ t('settings.title') }}</span></header>
       <div class="settings-content">
         <UpdateNotice v-if="activeTab !== 'about'" compact :t="t" />
         <p v-if="loadError" class="status warn">{{ loadError }}</p>
@@ -433,21 +442,44 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <HotkeyInput v-model="form.openMarketHotkey" :t="t" />
             <button type="button" class="market-open" @click="api.showMarketSearch()">{{ t('marketSearch.open') }}</button>
           </section>
-          <section v-else-if="activeTab === 'campaign'">
-            <h2>{{ t('areaGuide.title') }}</h2>
-            <label class="check"><input v-model="form.areaGuide.enabled" type="checkbox" />{{ t('areaGuide.enable') }}</label>
-            <template v-if="form.areaGuide.enabled">
-              <p class="status">{{ t(form.readLog ? 'areaGuide.hint' : 'areaGuide.logRequired') }}</p>
-              <label class="check"><input v-model="form.areaGuide.showBosses" type="checkbox" />{{ t('areaGuide.showBosses') }}</label>
-              <label>{{ t('areaGuide.opacity', { value: form.areaGuide.opacity }) }}<input v-model.number="form.areaGuide.opacity" type="range" min="30" max="100" step="1" /></label>
-            </template>
-            <h2>{{ t('farm.title') }}</h2>
-            <label class="check"><input v-model="form.farm.enabled" type="checkbox" />{{ t('farm.enable') }}</label>
-            <template v-if="form.farm.enabled">
-              <p class="status">{{ t(form.readLog ? 'farm.hint' : 'areaGuide.logRequired') }}</p>
-              <label>{{ t('areaGuide.opacity', { value: form.farm.opacity }) }}<input v-model.number="form.farm.opacity" type="range" min="30" max="100" step="1" /></label>
-            </template>
-            <CampaignRewards :language="campaignLanguage" :t="campaignLabel" />
+          <section v-else-if="activeTab === 'campaign'" class="campaign-settings">
+            <div class="campaign-settings-group" role="group" aria-labelledby="campaign-group-campaign">
+              <h2 id="campaign-group-campaign">{{ t('settings.campaignGroup.campaign') }}</h2>
+              <details>
+                <summary>{{ t('areaGuide.title') }}</summary>
+                <div class="campaign-settings-body">
+                  <label class="check"><input v-model="form.areaGuide.enabled" type="checkbox" />{{ t('areaGuide.enable') }}</label>
+                  <template v-if="form.areaGuide.enabled">
+                    <p class="status">{{ t(form.readLog ? 'areaGuide.hint' : 'areaGuide.logRequired') }}</p>
+                    <label class="check"><input v-model="form.areaGuide.showBosses" type="checkbox" />{{ t('areaGuide.showBosses') }}</label>
+                    <label>{{ t('areaGuide.opacity', { value: form.areaGuide.opacity }) }}<input v-model.number="form.areaGuide.opacity" type="range" min="30" max="100" step="1" /></label>
+                  </template>
+                </div>
+              </details>
+              <details>
+                <summary>{{ campaignLabel('campaignRewards.title') }}</summary>
+                <div class="campaign-settings-body">
+                  <CampaignRewards :language="campaignLanguage" :t="campaignLabel" />
+                </div>
+              </details>
+            </div>
+            <div class="campaign-settings-group" role="group" aria-labelledby="campaign-group-farm">
+              <h2 id="campaign-group-farm">{{ t('settings.campaignGroup.farm') }}</h2>
+              <details>
+                <summary>{{ t('farm.title') }}</summary>
+                <div class="campaign-settings-body">
+                  <label class="check"><input v-model="form.farm.enabled" type="checkbox" />{{ t('farm.enable') }}</label>
+                  <template v-if="form.farm.enabled">
+                    <p class="status">{{ t(form.readLog ? 'farm.hint' : 'areaGuide.logRequired') }}</p>
+                    <label>{{ t('areaGuide.opacity', { value: form.farm.opacity }) }}<input v-model.number="form.farm.opacity" type="range" min="30" max="100" step="1" /></label>
+                  </template>
+                </div>
+              </details>
+            </div>
+            <div class="campaign-settings-group" role="group" aria-labelledby="campaign-group-endgame">
+              <h2 id="campaign-group-endgame">{{ t('settings.campaignGroup.endgame') }}</h2>
+              <EndgameTools v-model="form.endgame" :t="t" />
+            </div>
           </section>
           <section v-else-if="activeTab === 'game'">
             <h2>{{ t('section.client') }}</h2>
@@ -456,6 +488,8 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <GameInfo :snapshot="snapshot" :t="t" />
           </section>
           <section v-else-if="activeTab === 'overlay'">
+            <label>{{ t('settings.windowOpacity', { value: form.windowOpacity }) }}<input v-model.number="form.windowOpacity" type="range" min="30" max="100" step="1" /></label>
+            <p class="status">{{ t('settings.windowOpacityHint') }}</p>
             <h2>{{ t('settings.section.window') }}</h2>
             <p class="status">{{ t('window.' + (snapshot?.windowState.source ?? 'unavailable')) }}</p>
             <p v-if="snapshot?.gameWindow" class="status">X: {{ snapshot.gameWindow.x }} · Y: {{ snapshot.gameWindow.y }} · {{ snapshot.gameWindow.width }} × {{ snapshot.gameWindow.height }}</p>
@@ -513,8 +547,8 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
           </template>
           <section v-else-if="activeTab === 'about'" class="about-app">
             <header class="about-app-header">
-              <img :src="appIcon" class="about-app-icon" alt="MarketRitual" />
-              <div class="about-app-intro"><h2>MarketRitual</h2><p>{{ t('about.description') }}</p></div>
+              <img :src="appIcon" class="about-app-icon" alt="" />
+              <div class="about-app-intro"><h2>{{ t('app.title') }}</h2><p>{{ t('about.description') }}</p></div>
             </header>
             <dl class="about-details">
               <dt>{{ t('about.developer') }}</dt><dd>Nicolayka</dd>

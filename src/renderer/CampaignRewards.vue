@@ -37,7 +37,6 @@ onUnmounted(() => { stopped = true; clearTimeout(timer); });
 </script>
 
 <template>
-  <h2>{{ t('campaignRewards.title') }}</h2>
   <p class="status">{{ t('campaignRewards.hint') }}</p>
   <label>
     {{ t('campaignRewards.filter') }}

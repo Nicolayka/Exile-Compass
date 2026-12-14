@@ -32,10 +32,11 @@ async function applyGameAutostart(enabled: boolean): Promise<void> {
   const runValue = nativeWatcher ? '"' + exePath + '" --watch-game' : '"' + ps + '" ' + args.join(' ');
   const key = String.raw`HKCU:\Software\Microsoft\Windows\CurrentVersion\Run`;
   const registration = enabled
-    ? '$ErrorActionPreference = \'Stop\'; if (-not (Test-Path -LiteralPath ' + literal(key) + ')) { New-Item -Path ' + literal(key) + ' | Out-Null }; Set-ItemProperty -LiteralPath ' + literal(key) + " -Name 'MarketRitualGameLauncher' -Value " + literal(runValue)
-    : '$ErrorActionPreference = \'Stop\'; if (Get-ItemProperty -LiteralPath ' + literal(key) + " -Name 'MarketRitualGameLauncher' -ErrorAction SilentlyContinue) { Remove-ItemProperty -LiteralPath " + literal(key) + " -Name 'MarketRitualGameLauncher' }";
+    ? '$ErrorActionPreference = \'Stop\'; if (-not (Test-Path -LiteralPath ' + literal(key) + ')) { New-Item -Path ' + literal(key) + ' | Out-Null }; Set-ItemProperty -LiteralPath ' + literal(key) + " -Name 'ExileCompassGameLauncher' -Value " + literal(runValue)
+    : '$ErrorActionPreference = \'Stop\'; if (Get-ItemProperty -LiteralPath ' + literal(key) + " -Name 'ExileCompassGameLauncher' -ErrorAction SilentlyContinue) { Remove-ItemProperty -LiteralPath " + literal(key) + " -Name 'ExileCompassGameLauncher' }";
+  const removeLegacy = "; if (Get-ItemProperty -LiteralPath " + literal(key) + " -Name 'MarketRitualGameLauncher' -ErrorAction SilentlyContinue) { Remove-ItemProperty -LiteralPath " + literal(key) + " -Name 'MarketRitualGameLauncher' }";
   try {
-    await new Promise<void>((resolve, reject) => execFile(ps, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', powershellCommand(registration)], { windowsHide: true, timeout: 15000 }, error => error ? reject(new Error('Could not update game autostart')) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(ps, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', powershellCommand(registration + removeLegacy)], { windowsHide: true, timeout: 15000 }, error => error ? reject(new Error('Could not update game autostart')) : resolve()));
   } catch (error) {
     if (previous) fs.writeFileSync(configPath, previous); else fs.writeFileSync(configPath, JSON.stringify({ enabled: false }), 'utf8');
     throw error;

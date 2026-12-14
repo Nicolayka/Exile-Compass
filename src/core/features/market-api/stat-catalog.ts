@@ -1,5 +1,5 @@
 import { compileStatTemplate as compile } from './stat-values';
-import { propertyKey, firstNumber, meanDamage, requirementProperties, weaponDamage, isWeapon, propertyFilters } from '../price-check/item-properties';
+import { propertyKey, firstNumber, meanDamage, requirementProperties, weaponDamage, isWeapon, propertyFilters, corruptedProperty } from '../price-check/item-properties';
 import { copiedGemSockets } from '../price-check/gem-sockets';
 import { normalizeRarity, type ItemModGroup } from '../price-check/item-parser';
 import { itemSourceKinds, type ItemSourceKind } from '../price-check/item-sources';
@@ -75,8 +75,10 @@ export function matchItemStats(item: ParsedItem, catalog: StatCatalog = bundledS
     const displayText = segments.map(segment => segment.text).join('');
     const clean = normalized(displayText.replace(/(?<=\d)\(\s*[+-]?\d+(?:[.,]\d+)?\s*[-–]\s*[+-]?\d+(?:[.,]\d+)?\s*\)/g, ''));
     let candidates: StatCandidate[] = [];
+    const corruption = !source.known && /^(?:corrupted|оскверн[её]но?)$/iu.test(source.text.trim());
+    if (corruption) candidates.push({ id: corruptedProperty, text: source.text, type: 'corrupted', values: [] });
     if (source.property && source.value !== undefined) candidates.push({ id: 'property.' + source.property, text: source.text, type: source.level ? 'item-level' : 'property', values: [source.value] });
-    for (const candidate of source.property ? [] : index.get(shape(clean)) ?? []) {
+    for (const candidate of source.property || corruption ? [] : index.get(shape(clean)) ?? []) {
       const { entry } = candidate;
       candidate.pattern ??= compile(normalized(entry.text));
       const match = candidate.pattern.exec(clean);
