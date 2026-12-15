@@ -22,6 +22,20 @@ import { itemCapturePort } from '../../src/main/item-capture';
 beforeEach(() => { vi.clearAllMocks(); native.keyTap.mockReset(); native.keyToggle.mockReset(); native.foreground = true; native.cursor = { x: 1500, y: 500 }; native.held.clear(); native.ownerPid = 321; native.owner = 123n; });
 
 describe('native item capture adapter (all OS calls mocked)', () => {
+  it('keeps C pressed long enough for the game to sample it, then releases every injected key', async () => {
+    vi.useFakeTimers();
+    try {
+      const port = itemCapturePort(() => true);
+      const pending = port.sendCopy(port.target()!);
+      await vi.advanceTimersByTimeAsync(40);
+      expect(native.keyToggle).toHaveBeenLastCalledWith(46, 'down');
+      await vi.advanceTimersByTimeAsync(79);
+      expect(native.keyToggle).not.toHaveBeenCalledWith(46, 'up');
+      await vi.advanceTimersByTimeAsync(41);
+      expect(await pending).toBe(true);
+      expect(native.keyToggle.mock.calls.slice(-3)).toEqual([[46, 'up'], [56, 'up'], [29, 'up']]);
+    } finally { vi.useRealTimers(); }
+  });
   it('holds advanced-copy modifiers across frames and releases them before returning', async () => {
     const port = itemCapturePort(() => true);
     const target = port.target()!;
@@ -29,8 +43,8 @@ describe('native item capture adapter (all OS calls mocked)', () => {
     expect(native.keyTap).not.toHaveBeenCalled();
     expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down']]);
     expect(await pending).toBe(true);
-    expect(native.keyTap).toHaveBeenCalledExactlyOnceWith(46);
-    expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down'], [56, 'up'], [29, 'up']]);
+    expect(native.keyTap).not.toHaveBeenCalled();
+    expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down'], [46, 'down'], [46, 'up'], [56, 'up'], [29, 'up']]);
     expect(port.clipboardSequence()).toBe(10);
     expect(port.clipboardOwnerProcess()).toBe(321);
   });
@@ -44,9 +58,9 @@ describe('native item capture adapter (all OS calls mocked)', () => {
   });
   it('releases injected keys on input failure and distinguishes an unknown owner process', async () => {
     const port = itemCapturePort(() => true); const target = port.target()!;
-    native.keyTap.mockImplementation(() => { throw new Error('native input failure'); });
+    native.keyToggle.mockImplementation((key, action) => { if (key === 46 && action === 'down') throw new Error('native input failure'); });
     expect(await port.sendCopy(target)).toBe(false);
-    expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down'], [46, 'up'], [56, 'up'], [29, 'up']]);
+    expect(native.keyToggle.mock.calls).toEqual([[29, 'down'], [56, 'down'], [46, 'down'], [46, 'up'], [56, 'up'], [29, 'up']]);
     native.ownerPid = 0; expect(port.clipboardOwnerProcess()).toBe(-1);
     native.owner = null; expect(port.clipboardOwnerProcess()).toBeNull();
   });

@@ -8,12 +8,15 @@ import App from '../../src/renderer/App.vue';
 import KeyPairInput from '../../src/renderer/KeyPairInput.vue';
 import type { OverlayApi, PriceCheckView, StashFrameView } from '../../src/shared/ipc';
 import { settingsModel, gameSnapshot, emptyTrade } from './settings-fixtures';
+import { playNotificationSound } from '../../src/renderer/notification-audio';
+vi.mock('../../src/renderer/notification-audio', () => ({ playNotificationSound: vi.fn(), stopNotificationSound: vi.fn() }));
 
 let wrapper: VueWrapper | null = null;
 let frameHandler: ((value: StashFrameView | null) => void) | null = null;
 let clearHandler: (() => void) | null = null;
 let priceHandler: ((value: PriceCheckView) => void) | null = null;
 const api = {
+  openModule: vi.fn(),
   openSupport: vi.fn(),
   whisperPrice: vi.fn(), leagues: vi.fn(),
   refinePrice: vi.fn(), setPricePanelBounds: vi.fn(), setPriceInputFocus: vi.fn(), closePrice: vi.fn(),
@@ -24,6 +27,7 @@ const api = {
   onPriceClear: vi.fn(), onDemoCard: vi.fn(), onPriceResult: vi.fn(), setContentVisible: vi.fn(), setInteractive: vi.fn(),
   baseCatalogs: vi.fn(), stashCapture: vi.fn(), showOffers: vi.fn(), setPanelPosition: vi.fn(),
   showMarketSearch: vi.fn(), onShowMarketSearch: vi.fn(), setMarketInputFocus: vi.fn(),
+  onModuleShortcut: vi.fn(),
   markChangelogSeen: vi.fn().mockResolvedValue(undefined),
   marketCatalog: vi.fn(), runMarketSearch: vi.fn(),
 };
@@ -42,8 +46,78 @@ beforeEach(() => {
 });
 afterEach(() => { wrapper?.unmount(); wrapper = null; vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = ''; });
 async function settings() { wrapper = mount(SettingsView); await flushPromises(); return wrapper; }
+it('puts quick menu and layouts above their relevant settings and links them to shortcut editing',async()=>{
+ const view=await settings();
+ const quick=view.get('[data-module-launch="quick"]');
+ expect(quick.element.parentElement?.firstElementChild).toBe(quick.element);
+ expect(quick.element.closest('section')?.querySelector('h2')?.textContent).not.toContain('Язык');
+ await quick.get('button').trigger('click');expect(api.openModule).toHaveBeenLastCalledWith('quick');
+ await view.get('#settings-tab-overlay').trigger('click');
+ const layouts=view.get('[data-module-launch="layouts"]');
+ expect(layouts.element.parentElement?.firstElementChild).toBe(layouts.element);
+ await layouts.get('button').trigger('click');expect(api.openModule).toHaveBeenLastCalledWith('layouts');
+ await layouts.findAll('button')[1]!.trigger('click');
+ expect(view.get('#settings-tab-general').attributes('aria-selected')).toBe('true');
+ expect(view.findAll('[data-shortcut]').slice(0,2).map(node=>node.attributes('data-shortcut'))).toEqual(['quick','layouts']);
+});
+it('previews the selected notification sound and volume before saving both settings', async () => {
+  const view = await settings();
+  await view.get('#settings-tab-trading').trigger('click');
+  const preset = view.findAll('select').find(node => node.find('option[value="chime"]').exists())!;
+  await preset.setValue('chime');
+  expect(playNotificationSound).toHaveBeenLastCalledWith(0.6, 'chime');
+  await view.get('input[type="range"][max="1"]').setValue('0.25');
+  expect(playNotificationSound).toHaveBeenLastCalledWith(0.25, 'chime');
+  expect(view.text()).toContain('25%');
+  expect(api.updateSettings).not.toHaveBeenCalled();
+  await view.get('.settings-footer button').trigger('click');
+  await flushPromises();
+  expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ sound: { enabled: true, volume: 0.25, preset: 'chime' } }));
+});
 
 describe('vertical settings pages', () => {
+  it('switches fixed subtabs in Tools, Campaign and Price without losing input', async () => {
+    const view = await settings();
+    await view.get('#settings-tab-tools').trigger('click');
+    expect(view.findAll('.settings-subtabs button').map(button => button.text())).toEqual(['Помощник крафта', 'Инстилляция', 'Фильтр добычи', 'План экипировки']);
+    await view.get('.settings-subtabs button:nth-child(3)').trigger('click');
+    expect(view.get('.filter-editor').isVisible()).toBe(true);
+    expect((view.get('.craft-tool').element.parentElement as HTMLElement).style.display).toBe('none');
+    await view.get('#settings-tab-campaign').trigger('click');
+    expect(view.findAll('.settings-subtabs button').map(button => button.text())).toEqual(['Кампания', 'Дневник фарма', 'Эндгейм']);
+    await view.get('.settings-subtabs button:last-child').trigger('click');
+    expect(view.get('[aria-labelledby="campaign-group-endgame"]').isVisible()).toBe(true);
+    expect((view.get('[aria-labelledby="campaign-group-campaign"]').element as HTMLElement).style.display).toBe('none');
+    await view.get('#settings-tab-trading').trigger('click'); await view.get('[data-subtab="price"]').trigger('click');
+    await view.get('input[max="10"]').setValue('6');
+    await view.get('.settings-price-subtabs button:last-child').trigger('click');
+    await view.get('.settings-price-subtabs button:first-child').trigger('click');
+    expect((view.get('input[max="10"]').element as HTMLInputElement).value).toBe('6');
+  });
+  it('saves module shortcuts in General and starts price and stash groups collapsed', async () => {
+    const view = await settings();
+    expect(view.findAll('.settings-subtabs button').map(button => button.text())).toEqual(['Приложение', 'Игра и файлы', 'Горячие клавиши']);
+    await view.get('.settings-subtabs button:last-child').trigger('click');
+    const crafting = view.get('[data-shortcut="crafting"]');
+    const keys = crafting.findAll('select');
+    await keys[0]!.setValue('Alt'); await keys[1]!.setValue('F6');
+    await view.get('[data-shortcut="atlas"] > button').trigger('click');
+    await view.get('.settings-footer button').trigger('click'); await flushPromises();
+    expect(api.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ moduleHotkeys: expect.objectContaining({ crafting: 'Alt+F6', atlas: '' }) }));
+    await view.get('#settings-tab-trading').trigger('click'); await view.get('[data-subtab="price"]').trigger('click');
+    expect(view.findAll('#settings-panel-price > section > details').every(details => !(details.element as HTMLDetailsElement).open)).toBe(true);
+    await view.get('#settings-tab-trading').trigger('click'); await view.get('.settings-subtabs button:last-child').trigger('click');
+    await view.findAll('button').find(button => button.text() === 'Добавить вкладку')!.trigger('click');
+    expect((view.get('.stash-profile').element as HTMLDetailsElement).open).toBe(false);
+    api.onModuleShortcut.mock.calls[0]![0]('filter');
+    await flushPromises();
+    expect(view.get('#settings-tab-tools').attributes('aria-selected')).toBe('true');
+    expect(view.get('[data-module-section="filter"]').isVisible()).toBe(true);
+    api.onModuleShortcut.mock.calls[0]![0]('stash'); await flushPromises();
+    expect(view.get('#settings-tab-trading').attributes('aria-selected')).toBe('true');
+    expect(view.find('#settings-tab-stash').exists()).toBe(false);
+    expect(view.get('.settings-subtabs button:last-child').attributes('aria-selected')).toBe('true');
+  });
   it('saves edited trade messages and can restore defaults', async () => {
     const view = await settings();
     await view.get('#settings-tab-trading').trigger('click');
@@ -60,12 +134,14 @@ describe('vertical settings pages', () => {
   });
   it('opens the search panel from settings', async () => {
     const view = await settings();
-    await view.get('#settings-tab-market').trigger('click');
-    expect(view.get('.hotkey-input output').text()).toBe('Shift + R');
-    await view.get('.hotkey-input button').trigger('click');
+    await view.get('.settings-subtabs button:last-child').trigger('click');
+    const marketKeys = view.findAll('.settings-shortcuts > details')[2]!;
+    expect(marketKeys.get('.hotkey-input output').text()).toBe('Shift + R');
+    await marketKeys.get('.hotkey-input button').trigger('click');
     await view.get('.key-pair-capture').trigger('keydown', { code: 'KeyT', shiftKey: true });
     await view.get('.settings-footer button').trigger('click');
     expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ openMarketHotkey: 'Shift+T' }));
+    await view.get('#settings-tab-trading').trigger('click'); await view.get('[data-subtab="market"]').trigger('click');
     await view.get('.market-open').trigger('click');
     expect(api.showMarketSearch).toHaveBeenCalledOnce();
   });
@@ -164,22 +240,23 @@ describe('vertical settings pages', () => {
     expect(api.closePrice).toHaveBeenCalledWith('imported');
     expect(view.find('.market-results').exists()).toBe(false);
   });
-  it('starts on General with ten vertical tabs and no in-game key display', async () => {
+  it('starts on General with eight vertical tabs and no in-game key display', async () => {
     const view = await settings();
     expect(view.get('[role="tablist"]').attributes('aria-orientation')).toBe('vertical');
-    expect(view.findAll('[role="tab"]')).toHaveLength(10);
+    expect(view.findAll('.settings-nav [role="tab"]')).toHaveLength(8);
+    expect(view.findAll('.settings-subtabs [role="tab"]')).toHaveLength(3);
     expect(view.get('#settings-tab-general').attributes('aria-selected')).toBe('true');
     expect(view.text()).toContain('Shift + Space');
     expect(view.text()).not.toContain('Клавиши в игре');
     expect(view.find('.game-info').exists()).toBe(false);
     await view.get('#settings-tab-campaign').trigger('click');
-    expect(view.get('[role="tabpanel"]').text()).toContain('Дневник фарма');
+    expect(view.get('.settings-subtabs').text()).toContain('Дневник фарма');
     expect(view.get('[role="tabpanel"]').text()).toContain('Путеводитель по кампании');
     const campaignBlocks = view.findAll('.campaign-settings-group > details');
     expect(campaignBlocks).toHaveLength(7);
     const campaignGroups = view.findAll('.campaign-settings-group');
     expect(campaignGroups.map(group => group.get('h2').text())).toEqual(['Кампания', 'Фарм', 'Эндгейм']);
-    expect(campaignGroups.map(group => group.findAll(':scope > details').length)).toEqual([2, 1, 4]);
+    expect(campaignGroups.map(group => group.findAll(':scope > details').length)).toEqual([2, 0, 5]);
     expect(campaignBlocks.every(block => block.attributes('open') === undefined)).toBe(true);
     campaignBlocks[0]!.element.setAttribute('open', '');
     expect(campaignBlocks[1]!.attributes('open')).toBeUndefined();
@@ -196,7 +273,7 @@ describe('vertical settings pages', () => {
     api.settings.mockResolvedValue({ ...settingsModel(), appVersion: '0.1.2', showChangelog: true });
     const view = await settings();
     expect(view.get('#settings-tab-changelog').attributes('aria-selected')).toBe('true');
-    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.3', '0.1.2', '0.1.1', '0.1.0']);
+    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.4', '0.1.3', '0.1.2', '0.1.1', '0.1.0']);
     expect(view.get('.settings-changelog details').attributes('open')).toBeDefined();
     expect(view.findAll('.settings-changelog details')[1]!.attributes('open')).toBeUndefined();
     expect(api.markChangelogSeen).toHaveBeenCalledOnce();
@@ -238,10 +315,10 @@ describe('vertical settings pages', () => {
     const settingsKeys = view.getComponent(HotkeyInput).findAll('select');
     await settingsKeys[0]!.setValue('Ctrl');
     await settingsKeys[1]!.setValue('F2');
-    await view.get('#settings-tab-price').trigger('click');
     const picker = view.getComponent(KeyPairInput);
     await picker.findAll('select')[0]!.setValue('Q');
     await picker.findAll('select')[1]!.setValue('E');
+    await view.get('#settings-tab-trading').trigger('click'); await view.get('[data-subtab="price"]').trigger('click');
     const status = view.findAll('select').find(select => select.find('option[value="onlineleague"]').exists())!;
     await status.setValue('any');
     await view.get('input[max="10"]').setValue('7');
@@ -257,7 +334,7 @@ describe('vertical settings pages', () => {
     api.updateSettings.mockImplementation(async patch => { structuredClone(patch); return settingsModel(); });
     const point = { x: .1, y: .1, windowWidth: 1920, windowHeight: 1000 };
     api.stashCapture.mockResolvedValue(point);
-    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    const view = await settings(); await view.get('#settings-tab-trading').trigger('click'); await view.get('.settings-subtabs button:last-child').trigger('click');
     await view.findAll('button').find(button => button.text() === 'Запомнить кнопку вкладки через 3 с')!.trigger('click');
     await flushPromises();
     expect(view.text()).toContain('Положение записано');
@@ -271,7 +348,7 @@ describe('vertical settings pages', () => {
     api.settings.mockResolvedValue(model);
     api.updateSettings.mockImplementation(async patch => { structuredClone(patch); return settingsModel(); });
     const point = { x: .12, y: .05, windowWidth: 1920, windowHeight: 993 }; api.stashCapture.mockResolvedValue(point);
-    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    const view = await settings(); await view.get('#settings-tab-trading').trigger('click'); await view.get('.settings-subtabs button:last-child').trigger('click');
     const profile = view.get('.stash-profile'); await profile.get('input[type="checkbox"]').setValue(true);
     expect((profile.get('[data-profile-field="folder-name"]').element as HTMLInputElement).value).toBe('Trade');
     await profile.get('[data-profile-field="folder-name"]').setValue('Трейд');
@@ -281,7 +358,7 @@ describe('vertical settings pages', () => {
     expect(view.text()).toContain('Сохранено'); expect(view.text()).not.toContain('settings.x');
   });
   it('refreshes catalogs without resetting unsaved price settings', async () => {
-    const view = await settings(); await view.get('#settings-tab-price').trigger('click');
+    const view = await settings(); await view.get('#settings-tab-trading').trigger('click'); await view.get('[data-subtab="price"]').trigger('click');
     expect(api.baseCatalogs).toHaveBeenCalledWith(false);
     expect(view.text()).toContain('RU: 3503');
     await view.get('input[max="10"]').setValue('7');
@@ -297,7 +374,7 @@ describe('vertical settings pages', () => {
     api.settings.mockResolvedValue(model);
     const edited = { originX: .05, originY: .1, cellWidth: .02, cellHeight: .04 };
     api.editStashFrame.mockResolvedValue(edited);
-    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    const view = await settings(); await view.get('#settings-tab-trading').trigger('click'); await view.get('.settings-subtabs button:last-child').trigger('click');
     const profile = view.get('.stash-profile');
     await profile.findAll('button').find(button => button.text() === 'Показать рамку')!.trigger('click'); await flushPromises();
     expect(api.previewStashFrame).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Продажа', kind: 'normal' }));
@@ -313,7 +390,7 @@ describe('vertical settings pages', () => {
   it('keeps the previous stash geometry when the graphical editor is cancelled', async () => {
     const model = settingsModel(); model.stashTabs = [{ name: 'Продажа', kind: 'normal', anchor: { originX: .02, originY: .15, cellWidth: .025, cellHeight: .045 } }];
     api.settings.mockResolvedValue(model); api.editStashFrame.mockResolvedValue(null);
-    const view = await settings(); await view.get('#settings-tab-stash').trigger('click');
+    const view = await settings(); await view.get('#settings-tab-trading').trigger('click'); await view.get('.settings-subtabs button:last-child').trigger('click');
     await view.get('.stash-profile').findAll('button').find(button => button.text() === 'Править курсором по шагам')!.trigger('click'); await flushPromises();
     await view.get('.settings-footer button').trigger('click'); await flushPromises();
     expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ stashTabs: model.stashTabs }));
@@ -391,9 +468,9 @@ it('shows app information and opens only the supplied Discord link on a user cli
   const view = await settings(); await view.get('#settings-tab-about').trigger('click');
   expect(view.get('.about-app').text()).toContain('Nicolayka');
   expect(view.get('.about-app').text()).toContain('0.2.3');
-  expect(view.get('.about-app a').attributes('href')).toBe('https://discord.gg/9kdv7sntmn');
+  expect(view.get('.about-app a[href="https://discord.gg/9kdv7sntmn"]').attributes('href')).toBe('https://discord.gg/9kdv7sntmn');
   expect(api.openSupport).not.toHaveBeenCalled();
-  await view.get('.about-app a').trigger('click'); await flushPromises();
+  await view.get('.about-app a[href="https://discord.gg/9kdv7sntmn"]').trigger('click'); await flushPromises();
   expect(api.openSupport).toHaveBeenCalledOnce();
 });
 
@@ -405,7 +482,7 @@ it('keeps game autostart in General and saves it only with the Settings button',
   expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ launchWithGame: true }));
 });
 it('saves character values for comparing requirements, retaining blank values as unknown', async () => {
-  const view = await settings(); await view.get('#settings-tab-price').trigger('click');
+  const view = await settings(); await view.get('#settings-tab-trading').trigger('click'); await view.get('[data-subtab="price"]').trigger('click');
   await view.get('[data-character="level"]').setValue('7'); await view.get('[data-character="intelligence"]').setValue('11');
   await view.get('.settings-footer button').trigger('click'); await flushPromises();
   expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ characterStats: { level: 7, intelligence: 11, strength: null, dexterity: null } }));

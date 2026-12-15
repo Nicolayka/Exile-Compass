@@ -321,7 +321,7 @@ fn dispatch(app: &tauri::AppHandle, request: Value) -> Result<Value, String> {
     let args = &request["args"];
     match op {
         "bootstrap" => Ok(
-            json!({"userData":*app.state::<Backend>().user_data.lock().unwrap(),"appRoot":*app.state::<Backend>().root.lock().unwrap(),"locale":native::locale(),"packaged":!cfg!(debug_assertions)}),
+            json!({"userData":*app.state::<Backend>().user_data.lock().unwrap(),"documents":app.path().document_dir().ok(),"appRoot":*app.state::<Backend>().root.lock().unwrap(),"locale":native::locale(),"packaged":!cfg!(debug_assertions)}),
         ),
         "desktop" => desktop(app),
         "window" => window_operation(app, args),
@@ -399,6 +399,8 @@ fn dispatch(app: &tauri::AppHandle, request: Value) -> Result<Value, String> {
         }
         "pick-directory" => {
             let id = args["id"].as_u64().ok_or("Invalid dialog id")?;
+            let default_path = args["defaultPath"].as_str().filter(|v| v.len() < 32000 && !v.contains('\0')).map(str::to_owned);
+            let title = args["title"].as_str().filter(|v| v.len() < 500 && !v.contains('\0')).map(str::to_owned);
             let owner = app
                 .get_webview_window("settings")
                 .and_then(|w| w.hwnd().ok())
@@ -406,7 +408,7 @@ fn dispatch(app: &tauri::AppHandle, request: Value) -> Result<Value, String> {
                 .unwrap_or(0);
             let handle = app.clone();
             std::thread::spawn(move || {
-                let path = native::pick_directory(owner);
+                let path = native::pick_directory(owner, default_path.as_deref(), title.as_deref());
                 let _ = send(&handle, json!({"kind":"dialog-answer","id":id,"path":path}));
             });
             Ok(Value::Null)
@@ -415,7 +417,8 @@ fn dispatch(app: &tauri::AppHandle, request: Value) -> Result<Value, String> {
             if !matches!(
                 args["url"].as_str(),
                 Some(
-                    "https://discord.gg/9kdv7sntmn"
+                    "https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2"
+                        | "https://discord.gg/9kdv7sntmn"
                         | "https://github.com/Nicolayka/Exile-Compass/releases/latest"
                 )
             ) {
@@ -432,7 +435,7 @@ fn start_backend(app: &tauri::AppHandle) -> Result<(), String> {
         .path()
         .data_dir()
         .map_err(|e| e.to_string())?
-        .join("MarketRitual");
+        .join("ExileCompass");
     let root = runtime::install(&user_data)?;
     *app.state::<Backend>().user_data.lock().unwrap() = user_data.to_string_lossy().into();
     *app.state::<Backend>().root.lock().unwrap() = if cfg!(debug_assertions) {
@@ -556,8 +559,8 @@ fn start_backend(app: &tauri::AppHandle) -> Result<(), String> {
                 .ok()
                 .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
                 .and_then(|value| value["installDir"].as_str().map(std::path::PathBuf::from))
-                .filter(|dir| dir.is_absolute() && dir.join("MarketRitual").is_dir())
-                .map(|dir| dir.join("MarketRitual"));
+                .filter(|dir| dir.is_absolute())
+                .and_then(|dir| [dir.join("ExileCompass"), dir.join("MarketRitual")].into_iter().find(|profile| profile.is_dir()));
             let write_log = |directory: &std::path::Path| {
                 let logs = directory.join("logs");
                 std::fs::create_dir_all(&logs)?;

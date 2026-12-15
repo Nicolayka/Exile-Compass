@@ -1,6 +1,6 @@
 {
   "name": "marketritual",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Exile Compass, a Path of Exile 2 overlay for trade, campaign and endgame.",
   "type": "module",

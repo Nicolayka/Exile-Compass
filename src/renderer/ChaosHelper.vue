@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InfoTip from './InfoTip.vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { chaosIds, chaosModifiers, chaosRisk, recognizedChaos, type ChaosId } from '../core/features/chaos-trial';
 const props = defineProps<{ rules: string; languageIndex: 0 | 1; t: (key: string) => string }>();
@@ -31,7 +32,7 @@ function choose(id: ChaosId) {
 </script>
 <template>
   <div class="chaos-helper">
-    <div class="row"><strong>{{ t('chaos.room') }} {{ room }}</strong><button :disabled="busy" @click="scan">{{ t('chaos.scan') }}</button><button @click="selected = []; offered = []; room = 1">{{ t('chaos.reset') }}</button></div>
+    <div class="row"><InfoTip :text="t('chaos.help')" :label="t('chaos.title')" /><strong>{{ t('chaos.room') }} {{ room }}</strong><button :disabled="busy" @click="scan">{{ t('chaos.scan') }}</button><button @click="selected = []; offered = []; room = 1">{{ t('chaos.reset') }}</button></div>
     <p v-if="status" role="status">{{ t(status) }}</p>
     <input v-model="search" type="search" :placeholder="t('chaos.search')" @pointerdown="$emit('inputFocus', true)" @blur="$emit('inputFocus', false)" />
     <div class="chaos-options">

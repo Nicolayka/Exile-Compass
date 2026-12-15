@@ -46,7 +46,7 @@ export function createOverlay(): Overlay {
   const area = virtualBounds();
 
   const window = new BrowserWindow({
-    icon: path.join(app.getAppPath(), 'assets', process.platform === 'win32' ? 'marketritual.ico' : 'marketritual-icon-256.png'),
+    icon: path.join(app.getAppPath(), 'assets', process.platform === 'win32' ? 'exilecompass.ico' : 'exilecompass-icon-256.png'),
     x: area.x,
     y: area.y,
     width: area.width,

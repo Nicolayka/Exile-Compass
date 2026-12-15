@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import NeverSinkNotice from './NeverSinkNotice.vue';
+import { notificationSounds, type NotificationSound } from '../shared/notification-sound';
+import { playNotificationSound, stopNotificationSound } from './notification-audio';
+import { acceleratorLabel } from '../core/platform/hotkeys';
+import InstillingCalculator from './InstillingCalculator.vue';
+import CraftingHelper from './CraftingHelper.vue';
+import LootFilterEditor from './LootFilterEditor.vue';
 import EndgameTools from './EndgameTools.vue';
 import { defaultEndgame } from '../core/features/endgame';
 import { defaultFarmSettings } from '../core/features/farm-journal';
@@ -11,7 +18,7 @@ import CampaignRewards from './CampaignRewards.vue';
 import { defaultReplyTexts, editableReplies, validReplyTexts } from '../core/features/offers/quick-replies';
 import { computed, watch, onMounted, onBeforeUnmount, reactive, ref, nextTick } from 'vue';
 import GameInfo from './GameInfo.vue';
-import appIcon from '../../assets/marketritual-icon-256.png';
+import appIcon from '../../assets/exilecompass-icon-256.png';
 import { version as packageVersion } from '../../package.json';
 import StashFrameFields from './StashFrameFields.vue';
 import type { StashAnchor } from '../core/features/stash/highlight';
@@ -19,6 +26,7 @@ import type { StashFrameDraft } from '../shared/ipc';
 import KeyPairInput from './KeyPairInput.vue';
 import { bundledLeagues, leagueLabel, type League } from '../core/features/market-api/leagues';
 import HotkeyInput from './HotkeyInput.vue';
+import { moduleActions, moduleHotkeyDefaults } from '../core/platform/hotkeys/modules';
 import CurrencyIcon from './CurrencyIcon.vue';
 import currencies from '../../data/currencies.json';
 import { settingsTabs, type SettingsTab } from './settings-tabs';
@@ -52,7 +60,30 @@ const campaignLanguage = computed(() => {
 });
 const campaignI18n = computed(() => new I18n({ ru: ru as Dictionary, en: en as Dictionary }, campaignLanguage.value));
 const campaignLabel = (key: string, vars?: Record<string, string | number>) => campaignI18n.value.t(key, vars);
-const activeTab = ref<SettingsTab>('general');
+const activeTab = ref<SettingsTab | 'price' | 'market'>('general');
+const settingsRoot = ref<HTMLElement | null>(null);
+const generalTab = ref('application');
+const generalTabs = ['application', 'game', 'hotkeys'];
+const subtabSelections = reactive<Record<string, string>>({ price: 'search', campaign: 'campaign', tools: 'crafting', trading: 'requests' });
+const subtabGroups: Record<string, string[]> = { general: generalTabs, price: ['search', 'character', 'currencies', 'saved', 'data'], campaign: ['campaign', 'farm', 'endgame'], tools: ['crafting', 'instilling', 'filter', 'gear'], trading: ['requests', 'price', 'market', 'inventory', 'history', 'sales', 'stash'] };
+const activeSidebar = computed(() => activeTab.value === 'price' || activeTab.value === 'market' ? 'trading' : activeTab.value);
+const currentSubtabs = computed(() => subtabGroups[activeSidebar.value] ?? []);
+const activeSubtab = computed({
+  get: () => activeTab.value === 'price' || activeTab.value === 'market' ? activeTab.value : activeTab.value === 'general' ? generalTab.value : subtabSelections[activeTab.value],
+  set: (value: string) => {
+    if(activeSidebar.value === 'trading') { if(value === 'price' || value === 'market') activeTab.value=value; else { activeTab.value='trading';subtabSelections.trading=value; } }
+    else if(activeTab.value === 'general') generalTab.value=value;
+    else subtabSelections[activeTab.value]=value;
+  }
+});
+watch([activeTab, activeSubtab], async () => {
+  await nextTick();
+  const content = settingsRoot.value?.querySelector('.settings-content');
+  if (content) content.scrollTop = 0;
+});
+let stopModuleShortcut: (() => void) | undefined;
+onBeforeUnmount(() => stopModuleShortcut?.());
+const filterItem=ref('');
 const loaded = ref(false);
 const loadError = ref('');
 const refreshing = ref(false);
@@ -112,6 +143,7 @@ const form = reactive({
   leagueMode: 'auto' as 'auto' | 'manual',
   openSettingsHotkey: 'Shift+Space',
   openMarketHotkey: 'Shift+R',
+  moduleHotkeys: { ...moduleHotkeyDefaults },
   priceCheckHotkey: 'Shift+E',
   priceMaxListings: 10,
   priceStatus: 'online' as 'any' | 'online' | 'onlineleague',
@@ -131,6 +163,7 @@ const form = reactive({
   replyTexts: structuredClone(defaultReplyTexts),
   soundEnabled: true,
   soundVolume: 0.6,
+  soundPreset: 'classic' as NotificationSound,
   anchorOriginX: 0.6,
   anchorOriginY: 0.25,
   anchorCellW: 0.025,
@@ -149,7 +182,7 @@ const frameEditing = ref(false);
 const frameError = ref('');
 const frameDraft = computed<StashFrameDraft | null>(() => {
   const target = frameTarget.value;
-  if (target === null || activeTab.value !== 'stash') return null;
+  if (target === null || !(activeTab.value === 'trading' && subtabSelections.trading === 'stash')) return null;
   const draft = target === 'default' ? { label: t('stashFrame.default'), kind: 'normal' as const, anchor: defaultAnchor.value } : { label: target.name || t('stashFrame.unnamed'), kind: target.kind, anchor: target.anchor };
   if (!validTabProfile({ ...draft, name: 'frame' })) return null;
   return draft;
@@ -187,6 +220,7 @@ function apply(model: SettingsModel): void {
   form.priceCheckEnabled = model.priceCheckEnabled;
   form.openSettingsHotkey = model.openSettingsHotkey ?? model.hotkeys.openSettings ?? 'Shift+Space';
   form.openMarketHotkey = model.openMarketHotkey ?? model.hotkeys.openMarket ?? 'Shift+R';
+  form.moduleHotkeys = { ...moduleHotkeyDefaults, ...model.moduleHotkeys };
   appVersion.value = model.appVersion ?? packageVersion;
   form.characterLevel = model.characterStats?.level ?? ''; form.characterStrength = model.characterStats?.strength ?? ''; form.characterDexterity = model.characterStats?.dexterity ?? ''; form.characterIntelligence = model.characterStats?.intelligence ?? '';
   form.launchWithGame = model.launchWithGame ?? false;
@@ -209,6 +243,7 @@ function apply(model: SettingsModel): void {
   form.replyTexts = structuredClone(model.replyTexts ?? defaultReplyTexts);
   form.soundEnabled = model.sound.enabled;
   form.soundVolume = model.sound.volume;
+  form.soundPreset = model.sound.preset ?? 'classic';
   if (model.gameWindow) {
     form.hasWindow = true;
     form.windowX = model.gameWindow.x;
@@ -270,9 +305,9 @@ function changeTabKind(tab: StashTabProfile): void {
 async function save(): Promise<void> {
   if (saving.value) return;
   saveError.value = '';
-  if (form.hasAnchor && !validTabProfile({ name: 'default', kind: 'normal', anchor: defaultAnchor.value })) { activeTab.value = 'stash'; saveError.value = t('stashFrame.invalid'); return; }
-  if (form.stashTabs.length > 100 || !form.stashTabs.every(validTabProfile) || new Set(form.stashTabs.map(tab => tab.name.trim())).size !== form.stashTabs.length) { activeTab.value = 'stash'; saveError.value = t('settings.invalidTabs'); return; }
-  if (!validReplyTexts(form.replyTexts)) { activeTab.value = 'trading'; saveError.value = t('settings.tradeRepliesInvalid'); return; }
+  if (form.hasAnchor && !validTabProfile({ name: 'default', kind: 'normal', anchor: defaultAnchor.value })) { activeTab.value = 'trading'; subtabSelections.trading = 'stash'; saveError.value = t('stashFrame.invalid'); return; }
+  if (form.stashTabs.length > 100 || !form.stashTabs.every(validTabProfile) || new Set(form.stashTabs.map(tab => tab.name.trim())).size !== form.stashTabs.length) { activeTab.value = 'trading'; subtabSelections.trading = 'stash'; saveError.value = t('settings.invalidTabs'); return; }
+  if (!validReplyTexts(form.replyTexts)) { activeTab.value = 'trading'; subtabSelections.trading = 'requests'; saveError.value = t('settings.tradeRepliesInvalid'); return; }
   saving.value = true;
   try {
     const patch: SettingsPatch = {
@@ -282,13 +317,14 @@ async function save(): Promise<void> {
       leagueMode: form.leagueMode,
       openSettingsHotkey: form.openSettingsHotkey.trim(),
       openMarketHotkey: form.openMarketHotkey.trim(),
+      moduleHotkeys: { ...form.moduleHotkeys },
       priceCheckHotkey: form.priceCheckHotkey.trim(),
       priceMaxListings: form.priceMaxListings,
       priceStatus: form.priceStatus,
       stashTabs: form.stashTabs.map(tab => ({ ...tab, name: tab.name.trim(), anchor: { ...tab.anchor }, ...(tab.folder ? { folder: { ...tab.folder, name: tab.folder.name.trim() } } : {}) })),
       doNotDisturb: form.doNotDisturb,
       replyTexts: form.replyTexts,
-      sound: { enabled: form.soundEnabled, volume: form.soundVolume },
+      sound: { enabled: form.soundEnabled, volume: form.soundVolume, preset: form.soundPreset },
       windowCorrection: { x: form.correctionX, y: form.correctionY, width: form.correctionW, height: form.correctionH },
       showWindowFrame: form.showWindowFrame,
       uiLanguage: form.uiLanguage,
@@ -313,7 +349,7 @@ async function save(): Promise<void> {
     setTimeout(() => (saved.value = false), 2000);
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '').slice(0, 300);
-    saveError.value = /clone/i.test(message) ? t('settings.saveTransferError') : t('settings.saveErrorDetail', { message });
+    saveError.value = /hotkeys must be different/i.test(message) ? t('settings.shortcutConflict') : /hotkey is unavailable/i.test(message) ? t('settings.shortcutUnavailable') : /clone/i.test(message) ? t('settings.saveTransferError') : t('settings.saveErrorDetail', { message });
   } finally { saving.value = false; }
 }
 
@@ -343,6 +379,23 @@ async function refreshData(): Promise<void> {
 }
 
 onMounted(() => {
+  void api.takeFilterItem?.().then(text=>{if(text){filterItem.value=text;activeTab.value='tools';subtabSelections.tools='filter';}});
+  api.onItemTransfer?.(item=>{if(item.target==='filter'){void api.takeFilterItem?.();filterItem.value=item.text;activeTab.value='tools';subtabSelections.tools='filter';}});
+  stopModuleShortcut = api.onModuleShortcut?.(async action => {
+    if (!['filter', 'relics', 'rewards', 'waystone', 'templates', 'stash'].includes(action)) return;
+    activeTab.value = action === 'stash' ? 'trading' : action === 'filter' ? 'tools' : action === 'templates' ? 'price' : 'campaign';
+    if (action === 'stash') subtabSelections.trading = 'stash';
+    if (action === 'filter') subtabSelections.tools = 'filter';
+    if (action === 'templates') subtabSelections.price = 'saved';
+    if (action === 'rewards') subtabSelections.campaign = 'campaign';
+    if (action === 'relics' || action === 'waystone') subtabSelections.campaign = 'endgame';
+    await nextTick();
+    const target = settingsRoot.value?.querySelector<HTMLElement>('[data-module-section="' + action + '"]');
+    if (!target) return;
+    let node: HTMLElement | null = target;
+    while (node) { if (node instanceof HTMLDetailsElement) node.open = true; node = node.parentElement; }
+    target.scrollIntoView?.({ block: 'nearest' });
+  });
   void loadLeagues();
   void updateCatalogs();
   document.body.classList.add('settings-window');
@@ -357,42 +410,47 @@ onMounted(() => {
   });
 });
 
-onBeforeUnmount(() => document.body.classList.remove('settings-window'));
+onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopNotificationSound(); });
 </script>
 
 <template>
-  <div class="settings settings-shell" :data-language="lang">
+  <div ref="settingsRoot" class="settings settings-shell" :data-language="lang">
     <aside class="settings-sidebar">
-      <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" /><span>{{ t('app.title') }}</span><small>{{ form.openSettingsHotkey.split('+').join(' + ') }}</small></div>
+      <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" /><span>{{ t('app.title') }}</span><small>{{ acceleratorLabel(form.openSettingsHotkey) }}</small></div>
       <nav class="settings-nav" role="tablist" aria-orientation="vertical" :aria-label="t('settings.title')">
-        <button v-for="tab in settingsTabs" :id="'settings-tab-' + tab" :key="tab" role="tab" :aria-controls="'settings-panel-' + tab" :aria-selected="activeTab === tab" :tabindex="activeTab === tab ? 0 : -1" :class="{ active: activeTab === tab }" @click="activeTab = tab" @keydown="onTabKey($event, tab)">{{ t('settings.tab.' + tab) }}</button>
+        <button v-for="tab in settingsTabs" :id="'settings-tab-' + tab" :key="tab" role="tab" :aria-controls="'settings-panel-' + tab" :aria-selected="activeSidebar === tab" :tabindex="activeSidebar === tab ? 0 : -1" :class="{ active: activeSidebar === tab }" @click="activeTab = tab" @keydown="onTabKey($event, tab)">{{ t('settings.tab.' + tab) }}</button>
       </nav>
     </aside>
     <main class="settings-main">
-      <header class="settings-header"><ItemFrameOrnament variant="rare" class="settings-header-ornament" /><h1>{{ t('settings.tab.' + activeTab) }}</h1><span class="muted">{{ t('settings.title') }}</span></header>
+      <header class="settings-header"><ItemFrameOrnament variant="rare" class="settings-header-ornament" /><h1>{{ t('settings.tab.' + activeSidebar) }}</h1><span class="muted">{{ t('settings.title') }}</span></header>
+      <nav v-if="currentSubtabs.length" class="settings-subtabs" role="tablist" :aria-label="t('settings.tab.' + activeSidebar)"><button v-for="tab in currentSubtabs" :key="tab" :data-subtab="tab" :id="'settings-subtab-' + activeSidebar + '-' + tab" type="button" role="tab" :aria-selected="activeSubtab === tab" :class="{ active: activeSubtab === tab }" @click="activeSubtab = tab">{{ t(activeTab === 'general' ? 'settings.general.' + tab : 'settings.' + activeSidebar + 'Tab.' + tab) }}</button></nav>
+      <nav v-if="activeTab === 'price'" class="settings-price-subtabs" role="tablist" :aria-label="t('settings.tab.price')"><button v-for="tab in subtabGroups.price" :key="tab" type="button" role="tab" :aria-selected="subtabSelections.price === tab" :class="{active: subtabSelections.price === tab}" @click="subtabSelections.price = tab">{{t('settings.priceTab.'+tab)}}</button></nav>
       <div class="settings-content">
         <UpdateNotice v-if="activeTab !== 'about'" compact :t="t" />
         <p v-if="loadError" class="status warn">{{ loadError }}</p>
-        <div :id="'settings-panel-' + activeTab" role="tabpanel" :aria-labelledby="'settings-tab-' + activeTab" tabindex="0">
+        <div :id="'settings-panel-' + activeTab" role="tabpanel" :aria-labelledby="activeSidebar === activeTab ? 'settings-tab-' + activeTab : 'settings-subtab-trading-' + activeTab" tabindex="0">
+          <p v-if="activeTab !== 'tools'" class="settings-section-description">{{ t('settings.help.' + activeTab + (activeTab === 'price' ? '.' + subtabSelections.price : activeTab === 'market' ? '' : activeSubtab ? '.' + activeSubtab : '')) }}</p>
           <template v-if="activeTab === 'general'">
-            <section>
+
+            <section v-show="generalTab === 'application'" class="settings-module-section"><div class="settings-module-launch" data-module-launch="quick"><div class="settings-module-intro"><h2>{{t('quick.title')}}</h2><p class="muted">{{t('settings.quickLaunchHint')}}</p></div><div class="settings-module-controls"><button type="button" class="tool-launch-button" @click="api.openModule?.('quick')">{{t('settings.moduleOpen')}}</button><span class="module-shortcut muted">{{form.moduleHotkeys.quick?acceleratorLabel(form.moduleHotkeys.quick):t('settings.shortcutUnassigned')}}</span><button type="button" class="tool-launch-button" @click="activeTab='general';generalTab='hotkeys'">{{t('settings.general.hotkeys')}}</button></div></div></section>
+            <section v-show="generalTab === 'application'">
               <h2>{{ t('settings.startup') }}</h2>
               <label class="check"><input v-model="form.launchWithGame" data-setting="launch-with-game" type="checkbox" :disabled="!gameAutostartAvailable" />{{ t('settings.launchWithGame') }}</label>
               <p class="status">{{ t('settings.launchWithGameHint') }}</p>
               <p v-if="!gameAutostartAvailable" class="status">{{ t('settings.autostartPackagedOnly') }}</p>
             </section>
-            <section>
+            <section v-show="generalTab === 'application'">
               <h2>{{ t('ui.language') }}</h2>
+
               <label>{{ t('ui.language') }}<select v-model="form.uiLanguage" @change="previewLanguage"><option value="auto">{{ t('settings.languageAuto') }}</option><option value="ru">Русский</option><option value="en">English</option></select></label>
-              <h2>{{ t('settings.settingsHotkey') }}</h2>
-              <HotkeyInput v-model="form.openSettingsHotkey" :t="t" />
-              <p class="status">{{ t('settings.openHint') }}</p>
+            <label>{{ t('settings.windowOpacity', { value: form.windowOpacity }) }}<input v-model.number="form.windowOpacity" type="range" min="30" max="100" step="1" /></label>
+            <p class="status">{{ t('settings.windowOpacityHint') }}</p>
             </section>
-            <section>
+            <section v-show="generalTab === 'game'">
               <h2>{{ t('settings.section.game') }}</h2>
               <label>{{ t('settings.gameDir') }}<div class="row"><input v-model="form.manualInstallDir" :placeholder="t('settings.gameDirPlaceholder')" /><button @click="pickDir">{{ t('settings.pickDir') }}</button></div></label>
             </section>
-            <section>
+            <section v-show="generalTab === 'game'">
               <h2>{{ t('gameFiles.title') }}</h2>
               <label class="check"><input v-model="form.readConfig" type="checkbox" />{{ t('gameFiles.enableConfig') }}</label>
               <p class="status game-file-hint">{{ t('gameFiles.configHint') }}</p>
@@ -400,17 +458,22 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
               <p class="status game-file-hint">{{ t('gameFiles.logHint') }}</p>
               <p class="status warn">{{ t('gameFiles.warn') }}</p>
             </section>
+            <section v-show="generalTab === 'hotkeys'" class="settings-shortcuts">
+              <p class="status">{{ t('settings.shortcutsHint') }}</p>
+              <details class="settings-group"><summary>{{ t('settings.settingsHotkey') }}<span>{{ acceleratorLabel(form.openSettingsHotkey) }}</span></summary><HotkeyInput v-model="form.openSettingsHotkey" :t="t" /></details>
+              <details class="settings-group"><summary>{{ t('settings.priceHotkey') }}<span>{{ acceleratorLabel(form.priceCheckHotkey) }}</span></summary><KeyPairInput v-model="form.priceCheckHotkey" :t="t" /></details>
+              <details class="settings-group"><summary>{{ t('marketSearch.hotkey') }}<span>{{ acceleratorLabel(form.openMarketHotkey) }}</span></summary><HotkeyInput v-model="form.openMarketHotkey" :t="t" /></details>
+              <details v-for="action in (['quick','layouts',...moduleActions.filter(a=>a!=='quick'&&a!=='layouts')] as typeof moduleActions)" :key="action" class="settings-group" :data-shortcut="action"><summary>{{ t('settings.module.' + action) }}<span>{{ form.moduleHotkeys[action] ? acceleratorLabel(form.moduleHotkeys[action]) : t('settings.shortcutUnassigned') }}</span></summary><HotkeyInput v-model="form.moduleHotkeys[action]" :t="t" /><button v-if="form.moduleHotkeys[action]" type="button" @click="form.moduleHotkeys[action] = ''">{{ t('settings.shortcutDisable') }}</button></details>
+            </section>
           </template>
           <section v-else-if="activeTab === 'price'">
-            <h2>{{ t('settings.section.priceCheck') }}</h2>
+            <div v-show="subtabSelections.price === 'data'" class="settings-single-group"><h2>{{ t('settings.priceGroup.data') }}</h2><div class="settings-group-body">
             <p class="status">{{ t('settings.catalogHint') }}</p>
             <p v-for="entry in catalogViews" :key="entry.locale" class="status">{{ entry.locale.toUpperCase() }}: {{ entry.count }} · {{ new Date(entry.updatedAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB') }}<span v-if="entry.statCount"> · {{ t('settings.statCatalogCount') }}: {{ entry.statCount }}<span v-if="entry.statUpdatedAt"> · {{ new Date(entry.statUpdatedAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB') }}</span></span></p>
             <button :disabled="updatingCatalogs" @click="updateCatalogs(true)">{{ t(updatingCatalogs ? 'settings.catalogUpdating' : 'settings.catalogRefresh') }}</button>
             <p v-if="catalogError" class="status warn" role="alert">{{ catalogError }}</p>
+            </div></div><div v-show="subtabSelections.price === 'search'" class="settings-single-group"><h2>{{ t('settings.priceGroup.search') }}</h2><div class="settings-group-body">
             <label class="check"><input v-model="form.priceCheckEnabled" type="checkbox" />{{ t('settings.priceEnabled') }}</label>
-            <h2>{{ t('settings.priceHotkey') }}</h2>
-            <KeyPairInput v-model="form.priceCheckHotkey" :disabled="!form.priceCheckEnabled" :t="t" />
-            <p class="status">{{ t('settings.priceHotkeyHint') }}</p>
             <label>{{ t('settings.leagueMode') }}<select v-model="form.leagueMode"><option value="auto">{{ t('settings.leagueAuto') }}</option><option value="manual">{{ t('settings.leagueManual') }}</option></select></label>
             <p v-if="form.leagueMode === 'auto'" class="status">{{ detectedLeague ? t('settings.leagueDetected') + ': ' + leagueLabel(leagueEntries.find(entry => entry.id === detectedLeague) ?? { id: detectedLeague, text: detectedLeague, realm: 'poe2' }, lang, leagueEntries) : t('settings.leagueUnknown') }}</p>
             <label>{{ t(form.leagueMode === 'auto' ? 'settings.leagueFallback' : 'settings.league') }}<select v-model="form.league" :disabled="!form.priceCheckEnabled"><option v-if="!leagueEntries.some(entry => entry.id === form.league)" :value="form.league">{{ form.league }}</option><option v-for="entry in leagueEntries" :key="entry.id" :value="entry.id">{{ leagueLabel(entry, lang, leagueEntries) }}</option></select></label>
@@ -422,7 +485,7 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <label>{{ t('settings.pricePlacement') }}<select v-model="form.pricePlacement"><option value="center">{{ t('settings.priceCenter') }}</option><option value="cursor">{{ t('settings.priceCursor') }}</option></select></label>
             <p class="status">{{ t('settings.priceCloseHint') }}</p>
             <p class="status warn">{{ t('price.baseOnly') }}</p>
-            <h2>{{ t('settings.characterStats') }}</h2>
+            </div></div><div v-show="subtabSelections.price === 'character'" class="settings-single-group"><h2>{{ t('settings.characterStats') }}</h2><div class="settings-group-body">
             <p class="status">{{ t('settings.characterStatsHint') }}</p>
             <div class="grid4 character-stats">
               <label>{{ t('settings.characterLevel') }}<input v-model="form.characterLevel" data-character="level" type="number" min="1" max="100" step="1" /></label>
@@ -430,22 +493,20 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
               <label>{{ t('settings.characterDexterity') }}<input v-model="form.characterDexterity" data-character="dexterity" type="number" min="0" max="20000" step="1" /></label>
               <label>{{ t('settings.characterIntelligence') }}<input v-model="form.characterIntelligence" data-character="intelligence" type="number" min="0" max="20000" step="1" /></label>
             </div>
-            <details class="currency-legend"><summary>{{ t('price.currencies') }}</summary>
+            </div></div><div v-show="subtabSelections.price === 'currencies'" class="currency-legend settings-single-group"><h2>{{ t('price.currencies') }}</h2>
               <div v-for="currency in currencies.entries" :key="currency.id" class="currency-legend-row"><CurrencyIcon :currency="currency.id" :language="lang" /><span>{{ lang === 'ru' ? currency.ru : currency.en }}</span><code>{{ currency.id }}</code></div>
-            </details>
-            <SearchToolsManager :language="lang" mode="excluded" />
-            <FavoriteSearches :language="lang" :t="t" />
-            <SearchToolsManager :language="lang" mode="templates" />
+            </div>
+            <details v-show="subtabSelections.price === 'saved'" class="settings-group"><summary>{{ t('settings.excludedSellers') }}</summary><div class="settings-group-body"><SearchToolsManager :language="lang" mode="excluded" /></div></details>
+            <details v-show="subtabSelections.price === 'saved'" class="settings-group"><summary>{{ t('settings.module.favorites') }}</summary><div class="settings-group-body"><FavoriteSearches :language="lang" :t="t" /></div></details>
+            <details v-show="subtabSelections.price === 'saved'" class="settings-group" data-module-section="templates"><summary>{{ t('settings.module.templates') }}</summary><div class="settings-group-body"><SearchToolsManager :language="lang" mode="templates" /></div></details>
           </section>
           <section v-else-if="activeTab === 'market'">
-            <label>{{ t('marketSearch.hotkey') }}</label>
-            <HotkeyInput v-model="form.openMarketHotkey" :t="t" />
             <button type="button" class="market-open" @click="api.showMarketSearch()">{{ t('marketSearch.open') }}</button>
           </section>
           <section v-else-if="activeTab === 'campaign'" class="campaign-settings">
-            <div class="campaign-settings-group" role="group" aria-labelledby="campaign-group-campaign">
+            <div v-show="subtabSelections.campaign === 'campaign'" class="campaign-settings-group" role="group" aria-labelledby="campaign-group-campaign">
               <h2 id="campaign-group-campaign">{{ t('settings.campaignGroup.campaign') }}</h2>
-              <details>
+              <details class="settings-group">
                 <summary>{{ t('areaGuide.title') }}</summary>
                 <div class="campaign-settings-body">
                   <label class="check"><input v-model="form.areaGuide.enabled" type="checkbox" />{{ t('areaGuide.enable') }}</label>
@@ -456,17 +517,15 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
                   </template>
                 </div>
               </details>
-              <details>
-                <summary>{{ campaignLabel('campaignRewards.title') }}</summary>
+              <details class="settings-group">
+                <summary data-module-section="rewards">{{ campaignLabel('campaignRewards.title') }}</summary>
                 <div class="campaign-settings-body">
                   <CampaignRewards :language="campaignLanguage" :t="campaignLabel" />
                 </div>
               </details>
             </div>
-            <div class="campaign-settings-group" role="group" aria-labelledby="campaign-group-farm">
+            <div v-show="subtabSelections.campaign === 'farm'" class="campaign-settings-group" role="group" aria-labelledby="campaign-group-farm">
               <h2 id="campaign-group-farm">{{ t('settings.campaignGroup.farm') }}</h2>
-              <details>
-                <summary>{{ t('farm.title') }}</summary>
                 <div class="campaign-settings-body">
                   <label class="check"><input v-model="form.farm.enabled" type="checkbox" />{{ t('farm.enable') }}</label>
                   <template v-if="form.farm.enabled">
@@ -474,12 +533,19 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
                     <label>{{ t('areaGuide.opacity', { value: form.farm.opacity }) }}<input v-model.number="form.farm.opacity" type="range" min="30" max="100" step="1" /></label>
                   </template>
                 </div>
-              </details>
             </div>
-            <div class="campaign-settings-group" role="group" aria-labelledby="campaign-group-endgame">
+            <div v-show="subtabSelections.campaign === 'endgame'" class="campaign-settings-group" role="group" aria-labelledby="campaign-group-endgame">
               <h2 id="campaign-group-endgame">{{ t('settings.campaignGroup.endgame') }}</h2>
               <EndgameTools v-model="form.endgame" :t="t" />
             </div>
+          </section>
+          <section v-else-if="activeTab === 'tools'" class="campaign-settings">
+            <div v-show="subtabSelections.tools === 'gear'" class="settings-tool-body"><p class="tool-description">{{t('gear.help')}}</p><button class="tool-launch-button" @click="api.showUtility?.('gear')">{{t('gear.title')}}</button></div>
+            <div v-show="subtabSelections.tools === 'instilling'" class="settings-tool-body"><InstillingCalculator v-model="form.endgame.instillingOwned" :t="t" :language="lang"><template #actions><button class="tool-launch-button" @click="api.showUtility?.('instilling')">{{t('tools.openCraft')}}</button></template></InstillingCalculator></div>
+            <div v-show="subtabSelections.tools === 'crafting'" class="settings-tool-body">
+              <CraftingHelper :t="t"><template #actions><button class="tool-launch-button" @click="api.showCrafting?.()">{{ t('tools.openCraft') }}</button></template></CraftingHelper>
+            </div>
+            <div v-show="subtabSelections.tools === 'filter'" data-module-section="filter" class="settings-tool-body"><LootFilterEditor :t="t" :language="lang" :initial-text="filterItem" /></div>
           </section>
           <section v-else-if="activeTab === 'game'">
             <h2>{{ t('section.client') }}</h2>
@@ -488,8 +554,7 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <GameInfo :snapshot="snapshot" :t="t" />
           </section>
           <section v-else-if="activeTab === 'overlay'">
-            <label>{{ t('settings.windowOpacity', { value: form.windowOpacity }) }}<input v-model.number="form.windowOpacity" type="range" min="30" max="100" step="1" /></label>
-            <p class="status">{{ t('settings.windowOpacityHint') }}</p>
+              <div class="settings-module-launch" data-module-launch="layouts"><div class="settings-module-intro"><h2>{{t('layouts.title')}}</h2><p class="muted">{{t('settings.layoutsLaunchHint')}}</p></div><div class="settings-module-controls"><button type="button" class="tool-launch-button" @click="api.openModule?.('layouts')">{{t('settings.moduleOpen')}}</button><span class="module-shortcut muted">{{form.moduleHotkeys.layouts?acceleratorLabel(form.moduleHotkeys.layouts):t('settings.shortcutUnassigned')}}</span><button type="button" class="tool-launch-button" @click="activeTab='general';generalTab='hotkeys'">{{t('settings.general.hotkeys')}}</button></div></div>
             <h2>{{ t('settings.section.window') }}</h2>
             <p class="status">{{ t('window.' + (snapshot?.windowState.source ?? 'unavailable')) }}</p>
             <p v-if="snapshot?.gameWindow" class="status">X: {{ snapshot.gameWindow.x }} · Y: {{ snapshot.gameWindow.y }} · {{ snapshot.gameWindow.width }} × {{ snapshot.gameWindow.height }}</p>
@@ -513,7 +578,9 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             </div>
             <p class="status">{{ t('settings.windowHint') }}</p>
           </section>
-          <template v-else-if="activeTab === 'stash'">
+          <section v-else-if="activeTab === 'trading' && ['history','sales'].includes(subtabSelections.trading!)" class="settings-tool-body"><button class="tool-launch-button" @click="api.showUtility?.(subtabSelections.trading as 'history'|'sales')">{{t(subtabSelections.trading+'.title')}}</button></section>
+          <section v-else-if="activeTab === 'trading' && subtabSelections.trading === 'inventory'" class="settings-tool-body"><button class="tool-launch-button" @click="api.showUtility?.('inventory')">{{t('inventory.title')}}</button></section>
+          <template v-else-if="activeTab === 'trading' && subtabSelections.trading === 'stash'">
             <section>
               <h2>{{ t('settings.section.anchor') }}</h2>
               <label class="check"><input v-model="form.hasAnchor" type="checkbox" />{{ t('settings.useAnchor') }}</label>
@@ -523,7 +590,7 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <section>
               <p v-if="frameError" class="status warn" role="alert">{{ frameError }}</p>
               <h2>{{ t('settings.stashTabs') }}</h2><p class="status">{{ t('settings.stashTabsHint') }}</p>
-              <fieldset v-for="(tab, index) in form.stashTabs" :key="index" class="stash-profile">
+              <details v-for="(tab, index) in form.stashTabs" :key="index" class="stash-profile settings-group"><summary>{{ tab.name || t('settings.newStashTab') }}</summary>
                 <label>{{ t('settings.tabName') }}<input v-model="tab.name" maxlength="200" /></label>
                 <label>{{ t('settings.tabKind') }}<select v-model="tab.kind" @change="changeTabKind(tab)"><option value="normal">12 × 12</option><option value="quad">24 × 24</option></select></label>
                 <StashFrameFields v-model="tab.anchor" :kind="tab.kind" :size="frameSize" :label="tab.name" :t="t" @preview="frameTarget = $event ? tab : null" @edit="editFrame(tab, $event)" />
@@ -540,7 +607,7 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
                 <p v-if="tab.button" class="status">{{ t('settings.tabButtonSaved') }} {{ Math.round(tab.button.x * 1000) / 10 }}%, {{ Math.round(tab.button.y * 1000) / 10 }}% · {{ tab.button.windowWidth }} × {{ tab.button.windowHeight }}</p>
                 <button v-if="tab.button" @click="delete tab.button">{{ t('settings.tabButtonRemove') }}</button>
                 <button @click="frameTarget = null; form.stashTabs.splice(index, 1)">{{ t('settings.removeTab') }}</button>
-              </fieldset>
+              </details>
               <p v-if="calibrationMessage" class="status" role="status">{{ calibrationMessage }}</p>
               <button @click="addStashTab">{{ t('settings.addTab') }}</button>
             </section>
@@ -555,6 +622,7 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
               <dt>{{ t('about.version') }}</dt><dd>{{ appVersion }}</dd>
               <dt>{{ t('about.license') }}</dt><dd>MIT</dd>
             </dl>
+            <h3>{{t('thirdParty.title')}}</h3><NeverSinkNotice :t="t" />
             <h3>{{ t('about.community') }}</h3>
             <a href="https://discord.gg/9kdv7sntmn" @click.prevent="openSupport">Discord · discord.gg/9kdv7sntmn</a>
             <p v-if="supportError" class="status warn" role="alert">{{ supportError }}</p>
@@ -575,7 +643,9 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
             <h2>{{ t('settings.section.trading') }}</h2><p class="status">{{ t('settings.tradingHint') }}</p>
             <label class="check"><input v-model="form.doNotDisturb" type="checkbox" />{{ t('settings.dnd') }}</label>
             <label class="check"><input v-model="form.soundEnabled" type="checkbox" />{{ t('settings.tradeSound') }}</label>
-            <label>{{ t('settings.soundVolume') }}<input v-model.number="form.soundVolume" type="range" min="0" max="1" step="0.05" /></label>
+            <label>{{ t('settings.soundPreset') }}<select v-model="form.soundPreset" @change="playNotificationSound(form.soundVolume, form.soundPreset)"><option v-for="preset in notificationSounds" :key="preset" :value="preset">{{ t('settings.soundPreset.' + preset) }}</option></select></label>
+            <label>{{ t('settings.soundVolume') }} · {{ Math.round(form.soundVolume * 100) }}%<input v-model.number="form.soundVolume" type="range" min="0" max="1" step="0.05" @change="playNotificationSound(form.soundVolume, form.soundPreset)" /></label>
+            <button type="button" @click="playNotificationSound(form.soundVolume, form.soundPreset)">{{ t('settings.soundPreview') }}</button>
             <p class="status">{{ t('offers.pending') }}: {{ pendingOffers }}</p>
             <button @click="api.showOffers()">{{ t('settings.openOffers') }}</button>
             <h2>{{ t('settings.tradeReplies') }}</h2>
@@ -595,3 +665,13 @@ onBeforeUnmount(() => document.body.classList.remove('settings-window'));
     </main>
   </div>
 </template>
+
+<style scoped>
+.settings-module-launch{display:flex;flex-direction:column;gap:12px}
+.settings-module-intro h2{margin:0 0 6px}
+.settings-module-intro p{margin:0;font-size:12px;line-height:1.5;max-width:680px}
+.settings-module-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #6b604144}
+.settings-module-controls .module-shortcut{font-family:inherit;font-size:12px;font-weight:400;line-height:1.25;color:var(--muted);white-space:nowrap}
+.settings-module-controls button:last-child{margin-left:auto}
+section:not(.settings-module-section)>.settings-module-launch{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid #6b604155}
+</style>

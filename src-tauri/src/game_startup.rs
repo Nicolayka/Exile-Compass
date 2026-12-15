@@ -97,7 +97,8 @@ pub fn watch_game(skip_current_game: bool) {
     let Some(app_data) = std::env::var_os("APPDATA") else {
         return;
     };
-    let config_file = PathBuf::from(app_data).join("MarketRitual/startup/game-launcher.json");
+    let config_file = PathBuf::from(&app_data).join("ExileCompass/startup/game-launcher.json");
+    let legacy_config = PathBuf::from(app_data).join("MarketRitual/startup/game-launcher.json");
     let title: Vec<_> = "Path of Exile 2\0".encode_utf16().collect();
     let mut started_pid = if skip_current_game {
         game_process(&title)
@@ -105,7 +106,7 @@ pub fn watch_game(skip_current_game: bool) {
         None
     };
     loop {
-        let Ok(raw) = std::fs::read(&config_file) else {
+        let Ok(raw) = std::fs::read(if config_file.exists() { &config_file } else { &legacy_config }) else {
             return;
         };
         let Ok(settings) = serde_json::from_slice::<WatcherSettings>(&raw) else {

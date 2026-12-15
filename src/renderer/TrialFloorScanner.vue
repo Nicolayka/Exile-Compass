@@ -102,6 +102,7 @@ function applyScan() {
 
 <template>
   <div v-if="api.captureTrialScreen" class="trial-scanner">
+    <p class="tool-description">{{t('endgame.scan.help')}}</p>
     <div class="scan-actions">
       <button type="button" :disabled="pending" @click="capture">{{ t('endgame.scan.capture') }}</button>
       <button v-if="image" type="button" :disabled="pending" @click="beginCalibration">{{ t('endgame.scan.calibrate') }}</button>
@@ -132,7 +133,7 @@ function applyScan() {
 </template>
 
 <style scoped>
-.trial-scanner { padding: 8px; border: 1px solid #394554; border-radius: 4px; }
+.trial-scanner { display: grid; gap: 8px; padding: 8px; border: 1px solid #394554; border-radius: 4px; }
 .scan-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; }
 .scan-actions label { margin: 0; }
 .scan-preview { display: block; width: 100%; background: #10151b; }

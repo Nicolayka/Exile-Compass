@@ -63,6 +63,20 @@ export class HotkeyRegistry {
     this.registered.delete(action);
   }
 
+  replaceGroup(prefix: string, bindings: Record<string, string>, handler: (action: string) => void): boolean {
+    const previous = [...this.registered].filter(([action]) => action.startsWith(prefix));
+    for (const [action] of previous) this.release(action);
+    for (const [action, raw] of Object.entries(bindings)) {
+      if (!raw) continue;
+      if (!this.replace(prefix + action, raw, () => handler(action))) {
+        for (const name of [...this.registered.keys()]) if (name.startsWith(prefix)) this.release(name);
+        for (const [name, old] of previous) this.replace(name, old, () => handler(name.slice(prefix.length)));
+        return false;
+      }
+    }
+    return true;
+  }
+
   unregisterAll(): void {
     globalShortcut.unregisterAll();
     this.registered.clear();

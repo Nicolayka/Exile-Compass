@@ -1,3 +1,12 @@
+import {neverSinkRepository} from '../core/features/neversink-notice';
+import { validNotificationSound } from '../shared/notification-sound';
+import currencyCatalog from '../../data/currencies.json';
+import {addConfirmedSale} from '../core/features/sales-ledger';
+import {CompanionStore} from './companion-store';
+import {changeCompanion,rememberItem,validItemText,type CompanionCommand} from '../core/features/companion';
+import {filterFileName} from '../core/features/loot-filter';
+import { defaultFilterDirectory, saveLootFilter } from './loot-filter-store';
+import { loadFilterPreset } from './filter-presets';
 import { captureTrialScreen } from './trial-screen';
 import { dangerousWaystoneMods, validEndgame } from '../core/features/endgame';
 import type { PriceSearchResult } from '../core/features/price-check/rarity-search';
@@ -18,6 +27,7 @@ import { bundledLeagues, leagueFromLog, type League } from '../core/features/mar
 import { priceWhisperSender } from './price-whisper';
 import { validTradeWhisper, type TradeChatAction } from '../core/features/price-check/whisper';
 import { normalizeAccelerator } from '../core/platform/hotkeys';
+import { normalizeModuleHotkeys, hotkeySignature, moduleActions, type ModuleAction } from '../core/platform/hotkeys/modules';
 import { sourceItemView } from '../core/features/price-check/source-item-view';
 import { createGameWindowReader } from './native-game-window';
 import { StatCatalogCache } from '../core/features/market-api/stat-catalog-cache';
@@ -42,6 +52,9 @@ import { FarmJournal, validFarmSettings } from '../core/features/farm-journal';
 import { FarmPauseReader } from './farm-pause-reader';
 import { readFarmHistory, writeFarmHistory } from './farm-journal-store';
 import { AreaProgress } from '../core/features/area-progress';
+import { validEmotionInventory } from '../core/features/instilling';
+import { readTribute, type RitualQuote } from '../core/features/ritual';
+import { normalizeRarity } from '../core/features/price-check/item-parser';
 import { readAtlasScreen } from './atlas-reader';
 import { atlasAverage, atlasMapIds, matchAtlasScreen, type AtlasCard } from '../core/features/atlas-guide';
 import { campaignRoute } from '../core/features/campaign-route';
@@ -93,6 +106,9 @@ const navigator = () => stashNavigator ??= new StashNavigator(stashNative().port
 const profile = new ProfileStorage(app.getPath('userData'));
 const settingsStore = new SettingsStore(() => profile.directory);
 const favoriteStore = new FavoriteStore(() => profile.file('saved-searches.json'));
+const companionStore = new CompanionStore(() => profile.file('companion.json'));
+function saveCompanion(state:import('../core/features/companion').CompanionState){companionStore.save(state);overlay?.send(IpcChannel.companionChanged,null);}
+function rememberCaptured(text:string):void {try {const s=companionStore.load();rememberItem(s,text,randomUUID(),Date.now());saveCompanion(s);}catch{diag.log('warn','companion','History could not be saved');}}
 const searchToolsStore = new SearchToolsStore(() => profile.file('search-tools.json'));
 function broadcastFavorites(): void {
   const entries = favoriteStore.list().map(savedSearchSummary);
@@ -134,7 +150,7 @@ const diag = new Diagnostics(() => profile.directory);
 
 function initializeProfile(): void {
   const remembered = profile.rememberedInstall();
-  const oldProfile = remembered ? path.join(remembered, 'MarketRitual') : profile.fallback;
+  const oldProfile = remembered ? profile.existingProfile(remembered) : profile.fallback;
   const source = fs.existsSync(path.join(oldProfile, 'settings.json')) ? oldProfile : profile.fallback;
   let manual: string | null = remembered;
   try {
@@ -153,7 +169,7 @@ function relocateProfile(manual: string | null): void {
   try {
     const { installDir } = findGamePaths(manual, diag);
     if (!installDir) return;
-    const target = path.join(installDir, 'MarketRitual');
+    const target = profile.existingProfile(installDir);
     if (!path.relative(profile.directory, target)) return;
     if (fs.existsSync(path.join(target, 'settings.json'))) {
       diag.log('info', 'storage', 'существующий профиль выбранной установки будет загружен при перезапуске');
@@ -229,7 +245,7 @@ void app.whenReady().then(() => {
   if (!primaryInstance) return;
   initializeProfile();
   app.setAppUserModelId('io.github.nicolayka.marketritual');
-  tray = createAppTray(path.join(app.getAppPath(), 'assets', process.platform === 'win32' ? 'marketritual.ico' : 'marketritual-icon-256.png'), activeLang(), { settings: showSettings, quit: () => app.quit() });
+  tray = createAppTray(path.join(app.getAppPath(), 'assets', process.platform === 'win32' ? 'exilecompass.ico' : 'exilecompass-icon-256.png'), activeLang(), { settings: showSettings, quit: () => app.quit() });
 
   const settings = settingsStore.load();
   if (autostartExecutable()) void setGameAutostart(settings.launchWithGame).catch(() => diag.log('warn', 'startup', 'не удалось обновить автозапуск с игрой'));
@@ -435,15 +451,38 @@ function configureFarm(enabled: boolean, changedLog: boolean): void {
   sendFarm();
 }
 let atlasBusy = false;
-let atlasHotkeyActive = false;
+let moduleHotkeyState = '';
 function syncAtlasHotkey(active: boolean): void {
-  if (active === atlasHotkeyActive) return;
-  atlasHotkeyActive = active;
-  if (!active) {
-    hotkeys.release('atlas');
-  } else if (!hotkeys.replace('atlas', 'Shift+F9', () => { void showAtlasCard(); })) {
-    diag.log('warn', 'hotkeys', 'Atlas shortcut unavailable');
+  const bindings = settingsStore.load().moduleHotkeys;
+  const settings = settingsStore.load();
+  const enabled = { ...bindings,
+    areaGuide: settings.areaGuide.enabled && settings.gameFiles.readLog ? bindings.areaGuide : '',
+    farm: settings.farm.enabled && settings.gameFiles.readLog ? bindings.farm : '',
+    atlas: settings.endgame.atlasEnabled ? bindings.atlas : '',
+  };
+  const signature = JSON.stringify([active, enabled]);
+  if (signature === moduleHotkeyState) return;
+  moduleHotkeyState = signature;
+  if (!hotkeys.replaceGroup('module_', active ? enabled : {}, action => runModuleShortcut(action as ModuleAction)))
+    diag.log('warn', 'hotkeys', 'Module shortcut unavailable');
+}
+function runModuleShortcut(action: ModuleAction, fromUi=false): void {
+  if ((!fromUi && !createGameWindowReader()().foreground) || frameEditor) return;
+  const settings = settingsStore.load();
+  if (['filter', 'relics', 'rewards', 'waystone', 'templates', 'stash'].includes(action)) {
+    showSettings();
+    const window = openSettingsWindow();
+    const send = () => window.webContents.send(IpcChannel.moduleShortcut, action);
+    if (window.webContents.isLoading()) window.webContents.once('did-finish-load', send); else send();
+    return;
   }
+  overlay?.setVisible(true);
+  if (action === 'atlas') { void showAtlasCard(); return; }
+  if (action === 'areaGuide') { showAreaGuide(); return; }
+  if (action === 'farm') sendFarm();
+  if (action === 'trial') overlay?.send(IpcChannel.trialPlan, settings.endgame.trialRooms);
+  overlay?.setVisible(true);
+  overlay?.send(IpcChannel.moduleShortcut, action);
 }
 async function showAtlasCard(): Promise<void> {
   const settings = settingsStore.load();
@@ -601,7 +640,7 @@ function syncGameWindow(): void {
   if (frameEditor && (!state.detected || !state.bounds || state.minimized || state.bounds.width !== frameEditor.size.width || state.bounds.height !== frameEditor.size.height)) endStashFrame();
   priceShortcut.syncFocus(state.foreground);
   syncMarketHotkey(state.foreground);
-  syncAtlasHotkey(state.foreground && settingsStore.load().endgame.atlasEnabled === true);
+  syncAtlasHotkey(state.foreground);
   if (!state.foreground) priceShortcut.reset();
   if (!state.detected && farm?.finish(Date.now())) sendFarm();
   if (state.foreground && guideAwaitingFocus) showAreaGuide();
@@ -745,6 +784,7 @@ function toView(outcome: PriceCheckOutcome): PriceCheckView {
 async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint(), existing?: NonNullable<typeof priceSearch>, publish = true): Promise<PriceCheckView> {
   const settings = settingsStore.load();
   if (!existing?.marketItem && !settings.priceCheck.enabled) return { state: 'disabled', ranAt: Date.now() };
+  if(!existing && validItemText(text))rememberCaptured(text);
   const parsed = existing?.marketItem ?? parseItemString(text);
   const locale = parsed.locale;
   const context: NonNullable<typeof priceSearch> = existing ?? { id: String(++priceSearchId), text, cursor, rows: matchItemStats(parsed, statCatalogs.get(locale)), filters: [], busy: false, version: 0, panel: null };
@@ -804,6 +844,7 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
     view.marketImported = !!context.marketBody;
     view.item ??= { class: '', name: null, baseType: parsed.baseType, rarity: parsed.rarity, ilvl: null, mods: 0, unresolved: 0 };
   } else {
+    view.sourceText = validItemText(text)?text:undefined;
     view.sourceItem = sourceItemView(parsed, settings.characterStats);
     const dangerMods = dangerousWaystoneMods(parsed, settings.endgame.waystoneRules);
     if (dangerMods.length) view.sourceItem.dangerMods = dangerMods;
@@ -844,6 +885,7 @@ function settingsView(): SettingsView {
     showWindowFrame: settings.showWindowFrame,
     uiLanguage: settings.uiLanguage,
     hotkeys: { ...settings.overlayHotkeys, ...hotkeys.bindings },
+    moduleHotkeys: { ...settings.moduleHotkeys },
     gameFiles: { ...settings.gameFiles },
     league: settings.league, leagueMode: settings.leagueMode, detectedLeague,
     manualInstallDir: settings.manual.installDir,
@@ -1213,6 +1255,7 @@ function registerIpc(): void {
       try {
         const result = await captureHoveredItem(itemCapturePort(enabled));
         if (result.kind !== 'ok' || !enabled()) return null;
+        rememberCaptured(result.text);
         const item = parseItemString(result.text);
         return copiedComparison(item, matchItemStats(item, statCatalogs.get(item.locale)));
       } finally {
@@ -1296,27 +1339,140 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.gameSnapshot, (): GameSnapshot => buildSnapshot(settingsStore.load(), diag));
 
+  let toolCaptureGeneration=0;
+  ipcMain.handle(IpcChannel.toolCaptureCancel,async event=>{if(isSettingsSender(event.sender)||event.sender===overlay?.window.webContents){toolCaptureGeneration++;overlay?.send(IpcChannel.captureProgress,{phase:'cancelled'});const deadline=Date.now()+1000;while(relicCapturePending&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,20));}});
   let relicCapturePending = false;
-  ipcMain.handle(IpcChannel.relicCapture, async event => {
-    if (!isSettingsSender(event.sender) || relicCapturePending) return null;
+  const captureToolItem = async (sender: unknown, fromCraft = false): Promise<{ ok: true; text: string } | { ok: false; code: CaptureError }> => {
+    const generation=toolCaptureGeneration;
+    const authorized = () => generation===toolCaptureGeneration && (isSettingsSender(sender) || sender === overlay?.window.webContents);
+    const failure = (code: CaptureError) => {
+      diag.log('info', fromCraft ? 'craft-capture' : 'relic-capture', code);
+      overlay?.send(IpcChannel.captureProgress,code==='disabled'&&generation!==toolCaptureGeneration?{phase:'cancelled'}:{phase:'error',error:code});
+      return { ok: false as const, code };
+    };
+    if (!authorized()) return failure('disabled');
+    if (relicCapturePending) return failure('busy');
     relicCapturePending = true;
     try {
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      if (!isSettingsSender(event.sender) || !overlay || frameEditor || hoveredPriceBusy || stashNavigationBusy || playerCheckBusy || priceSearch?.busy || equippedCapture) return null;
+      if (fromCraft && isSettingsSender(sender)) hideSettingsWindow();
+      overlay?.setInputFocus(false);overlay?.setVisible(true);
+      for(let seconds=3;seconds>0;seconds--){if(!authorized())return failure('disabled');overlay?.send(IpcChannel.captureProgress,{phase:'countdown',seconds});const deadline=Date.now()+1000;while(authorized()&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,40));}
+      overlay?.send(IpcChannel.captureProgress,{phase:'reading'});
+      if (!authorized()) return failure('disabled');
+      if (!overlay || frameEditor || hoveredPriceBusy || stashNavigationBusy || playerCheckBusy || priceSearch?.busy || equippedCapture) return failure('busy');
       hoveredPriceBusy = true;
-      const resumeShortcut = priceShortcut.suspend();
+      const resumeShortcut = priceShortcut.suspend(true);
       const resumeOverlay = overlay.suspendForCapture();
       try {
-        const result = await captureHoveredItem(itemCapturePort(() => isSettingsSender(event.sender)));
-        return result.kind === 'ok' ? result.text : null;
+        // The native host needs time to hide the WebView and restore the game's hover tooltip.
+        await new Promise(resolve => setTimeout(resolve, 160));
+        const result = await captureHoveredItem(itemCapturePort(authorized));
+        if(result.kind==='ok'){rememberCaptured(result.text);overlay?.send(IpcChannel.captureProgress,{phase:'done'});}
+        return result.kind === 'ok' ? { ok: true, text: result.text } : failure(result.code);
       } finally {
         resumeOverlay();
         await new Promise(resolve => setTimeout(resolve, 80));
         resumeShortcut();
         hoveredPriceBusy = false;
       }
-    } catch { return null; }
+    } catch { return failure('input-error'); }
     finally { relicCapturePending = false; }
+  };
+  let pendingFilterItem:string|null=null;
+  ipcMain.handle(IpcChannel.filterItemTake,event=>{if(!isSettingsSender(event.sender))return null;const item=pendingFilterItem;pendingFilterItem=null;return item;});
+  ipcMain.handle(IpcChannel.moduleOpen,(event,action:unknown)=>{
+    if(!isSettingsSender(event.sender)&&event.sender!==overlay?.window.webContents)return;
+    if(action==='settings'){showSettings();return;}
+    if(action==='market'){hideSettingsWindow();showMarketWindow();return;}
+    if(typeof action==='string'&&moduleActions.includes(action as ModuleAction)){hideSettingsWindow();runModuleShortcut(action as ModuleAction,true);}
+  });
+  const companionSender=(sender:unknown)=>isSettingsSender(sender)||sender===overlay?.window.webContents;
+  ipcMain.handle(IpcChannel.companionGet,event=>{if(!companionSender(event.sender))throw Error('Unauthorized');return companionStore.load();});
+  ipcMain.handle(IpcChannel.companionChange,(event,command:CompanionCommand)=>{if(!companionSender(event.sender)||!command||typeof command!=='object')throw Error('Unauthorized');const s=changeCompanion(companionStore.load(),command,randomUUID());saveCompanion(s);return s;});
+  ipcMain.handle(IpcChannel.companionLayoutApply,(event,id:string)=>{
+    if(!companionSender(event.sender))throw Error('Unauthorized');const layout=companionStore.load().layouts.find(l=>l.id===id);if(!layout)throw Error('Missing layout');
+    settingsStore.update(s=>{s.panels=structuredClone(layout.panels);});const data=companionStore.load();data.activeLayout=id;saveCompanion(data);overlay?.send(IpcChannel.companionLayout,layout);
+  });
+  ipcMain.handle(IpcChannel.companionSale,(event,id:string,price?:{amount:number;currency:string})=>{
+    if(!companionSender(event.sender)||typeof id!=='string'||(price&&(!Number.isFinite(price.amount)||price.amount<0||price.amount>1e12||!currencyCatalog.entries.some(c=>c.id===price.currency))))return false;
+    const offer=offers.get(id)??offers.snapshot().history.find(o=>o.id===id);if(!offer)return false;
+    const s=companionStore.load();const category=baseCatalogs.get(offer.requestLanguage??activeLang()).groups?.find(g=>g.types.some(type=>offer.item.endsWith(type)))?.id??'other';
+    if(addConfirmedSale(s,offer,randomUUID(),Date.now(),category,price))saveCompanion(s);if(offers.get(id)){offers.close(id,'sold',Date.now());broadcastOffers();}return true;
+  });
+  ipcMain.handle(IpcChannel.companionTransfer,async(event,target:string,text:unknown)=>{
+    if(!companionSender(event.sender)||!['price','inventory','crafting','filter'].includes(target)||!validItemText(text))throw Error('Invalid item');
+    rememberCaptured(text);
+    if(target==='price'){if(!settingsStore.load().priceCheck.enabled)throw Error('Disabled');if(hoveredPriceBusy||priceSearch?.busy||frameEditor)throw Error('Busy');hideSettingsWindow();overlay?.setVisible(true);await priceCheckText(text);return;}
+    if(target==='filter'){
+      pendingFilterItem=text;
+      showSettings();const win=openSettingsWindow();const send=()=>{win.webContents.send(IpcChannel.moduleShortcut,'filter');win.webContents.send(IpcChannel.companionItem,{target,text});};
+      if(win.webContents.isLoading())win.webContents.once('did-finish-load',send);else send();return;
+    }
+    hideSettingsWindow();overlay?.setVisible(true);overlay?.send(IpcChannel.companionItem,{target,text});
+  });
+  ipcMain.handle(IpcChannel.emotionsSave, (event, owned:unknown) => {
+    if ((!isSettingsSender(event.sender) && event.sender !== overlay?.window.webContents) || !validEmotionInventory(owned)) throw new Error('Invalid emotion inventory');
+    settingsStore.update(current=>{current.endgame.instillingOwned={...owned};});
+  });
+  let ritualBusy=false;
+  const ritualPrices=new Map<string,RitualQuote>();
+  ipcMain.handle(IpcChannel.ritualPrice, async (event,text:unknown):Promise<RitualQuote> => {
+    if(event.sender !== overlay?.window.webContents || typeof text!=='string' || text.length>24000 || ritualBusy) return {ok:false,code:'unavailable'};
+    const item=parseItemString(text),settings=settingsStore.load();
+    if(!['currency','unique','gem','normal'].includes(normalizeRarity(item.rarity)))return {ok:false,code:'equipment'};
+    const league=settings.leagueMode==='auto'&&detectedLeague?detectedLeague:settings.league;
+    const key=JSON.stringify([text,league]);const cached=ritualPrices.get(key);if(cached?.ok&&Date.now()-cached.checkedAt<60000)return cached;
+    ritualBusy=true;
+    try {
+      const result=await runPriceCheck({client:getTradeClient(league,item.locale),readClipboard:()=>text,now:()=>Date.now(),maxListings:10,status:'online',catalog:baseCatalogs.get(item.locale)});
+      if(result.kind==='rate-limited')return {ok:false,code:'rate-limited',retryAfterMs:result.retryAfterMs};
+      if(result.kind!=='ok')return {ok:false,code:result.kind==='no-results'?'no-results':'unavailable'};
+      const quote:RitualQuote={ok:true,prices:result.summaries.flatMap(p=>p.stats.median===null?[]:[{currency:p.currency,amount:p.stats.median,count:p.stats.count}]),checkedAt:Date.now(),league};
+      ritualPrices.set(key,quote);if(ritualPrices.size>50)ritualPrices.delete(ritualPrices.keys().next().value!);return quote;
+    } catch {return {ok:false,code:'unavailable'};}finally{ritualBusy=false;}
+  });
+  ipcMain.handle(IpcChannel.ritualCapture, async event => {
+    if(event.sender!==overlay?.window.webContents)return {ok:false,code:'disabled'};
+    const result=await captureToolItem(event.sender,true);if(!result.ok)return result;
+    let tribute:number|null=null;
+    const target=itemCapturePort(()=>true).target();
+    if(target&&overlay){const resume=overlay.suspendForCapture();try{
+      const script=path.join(app.getAppPath().replace(/\.asar$/i,'.asar.unpacked'),'assets','farm-pause-reader.ps1');
+      tribute=readTribute(await readAtlasScreen(script,target.processId,target.bounds,target.cursor));
+    }finally{resume();}}
+    return {...result,tribute};
+  });
+  ipcMain.handle(IpcChannel.utilityShow, (event, name: unknown) => {
+    if (!isSettingsSender(event.sender) || !['inventory', 'instilling', 'ritual', 'quick', 'history', 'gear', 'layouts', 'sales'].includes(String(name))) return;
+    hideSettingsWindow(); overlay?.setVisible(true); overlay?.send(IpcChannel.utilityShow, name);
+  });
+  ipcMain.handle(IpcChannel.craftCapture, event => captureToolItem(event.sender, true));
+  ipcMain.handle(IpcChannel.relicCapture, async event => {
+    const result = await captureToolItem(event.sender);
+    return result.ok ? result.text : null;
+  });
+  let filterSaving = false;
+  ipcMain.handle(IpcChannel.filterPreset, async (event, id: unknown) => {
+    if (!isSettingsSender(event.sender)) throw new Error('Settings only');
+    return loadFilterPreset(id);
+  });
+  ipcMain.handle(IpcChannel.filterSourceOpen,async event=>{if(!isSettingsSender(event.sender))throw Error('Settings only');await shell.openExternal(neverSinkRepository);});
+  ipcMain.handle(IpcChannel.filterSave, async (event, text: unknown, sounds?: import('../core/features/loot-filter').LootFilterAudioAsset[], suffix?:string) => {
+    if (!isSettingsSender(event.sender) || filterSaving || typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > 2_000_000) throw new Error('Invalid filter');
+    filterFileName(suffix??'');
+    filterSaving = true;
+    try {
+      const defaultPath = defaultFilterDirectory(app.getPath('documents'));
+      const result = await dialog.showOpenDialog({ title: activeLang() === 'ru' ? 'Сохранить фильтр: выберите папку' : 'Save filter: choose a folder', defaultPath, properties: ['openDirectory'] });
+      if (result.canceled || !result.filePaths[0]) return null;
+      return saveLootFilter(result.filePaths[0], text, sounds, suffix);
+    } finally { filterSaving = false; }
+  });
+  ipcMain.handle(IpcChannel.craftingShow, event => {
+    if (!isSettingsSender(event.sender)) return;
+    overlay?.send(IpcChannel.craftingShow, null);
+    hideSettingsWindow();
+    overlay?.setVisible(true);
   });
   let chaosScanning = false;
   ipcMain.handle(IpcChannel.chaosShow, event => {
@@ -1377,7 +1533,7 @@ function registerIpc(): void {
     if (patch.windowCorrection && !Object.values(patch.windowCorrection).every(value => Number.isFinite(value) && Math.abs(value) <= 10000)) throw new Error('Invalid window correction');
     if (patch.windowCorrection && !['x', 'y', 'width', 'height'].every(key => key in patch.windowCorrection!)) throw new Error('Incomplete window correction');
     if (patch.stashTabs !== undefined && (!Array.isArray(patch.stashTabs) || patch.stashTabs.length > 100 || !patch.stashTabs.every(validTabProfile) || new Set(patch.stashTabs.map(tab => tab.name.trim())).size !== patch.stashTabs.length)) throw new Error('Invalid stash profiles');
-    if (patch.sound && (typeof patch.sound.enabled !== 'boolean' || !Number.isFinite(patch.sound.volume) || patch.sound.volume < 0 || patch.sound.volume > 1)) throw new Error('Invalid sound settings');
+    if (patch.sound && (typeof patch.sound.enabled !== 'boolean' || !Number.isFinite(patch.sound.volume) || patch.sound.volume < 0 || patch.sound.volume > 1 || (patch.sound.preset !== undefined && !validNotificationSound(patch.sound.preset)))) throw new Error('Invalid sound settings');
     stashNavigator?.disarm();
     const previous = settingsStore.load();
     const previousManualDir = previous.manual.installDir;
@@ -1398,6 +1554,9 @@ function registerIpc(): void {
     const pairSignature = (raw: string) => raw.replace('CommandOrControl', 'Ctrl').toLowerCase().split('+').sort().join('+');
     if (!pricePair || new Set([pricePair.join('+'), settingsHotkey, marketHotkey].map(pairSignature)).size !== 3) throw new Error('Overlay hotkeys must be different');
     const priceHotkey = pricePair.join('+');
+    const moduleHotkeys = normalizeModuleHotkeys(patch.moduleHotkeys ?? previous.moduleHotkeys);
+    const assigned = [settingsHotkey, marketHotkey, priceHotkey, previous.overlayHotkeys.hideAll, previous.overlayHotkeys.diagnostics, previous.overlayHotkeys.demoCard, ...previous.quickReplies.map(reply => reply.accelerator ?? ''), ...Object.values(moduleHotkeys)].filter(Boolean).map(hotkeySignature);
+    if (new Set(assigned).size !== assigned.length) throw new Error('Hotkeys must be different');
     const manual = 'gameWindow' in patch ? patch.gameWindow ?? null : previous.gameWindow;
     const correction = patch.windowCorrection ?? previous.windowCorrection;
     const detected = currentGameWindow(previous).detected;
@@ -1414,9 +1573,17 @@ function registerIpc(): void {
       throw new Error('Market search hotkey is unavailable');
     }
     if (!marketHotkeyFocused) hotkeys.release('openMarket');
+    if (!hotkeys.replaceGroup('module_', moduleHotkeys, action => runModuleShortcut(action as ModuleAction))) {
+      priceShortcut.configure(previous.priceCheck.enabled ? previous.overlayHotkeys.priceCheck : null);
+      hotkeys.replace('openSettings', previous.overlayHotkeys.openSettings, showSettings);
+      if (marketHotkeyFocused) hotkeys.replace('openMarket', previous.overlayHotkeys.openMarket, showMarketFromGame);
+      throw new Error('Module hotkey is unavailable');
+    }
+    moduleHotkeyState = '';
     if (patch.launchWithGame !== undefined && patch.launchWithGame !== previous.launchWithGame) {
       try { await setGameAutostart(patch.launchWithGame); }
       catch {
+        hotkeys.replaceGroup('module_', marketHotkeyFocused ? previous.moduleHotkeys : {}, action => runModuleShortcut(action as ModuleAction));
         priceShortcut.configure(previous.priceCheck.enabled ? previous.overlayHotkeys.priceCheck : null);
         hotkeys.replace('openSettings', previous.overlayHotkeys.openSettings, showSettings);
         if (marketHotkeyFocused) hotkeys.replace('openMarket', previous.overlayHotkeys.openMarket, showMarketFromGame);
@@ -1429,6 +1596,7 @@ function registerIpc(): void {
       current.overlayHotkeys.openSettings = settingsHotkey;
       current.overlayHotkeys.openMarket = marketHotkey;
       current.overlayHotkeys.priceCheck = priceHotkey;
+      current.moduleHotkeys = moduleHotkeys;
       current.priceCheck.enabled = priceEnabled;
       if (patch.priceMaxListings !== undefined) current.priceCheck.maxListings = patch.priceMaxListings;
       if (patch.priceStatus !== undefined) current.priceCheck.status = patch.priceStatus;
@@ -1562,11 +1730,6 @@ function registerHotkeys(settings: ReturnType<SettingsStore['load']>): void {
     },
     demoCard: showDemoCard,
   };
-
-  if (settings.areaGuide.enabled && settings.gameFiles.readLog) {
-    bindings.areaGuide = 'Shift+F8';
-    handlers.areaGuide = showAreaGuide;
-  }
 
   for (const template of settings.quickReplies) {
     if (!template.accelerator) continue;

@@ -6,6 +6,12 @@ import { formatRecord, redact, RingBuffer } from '../../../src/core/platform/log
 import { retryDelayMs, TokenBucket } from '../../../src/core/platform/net/rate-limit';
 
 describe('настройки', () => {
+  it('сохраняет звук уведомления и поддерживает старые профили', () => {
+    expect(mergeSettings({ sound: { enabled: true, volume: 0.25, preset: 'chime' } }).settings.sound)
+      .toEqual({ enabled: true, volume: 0.25, preset: 'chime' });
+    expect(mergeSettings({ sound: { enabled: false, volume: 0 } }).settings.sound.preset).toBe('classic');
+    expect(mergeSettings({ sound: { preset: 'unknown' } }).settings.sound.preset).toBe('classic');
+  });
   it('не содержат конфликтов клавиш по умолчанию (F-04)', () => {
     const settings = defaultSettings();
     const conflicts = findAcceleratorConflicts({

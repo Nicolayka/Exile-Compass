@@ -5,7 +5,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import PriceFilters from '../renderer/PriceFilters.vue';
 import ItemTooltip from '../renderer/ItemTooltip.vue';
 import CurrencyIcon from '../renderer/CurrencyIcon.vue';
-import icon from '../../assets/marketritual-icon-256.png';
+import icon from '../../assets/exilecompass-icon-256.png';
 import { I18n, type Dictionary } from '../core/platform/i18n';
 import { bundledLeagues, leagueLabel } from '../core/features/market-api/leagues';
 import { parseItemString } from '../core/features/price-check/item-parser';

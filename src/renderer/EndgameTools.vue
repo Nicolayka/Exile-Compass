@@ -33,24 +33,24 @@ function removeRoom(room: TrialRoom) {
 </script>
 
 <template>
-  <details>
-    <summary>{{ t('endgame.waystone.title') }}</summary>
+  <details class="settings-group">
+    <summary data-module-section="waystone">{{ t('endgame.waystone.title') }}</summary>
     <div class="campaign-settings-body waystone-settings">
       <p class="muted">{{ t('endgame.waystone.help') }}</p>
       <textarea v-model="model.waystoneRules" :aria-label="t('endgame.waystone.rules')" maxlength="4000" rows="4" :placeholder="t('endgame.waystone.example')" />
     </div>
   </details>
-  <details>
+  <details class="settings-group">
     <summary>{{ t('atlas.title') }}</summary>
     <div class="campaign-settings-body">
       <label class="check"><input v-model="model.atlasEnabled" type="checkbox" />{{ t('atlas.enable') }}</label>
       <p class="muted">{{ t('atlas.help') }}</p>
     </div>
   </details>
-  <details class="sekhema-group">
+  <details class="sekhema-group settings-group">
     <summary>{{ t('endgame.sekhema') }}</summary>
     <div class="campaign-settings-body">
-      <details>
+      <details class="settings-group">
         <summary>{{ t('endgame.trial.title') }}</summary>
         <div class="campaign-settings-body">
           <TrialFloorScanner v-model:calibration="model.trialCalibration" :t="t" :has-plan="model.trialRooms.length > 0"
@@ -83,20 +83,23 @@ function removeRoom(room: TrialRoom) {
           <p v-else-if="plan" class="status warning" role="status">{{ t('endgame.trial.unreachable') }}</p>
         </div>
       </details>
-      <details>
+      <details class="settings-group">
         <summary>{{ t('relics.title') }}</summary>
-        <SekhemaRelics v-model="relics" :t="t" />
+        <div data-module-section="relics"><SekhemaRelics v-model="relics" :t="t" /></div>
         <div class="campaign-settings-body"><RelicSets v-model="sets" :relics="relics" :t="t" /></div>
       </details>
     </div>
   </details>
-  <details>
+  <details class="settings-group">
     <summary>{{ t('chaos.title') }}</summary>
     <div class="campaign-settings-body">
       <p>{{ t('chaos.rulesHelp') }}</p>
       <textarea v-model="model.chaosRules" rows="3" maxlength="4000" :aria-label="t('chaos.rulesHelp')" />
       <button @click="windowApi.showChaos?.()">{{ t('chaos.open') }}</button>
     </div>
+  </details>
+  <details class="settings-group">
+    <summary>{{t('ritual.title')}}</summary><div class="campaign-settings-body"><p class="tool-description">{{t('ritual.help')}}</p><button class="tool-launch-button" @click="windowApi.showUtility?.('ritual')">{{t('tools.openCraft')}}</button></div>
   </details>
 </template>
 

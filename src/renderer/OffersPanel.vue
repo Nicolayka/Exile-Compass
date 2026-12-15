@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { GameSnapshot, TradeState } from '../shared/ipc';
-import type { Lang, Point, Rect } from '../shared/types';
+import type { Lang, Point, Rect,PanelPlacement } from '../shared/types';
 import type { Offer } from '../core/features/offers/book';
 import type { OfferAction } from '../core/features/offers/actions';
 import type { TradeChatAction } from '../core/features/price-check/whisper';
@@ -10,20 +10,27 @@ import { highlightOffer } from '../core/features/stash/offer-highlight';
 import { clampPanelPosition } from '../core/platform/window/panels';
 import PanelPin from './PanelPin.vue';
 import OfferItemName from './OfferItemName.vue';
+import currencies from '../../data/currencies.json';
 import CurrencyIcon from './CurrencyIcon.vue';
 import type { ItemTooltip as TooltipModel } from '../core/features/price-check/tooltip';
 
 const props = defineProps<{
   trade: TradeState; snapshot: GameSnapshot | null; viewport: Rect; language: Lang;
-  pinned?: boolean; position?: Point;
+  pinned?: boolean; position?: PanelPlacement;
   itemPreviews?: Record<string, TooltipModel>;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }>();
 const emit = defineEmits<{ close: []; highlight: [target: { id: string; tab: string } | null]; move: [position: Point]; togglePin: [] }>();
 const api = window.marketRitual;
+const saleDraft=ref<{id:string;amount:number;currency:string}|null>(null);
+function recordSale(id:string){const offer=props.trade.active.find(o=>o.id===id)??props.trade.history.find(o=>o.id===id);if(offer)saleDraft.value={id,amount:offer.amount,currency:offer.currency};}
+async function confirmSale(){if(!saleDraft.value)return;try{const draft=saleDraft.value;const ok=await api.confirmSale?.(draft.id,{amount:draft.amount,currency:draft.currency});feedback.value=props.t(ok?'sales.recorded':'offers.actionError');if(ok)saleDraft.value=null;}catch{feedback.value=props.t('offers.actionError');}}
+
+
 const root = ref<HTMLElement | null>(null);
 const size = ref({ width: 390, height: 400 });
 const desired = ref<Point | null>(null);
+watch(()=>props.position,()=>{desired.value=null;});
 const position = computed(() => clampPanelPosition(desired.value ?? props.position ?? props.snapshot?.panels.offers ?? { x: 16, y: 16 }, size.value, props.viewport));
 const actionIcons = { invite: '👤+', trade: '⇄', wait: '◷', thanks: '♥', sold: '✓', no: '⊘', fixed: '🔒', kick: '↪', dismiss: '×' };
 const sentActions = [
@@ -192,7 +199,7 @@ onBeforeUnmount(() => { endDrag(); disarm(); if (timer) clearInterval(timer); ob
 </script>
 
 <template>
-  <section ref="root" class="card ornate-panel offers-panel floating" :data-language="language" :style="{ left: position.x + 'px', top: position.y + 'px' }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" @keydown.esc.stop="close">
+  <section ref="root" class="card ornate-panel offers-panel floating" :data-language="language" :style="{ left: position.x + 'px', top: position.y + 'px', ...(props.position?.size?{width:props.position.size.width+'px',height:props.position.size.height+'px'}:{}) }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" @keydown.esc.stop="close">
     <header class="offers-header">
       <div class="offers-title" :class="{ drag: !pinned }" @pointerdown="startDrag"><span v-if="!pinned" aria-hidden="true">⠿ </span>{{ t('offers.title') }}</div>
       <nav class="offer-tabs" :aria-label="t('offers.title')">
@@ -236,6 +243,7 @@ onBeforeUnmount(() => { endDrag(); disarm(); if (timer) clearInterval(timer); ob
             </div>
             <div class="offer-actions">
               <button class="trade-icon" type="button" :disabled="busy !== null" :title="t('offers.checkPlayer')" :aria-label="t('offers.checkPlayer')" @click="playerAction(entry.id)">⌖</button>
+              <button class="trade-icon" :title="t('sales.confirm')" :aria-label="t('sales.confirm')" @click="recordSale(entry.id)">¤✓</button>
               <button v-for="(icon, action) in actionIcons" :key="action" class="trade-icon" type="button" :disabled="busy !== null"
                 :title="t('offers.action.' + action)" :aria-label="t('offers.action.' + action)" @click="act(entry.id, action)">{{ icon }}</button>
             </div>
@@ -279,11 +287,12 @@ onBeforeUnmount(() => { endDrag(); disarm(); if (timer) clearInterval(timer); ob
           <span class="muted offer-time" :title="sentDateTime.format(offer.lastReceivedAt)">{{ timeLabel(offer.lastReceivedAt) }}</span>
         </div>
         <div class="offer-actions">
-          <button class="trade-icon" type="button" :disabled="busy !== null" :title="t('offers.checkPlayer')" :aria-label="t('offers.checkPlayer')" @click="playerAction(offer.id)">⌖</button>
+          <button class="trade-icon" :title="t('sales.confirm')" @click="recordSale(offer.id)">¤✓</button><button class="trade-icon" type="button" :disabled="busy !== null" :title="t('offers.checkPlayer')" :aria-label="t('offers.checkPlayer')" @click="playerAction(offer.id)">⌖</button>
           <button class="trade-icon" type="button" :disabled="busy !== null" :title="t('offers.ignorePlayer')" :aria-label="t('offers.ignorePlayer')" @click="playerAction(offer.id, 'ignore')">🚫</button>
         </div>
       </article>
     </div>
+    <div v-if="saleDraft" class="sale-confirm ornate-panel"><p>{{t('sales.confirmPrompt')}}</p><div class="row"><input v-model.number="saleDraft.amount" type="number" min="0" :aria-label="t('sales.amount')"/><select v-model="saleDraft.currency" :aria-label="t('price.currencies')"><option v-for="currency in currencies.entries" :key="currency.id" :value="currency.id">{{currency[language]}}</option></select></div><div class="companion-actions"><button :disabled="!Number.isFinite(saleDraft.amount)||saleDraft.amount<0" @click="confirmSale">{{t('sales.confirm')}}</button><button @click="saleDraft=null">{{t('capture.cancel')}}</button></div></div>
     <p v-if="feedback" class="status" role="status">{{ feedback }}</p>
     <p v-if="copiedText" class="reply-preview">{{ copiedText }}</p>
   </section>

@@ -1,3 +1,17 @@
+<p align="center">
+  <img src="assets/exilecompass-banner.png" alt="Exile Compass — Path of Exile 2 companion overlay: trade, campaign and endgame" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Nicolayka/Exile-Compass/actions/workflows/ci.yml"><img src="https://github.com/Nicolayka/Exile-Compass/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI Windows"></a>
+  <img src="https://img.shields.io/badge/OS-Windows_x64_%7C_x86-0078D4" alt="Windows x64 and x86">
+  <img src="https://img.shields.io/badge/Game-Path_of_Exile_2-b69a62" alt="Path of Exile 2">
+  <img src="https://img.shields.io/badge/Version-0.1.4-35b8ba" alt="Development version 0.1.4">
+  <img src="https://img.shields.io/badge/Tauri_%2B_Vue-2_%7C_3-42b883" alt="Tauri 2 and Vue 3">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT license"></a>
+  <a href="https://discord.gg/9kdv7sntmn"><img src="https://img.shields.io/badge/Discord-Community-5865F2" alt="Discord community"></a>
+</p>
+
 # Exile Compass — оверлей для Path of Exile 2 (PoE 2)
 
 [Русский](#русский) · [English](#english)
@@ -20,7 +34,21 @@ Exile Compass (ранее MarketRitual) — бесплатный оверлей 
 - Торговые уведомления, быстрые ответы и подсветка предметов в тайнике.
 - Отдельные вкладки для входящих и исходящих торговых запросов и истории. Из исходящего запроса можно проверить игрока, перейти в его убежище, запросить обмен или пригласить в группу.
 - Готовые и редактируемые шаблоны ответов на русском и английском. Для ответа продавцу учитывается язык его объявления.
-- Русский и английский интерфейс, настраиваемые сочетания клавиш и прозрачность фона окон.
+- Помощник крафта со считыванием предмета через 3 секунды, разбором аффиксов и подсказками действий. Редактор локальных фильтров с категориями валюты, материалов, экипировки, камней, карт и реликвий; поиском на русском и английском, предпросмотром правил, выбором и прослушиванием сигналов, загрузкой своих звуков и резервными копиями.
+- Правила фильтра для групп экипировки с исключениями и готовыми шаблонами, например скрытие белых вещей с сохранением колец, поясов и амулетов.
+- Правила фильтра по считанному предмету: показать или скрыть базовый тип либо всю группу, выбрать одну или несколько редкостей и диапазон уровня предмета. Сохранённые правила можно редактировать. При сохранении по умолчанию предлагается папка фильтров в «Документах»; можно выбрать другую. Поддерживаются все игровые базовые типы встроенного каталога; для неоднозначных названий есть выбор.
+- Выбор звука торговых уведомлений с прослушиванием и проверкой громкости.
+- Быстрое меню модулей (**Shift+F10**) с русскими/английскими названиями и сочетаниями клавиш, история последних 30 вещей и передача описаний между прайс-чеком, сравнением, крафтом и проверкой фильтра.
+- План улучшения экипировки с целями и бюджетом, до 10 раскладок окон с привязкой к сетке и закреплением, отдельная история подтверждённых продаж.
+- Единое считывание предметов с отсчётом и отменой; собственное окончание имени фильтра после `ExileCompass`.
+- Служебные окна и диалоги оформлены в едином стиле. В фильтре добычи можно выбирать несколько исключений, включая отдельные виды внутри групп.
+- Торговля объединяет запросы, прайс-чек, поиск, сравнение и тайник. Ритуал находится в «Кампания и фарм → Эндгейм»; крафт, инстилляция и фильтр — в «Экипировка и добыча».
+- Скрытие предметов по образцу: считайте вещь и добавьте исключение по точному базовому типу и редкости. Основа фильтра сохраняется; исключения можно удалить или отменить. Есть объяснение сработавшего правила.
+- Инстилляция амулетов: поиск пассивных умений, рецепты и подсчёт недостающих эмоций.
+- Помощник Ритуала: список считанных наград, ориентировочные цены, стоимость в дани и отметки покупок.
+- Сравнение до пяти вещей одного типа из инвентаря со считыванием через три секунды.
+- Готовые фильтры NeverSink: 7 уровней строгости, загрузка последнего релиза без регистрации и предпросмотр оформления перед выбором основы. Свои правила сохраняются и восстанавливаются при повторной загрузке файла. Правила основы доступны для поиска и изменения оформления.
+- Русский и английский интерфейс, прозрачность фона окон и единая настройка сочетаний модулей в «Общие → Горячие клавиши». Верхние вкладки настроек всегда остаются видимыми при прокрутке.
 - Выбор лиги с переведёнными названиями и автоматическое определение по журналу игры, когда лига в нём указана.
 - Размещение прайс-чека в центре игрового окна или у курсора; закрытие крестиком или щелчком по игре.
 - Системный трей с настройками, выходом и тихим автозапуском вместе с игрой. В начале игровой сессии оверлей подтверждает запуск и проверяет обновления.
@@ -41,9 +69,9 @@ Exile Compass (ранее MarketRitual) — бесплатный оверлей 
 
 Настройки открываются по **Shift+Space**, проверка предмета — **Shift+E**. Сочетания можно изменить в параметрах.
 
-Пояснения к выбору свойств и режиму поиска доступны на кнопках **i**.
+Пояснения к выбору свойств и режиму поиска доступны на кнопках **i**. Общие настройки, прайс-чек, кампания и инструменты разделены на верхние вкладки; настройки вкладок тайника и разделы с несколькими группами изначально свёрнуты. Одиночные группы доступны сразу.
 
-Настройки, журналы, избранное и шаблоны хранятся в подпапке `MarketRitual` внутри папки игры. При первом запуске новой версии прежние данные копируются автоматически. Если папка игры недоступна, приложение использует прежнее хранилище Windows.
+Настройки, журналы, избранное и шаблоны хранятся в подпапке `ExileCompass` внутри папки игры. При первом запуске 0.1.4 данные из прежней папки `MarketRitual` переносятся автоматически без перезаписи существующих файлов; старая папка остаётся резервной копией. Если папка игры недоступна, приложение использует прежнее хранилище Windows.
 
 <a id="screenshots"></a>
 
@@ -56,6 +84,16 @@ Current interface with sample items, names and prices. Click a thumbnail to open
 **Прайс-чек, сравнение и торговля / Price check, comparison and trading**
 
 <table>
+
+<tr>
+<td align="center" width="50%"><a href="assets/readme/gallery-filter-014.png"><img src="assets/readme/gallery-filter-014.png" width="360" height="270" alt="Новый редактор фильтра: правила по образцу, группы, несколько редкостей, уровни и редактирование"></a><br><b>Правила фильтра по образцу</b><br>Показ или скрытие группы предметов, выбор нескольких редкостей и уровней, редактирование правил.<br><b>Sample-based filter rules</b><br>Show or hide item groups, select multiple rarities and item levels, and edit saved rules.</td>
+<td align="center" width="50%"><a href="assets/readme/gallery-quick-014.png"><img src="assets/readme/gallery-quick-014.png" width="360" height="270" alt="Быстрое меню Exile Compass с поиском модулей и сочетаниями клавиш"></a><br><b>Быстрое меню · Shift+F10</b><br>Все инструменты в одном окне: поиск по названию и подсказки горячих клавиш.<br><b>Quick menu · Shift+F10</b><br>Find any module by name and see its assigned shortcut.</td>
+</tr>
+<tr>
+<td align="center"><a href="assets/readme/gallery-history-014.png"><img src="assets/readme/gallery-history-014.png" width="360" height="270" alt="История считанных предметов с передачей в прайс-чек, сравнение, крафт и фильтр"></a><br><b>История предметов</b><br>Последние 30 вещей с поиском и передачей в другие инструменты без повторного считывания.<br><b>Item history</b><br>Search the last 30 captured items and reuse them in other tools without another capture.</td>
+<td align="center"><a href="assets/readme/gallery-gear-014.png"><img src="assets/readme/gallery-gear-014.png" width="360" height="270" alt="План экипировки: текущие характеристики, цели, недостающие значения и бюджет"></a><br><b>План улучшения экипировки</b><br>Сохранение вещей по слотам, цели характеристик и поиск замены с учётом бюджета.<br><b>Equipment upgrade plan</b><br>Save equipped items, set stat goals and search for replacements within your budget.</td>
+</tr>
+
 <tr>
 <td align="center" width="50%"><a href="assets/readme/gallery-price.png"><img src="assets/readme/gallery-price.png" width="360" height="270" alt="Актуальный прайс-чек: цветные группы свойств, избранное, шаблоны, исключения и действия у объявлений"></a><br><b>Проверка цены</b><br>Выбор свойств, УВС, сортировка, избранное, шаблоны и исключения продавцов.<br><b>Price check</b><br>Select properties and DPS filters; access favourites, templates and exclusions.</td>
 <td align="center" width="50%"><a href="assets/readme/gallery-comparison.png"><img src="assets/readme/gallery-comparison.png" width="360" height="270" alt="Сравнение своего предмета с объявлением и разница характеристик"></a><br><b>Сравнение предметов</b><br>Характеристики рядом и разница значений. Окно можно перемещать.<br><b>Item comparison</b><br>Compare properties and differences side by side in a movable window.</td>
@@ -127,7 +165,21 @@ Exile Compass (formerly MarketRitual) is a free Path of Exile 2 overlay for Wind
 - Trade notifications, quick replies and stash item highlighting.
 - Separate tabs for incoming requests, outgoing requests and history. Sent requests can be used to locate a player, visit their hideout, request a trade or invite them to a party.
 - Default and editable quick replies in Russian and English. Replies to sellers use the listing language when available.
-- Russian and English interface with customisable keyboard shortcuts and window background opacity.
+- Crafting helper with a three-second item capture, affix inspection and action hints. Local loot filter editor with currency, materials, equipment, gems, maps and relic categories; Russian and English search, rule previews, sound selection and playback, custom audio uploads and backups.
+- Sample-based filter rules: show or hide a base type or its entire group, with one or multiple rarities and item level bounds. Saved rules can be edited. Saving starts in the game’s Documents filter folder, with the option to choose another folder. All player-visible base types in the bundled catalog are supported; ambiguous names offer an explicit choice.
+- Choose and preview trade notification sounds and test their volume.
+- Quick module menu (**Shift+F10**) with Russian/English module names and keyboard shortcuts, the last 30 captured items, and direct transfers between price check, comparison, crafting and filter inspection.
+- Equipment upgrade goals and budget, up to 10 window layouts (**Shift+F11**) with grid snapping and pinning, and a separate confirmed sales ledger.
+- Consistent item capture with countdown and cancellation; custom filter filename suffixes after `ExileCompass`.
+- Consistent service windows and dialogs. Loot filters support multiple exceptions, including individual types within groups.
+- Trading groups requests, price checks, item search, comparison and stash settings. Ritual is under Campaign and farming → Endgame; crafting, instilling and filters are under Equipment and loot.
+- Hide items from a sample: capture an item and exclude its exact base type and rarity. The filter base is preserved; exclusions can be removed or undone. Matching rules can also be inspected.
+- Amulet instilling: search passives, view recipes and calculate missing emotions.
+- Ritual helper: captured rewards, market estimates, tribute costs and purchase planning.
+- Compare up to five inventory items of the same type with a three-second capture countdown.
+- Equipment group filter rules with exceptions and ready-made templates, including hiding normal gear while keeping rings, belts and amulets visible.
+- Ready-made NeverSink filters: 7 strictness levels, the latest release without registration and an appearance preview before applying a base. Your rules are preserved and restored when reopening the file. Base filter rules can be searched and their appearance edited.
+- Russian and English interface, window background opacity and a central module shortcut editor in General → Hotkeys. Settings subtabs stay visible while scrolling.
 - Translated league names and automatic league detection when available in the game log.
 - Price-check placement at the centre of the game window or near the cursor; close it with the × button or a click inside the game.
 - System tray menu for settings and exit, with silent startup alongside the game. The overlay confirms it is running and checks for updates at the start of a game session.
@@ -144,9 +196,9 @@ Exile Compass (formerly MarketRitual) is a free Path of Exile 2 overlay for Wind
 - The campaign guide shows the next story area and unconfirmed rewards in visited areas.
 - In Endgame, save Sekhemas relics and search their modifiers. Press Shift + F9 to see a supported Atlas map’s boss, schematic and average visit time.
 
-Open settings with **Shift+Space** and check an item with **Shift+E**. Both shortcuts can be changed in settings. The **i** buttons explain property selection and search modes.
+Open settings with **Shift+Space** and check an item with **Shift+E**. Both shortcuts can be changed in settings. The **i** buttons explain property selection and search modes. General settings, price checks, campaign features and tools have fixed subtabs; stash tab profiles and sections with multiple groups start collapsed. Single groups are available immediately.
 
-Settings, logs, favourites and templates are stored in the `MarketRitual` folder inside the game installation. Existing data is copied automatically on the first launch after updating. If the game folder is unavailable, the app uses the previous Windows storage location.
+Settings, logs, favourites and templates are stored in the `ExileCompass` folder inside the game installation. Version 0.1.4 automatically migrates data from the old `MarketRitual` folder without overwriting existing files; the old folder remains as a backup. If the game folder is unavailable, the app uses the previous Windows storage location.
 
 [View screenshots](#screenshots) · [Download for Windows x64 or x86](https://github.com/Nicolayka/Exile-Compass/releases/latest) · [Discord](https://discord.gg/9kdv7sntmn)
 
@@ -160,3 +212,10 @@ npm start
 ```
 
 Developer: Nicolayka. [MIT licence](LICENSE). Game images and materials belong to Grinding Gear Games.
+
+
+### Сторонние компоненты / Third-party components
+
+Готовые основы фильтров: [NeverSink-Filter-for-PoE2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2), автор NeverSink, лицензия MIT. Исходные уведомления сохраняются при изменении и экспорте. [Полный текст лицензии](assets/licenses/NeverSink-Filter-for-PoE2-LICENSE.txt).
+
+Filter presets: [NeverSink-Filter-for-PoE2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) by NeverSink, licensed under MIT. Original notices are preserved when editing and exporting. [Full license](assets/licenses/NeverSink-Filter-for-PoE2-LICENSE.txt).

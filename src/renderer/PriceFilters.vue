@@ -305,13 +305,13 @@ async function search(baseOnly = false, favorite = false): Promise<void> {
     </Teleport>
     <div class="buttons price-filter-actions"><button :disabled="busy || favoriteSaving" @click="search(false)">{{ t(busy ? 'price.filters.searching' : 'price.filters.search') }}</button><button :disabled="busy || favoriteSaving" @click="search(true)">{{ t('price.filters.base') }}</button><InfoTip :text="t('price.filters.clickHint')" :label="t('price.info.properties')" /><button class="favorite-add" :disabled="busy || favoriteSaving || view.searchVersion === undefined" :title="t('favorites.add')" :aria-label="t('favorites.add')" @click="search(false, true)">{{ favoriteSaved ? '★' : '☆' }}</button><button class="favorites-open" @click="openFavorites">★ {{ t('favorites.short') }}</button></div>
     <div class="buttons price-filter-actions"><button :disabled="busy || templateSaving" @click="templateDialog = !templateDialog">{{ l('Сохранить шаблон', 'Save template') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'templates'" @click="showTools('templates')">{{ l('Шаблоны', 'Templates') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'excluded'" @click="showTools('excluded')">{{ l('Исключённые продавцы', 'Excluded sellers') }}</button></div>
-    <form v-if="templateDialog" class="favorite-save-dialog" @submit.prevent="saveTemplate">
+    <form v-if="templateDialog" class="favorite-save-dialog ornate-panel" @submit.prevent="saveTemplate">
       <label>{{ l('Название шаблона', 'Template name') }}<input v-model="templateName" maxlength="80" @pointerdown="inputFocus" @blur="api.setPriceInputFocus(false)" /></label>
       <div class="buttons"><button :disabled="busy || templateSaving" type="submit">{{ l('Сохранить', 'Save') }}</button><button type="button" @click="templateDialog = false; api.setPriceInputFocus(false)">{{ l('Отмена', 'Cancel') }}</button></div>
     </form>
     <SearchToolsManager v-if="toolsOpen" ref="toolsManager" :mode="toolsMode" :language="language" :item-class="view.sourceItem?.itemClass" @apply="useTemplate" @changed="emit('toolsChanged')" />
     <p v-if="templateNotice" class="status" role="status">{{ templateNotice }}</p>
-    <section v-if="favoriteDialog" class="favorite-save-dialog" role="dialog" :aria-label="t('favorites.add')" @keydown.esc.stop="closeFavorite">
+    <section v-if="favoriteDialog" class="favorite-save-dialog ornate-panel" role="dialog" :aria-label="t('favorites.add')" @keydown.esc.stop="closeFavorite">
       <label>{{ t('favorites.name') }}<input ref="favoriteInput" v-model="favoriteName" maxlength="80" :disabled="favoriteSaving" @pointerdown="inputFocus" @blur="api.setPriceInputFocus(false)" @keydown.enter.prevent="persistFavorite" /></label>
       <p v-if="view.league" class="status">{{ t('favorites.league') }}: {{ favoriteLeagueLabel }}</p>
       <div class="buttons"><button :disabled="favoriteSaving" @click="persistFavorite">{{ t('favorites.save') }}</button><button :disabled="favoriteSaving" @click="closeFavorite">{{ t('favorites.cancel') }}</button></div>

@@ -41,6 +41,15 @@ async function applyGameAutostart(enabled: boolean): Promise<void> {
     if (previous) fs.writeFileSync(configPath, previous); else fs.writeFileSync(configPath, JSON.stringify({ enabled: false }), 'utf8');
     throw error;
   }
+  // An older watcher may still be running until Windows restarts. Keep its
+  // config pointing at the updated executable, including when disabling startup.
+  if(path.basename(app.getPath('userData'))==='ExileCompass'){
+    const legacy=path.join(path.dirname(app.getPath('userData')),'MarketRitual','startup','game-launcher.json');
+    if(fs.existsSync(legacy)){
+      fs.writeFileSync(legacy+'.tmp',JSON.stringify({enabled,exePath}),'utf8');
+      fs.renameSync(legacy+'.tmp',legacy);
+    }
+  }
   if (enabled) {
     const child = spawn(nativeWatcher ? exePath : ps, nativeWatcher ? ['--watch-game', '--from-app'] : args, { windowsHide: true, detached: true, stdio: 'ignore' });
     child.on('error', () => { /* Registration remains available for the next Windows sign-in. */ });

@@ -16,7 +16,7 @@ export function openSettingsWindow(bounds?: { x: number; y: number; width: numbe
   }
 
   current = new BrowserWindow({
-    icon: path.join(app.getAppPath(), 'assets', process.platform === 'win32' ? 'marketritual.ico' : 'marketritual-icon-256.png'),
+    icon: path.join(app.getAppPath(), 'assets', process.platform === 'win32' ? 'exilecompass.ico' : 'exilecompass-icon-256.png'),
     x: bounds?.x,
     y: bounds?.y,
     width: bounds?.width ?? 980,

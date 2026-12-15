@@ -4,7 +4,7 @@ import path from 'node:path';
 import { defaultSettings, mergeSettings, type Settings } from '../core/platform/settings';
 import { formatRecord, redact, RingBuffer, type LogRecord, type LogLevel } from '../core/platform/logging';
 
-/** User preferences in the active MarketRitual profile. */
+/** User preferences in the active ExileCompass profile. */
 export class SettingsStore {
   private cached: Settings | null = null;
   readonly problems: string[] = [];

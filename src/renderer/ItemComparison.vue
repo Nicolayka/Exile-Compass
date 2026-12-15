@@ -1,24 +1,27 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref,watch, onMounted, onBeforeUnmount } from 'vue';
+import {livePins} from './layout-state';
 import ItemFrameOrnament from './ItemFrameOrnament.vue';
 import { clampPanelPosition } from '../core/platform/window/panels';
-import type { Point } from '../shared/types';
+import type { Point,PanelPlacement } from '../shared/types';
 import { compareItems, comparisonKey, type ComparisonEntry, type ComparisonItem, type ComparisonRow } from '../core/features/price-check/comparison';
 import type { SelectedStat } from '../core/features/market-api/stat-catalog';
 const props = defineProps<{
   own: ComparisonItem; found?: ComparisonItem; selected: SelectedStat[]; language: 'ru' | 'en'; seller?: string | null;
   baseLabel?: string; baseId?: string; primaryId?: string; additional?: ComparisonEntry[];
+  localOnly?: boolean;
   writableIds?: string[]; sentIds?: string[]; writeDisabled?: boolean;
   t: (key: string, vars?: Record<string, string | number>) => string;
-  position?: Point;
+  position?: PanelPlacement; layoutName?:string;
 }>();
 const emit = defineEmits<{ close: []; move: [position: Point]; remove: [id: string]; write: [id: string] }>();
 const root = ref<HTMLElement | null>(null);
 const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
 const size = ref({ width: 0, height: 0 });
 const desired = ref<Point | null>(null);
+watch(()=>props.position,()=>{desired.value=null;});
 const position = computed(() => clampPanelPosition(desired.value ?? props.position ?? { x: (viewport.value.width - size.value.width) / 2, y: (viewport.value.height - size.value.height) / 2 }, size.value, { x: 0, y: 0, ...viewport.value }));
-const style = computed(() => size.value.width ? { left: position.value.x + 'px', top: position.value.y + 'px', transform: 'none' } : undefined);
+const style = computed(() => size.value.width ? { left: position.value.x + 'px', top: position.value.y + 'px', transform: 'none', ...(props.position?.size?{width:props.position.size.width+'px',height:props.position.size.height+'px'}:{}) } : undefined);
 let observer: ResizeObserver | null = null;
 let drag: { pointer: Point; origin: Point; id: number; handle: HTMLElement } | null = null;
 function resize(): void {
@@ -26,7 +29,7 @@ function resize(): void {
   if (root.value) { const rect = root.value.getBoundingClientRect(); size.value = { width: rect.width, height: rect.height }; }
 }
 function startDrag(event: PointerEvent): void {
-  if (event.button !== 0 || !root.value || drag) return;
+  if (livePins[props.layoutName??'comparison'] || event.button !== 0 || !root.value || drag) return;
   const rect = root.value.getBoundingClientRect();
   const handle = event.currentTarget as HTMLElement;
   drag = { pointer: { x: event.clientX, y: event.clientY }, origin: { x: rect.x, y: rect.y }, id: event.pointerId, handle };
@@ -106,7 +109,7 @@ function rarityLabel(rarity: string): string {
         <div class="comparison-card-meta status">
           <span class="muted">{{ card.label }}</span>
           <template v-if="card.id">
-            <button class="comparison-write" :disabled="writeDisabled || !writableIds?.includes(card.id) || sentIds?.includes(card.id)" @click="$emit('write', card.id)">{{ t(sentIds?.includes(card.id) ? 'price.whisperSentButton' : 'price.whisper') }}</button>
+            <button v-if="!localOnly" class="comparison-write" :disabled="writeDisabled || !writableIds?.includes(card.id) || sentIds?.includes(card.id)" @click="$emit('write', card.id)">{{ t(sentIds?.includes(card.id) ? 'price.whisperSentButton' : 'price.whisper') }}</button>
             <button class="comparison-remove" :aria-label="t('price.compare.remove')" @click="$emit('remove', card.id)">×</button>
           </template>
         </div>
@@ -117,7 +120,7 @@ function rarityLabel(rarity: string): string {
         </div>
       </div>
     </div>
-    <div class="comparison-controls"><button :disabled="!hasSelected" :aria-pressed="onlySelected" @click="onlySelected = !onlySelected">{{ t('price.compare.selectedOnly') }}</button></div>
+    <div class="comparison-controls"><slot name="actions" /><button :disabled="!hasSelected" :aria-pressed="onlySelected" @click="onlySelected = !onlySelected">{{ t('price.compare.selectedOnly') }}</button></div>
     <div class="comparison-body">
       <table class="comparison-table">
         <thead><tr><th scope="col">{{ t('price.compare.property') }}</th><th v-for="(card, index) in titleCards" :key="card.id ?? index" scope="col">{{ card.label }}</th></tr></thead>

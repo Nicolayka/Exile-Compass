@@ -16,7 +16,7 @@ onMounted(load);
 defineExpose({ load });
 </script>
 <template>
-  <section class="search-tools-manager">
+  <section class="search-tools-manager ornate-panel">
     <template v-if="mode !== 'excluded'">
     <h4>{{ l('Шаблоны поиска', 'Search templates') }}</h4>
     <p v-if="!data.templates.length" class="status">{{ l('Выберите свойства предмета и сохраните шаблон под его карточкой.', 'Select item properties and save a template below the item card.') }}</p>

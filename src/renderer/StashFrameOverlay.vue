@@ -38,7 +38,7 @@ function finish(): void { const anchor = anchorFromFrame(rect.value, props.sessi
     <span class="stash-grid-label">{{ session.draft.label }} · {{ cells }} × {{ cells }}</span>
     <button v-if="session.editable" class="stash-grid-handle" :class="mode" :aria-label="t(mode === 'position' ? 'stashFrame.position' : 'stashFrame.size')" @mouseenter="api.setInteractive(true)" @mouseleave="!drag && api.setInteractive(false)" @pointerdown="down" @pointermove="move" @pointerup="stop" @pointercancel="stop">{{ mode === 'position' ? '1' : '2' }}</button>
   </div>
-  <section v-if="session.editable" class="stash-frame-tools card" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+  <section v-if="session.editable" class="stash-frame-tools card ornate-panel" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
     <strong>{{ t('stashFrame.title') }}</strong>
     <p class="status">{{ t('stashFrame.steps') }}</p>
     <div class="buttons"><button :class="{ active: mode === 'position' }" @click="stop(); mode = 'position'">1. {{ t('stashFrame.position') }}</button><button :class="{ active: mode === 'size' }" @click="stop(); mode = 'size'">2. {{ t('stashFrame.size') }}</button></div>

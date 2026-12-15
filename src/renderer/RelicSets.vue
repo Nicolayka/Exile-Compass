@@ -28,6 +28,7 @@ function load(index: number) {
 </script>
 <template>
   <div class="relic-sets">
+    <p class="tool-description">{{t('relicSets.help')}}</p>
     <strong>{{ t('relicSets.title') }}</strong>
     <label v-for="(relic, index) in relics" :key="index" class="check"><input v-model="chosen" type="checkbox" :value="index" />{{ relic.title }}</label>
     <div class="row"><input v-model="name" maxlength="80" :placeholder="t('relicSets.name')" /><button :disabled="!name.trim() || !selected.length || sets.length >= 20" @click="save">{{ t('relicSets.save') }}</button></div>

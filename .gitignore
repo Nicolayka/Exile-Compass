@@ -107,6 +107,7 @@ desktop.ini
 /.privacy-local/
 **/settings.json
 **/MarketRitual/
+**/ExileCompass/
 **/game-storage.json*
 **/saved-searches.json*
 **/equipped-item.txt*
@@ -130,3 +131,8 @@ assets/ICON.md
 
 **/search-tools.json*
 **/farm-journal.json*
+
+# Personal item history, gear, layouts and confirmed sales
+companion.json
+companion.json.tmp
+companion.json.*.tmp

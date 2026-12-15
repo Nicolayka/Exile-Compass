@@ -885,7 +885,7 @@ body.settings-window { overflow: hidden; }
 .search-tool-entry button, .listing-exclude { font-size: 12px; padding: 3px 6px; }
 .search-tool-entry summary { cursor: pointer; }
 
-.ornate-panel.card {
+.ornate-panel, .ornate-panel.card {
   --frame-etching: transparent 5px, #a5b2b9 5px 6px, transparent 6px 9px, #6e7c84 9px 10px, transparent 10px;
   --frame-silver: #8d9ba4;
   border: 1px solid var(--frame-silver);
@@ -897,11 +897,6 @@ body.settings-window { overflow: hidden; }
     radial-gradient(circle at 0 100%, var(--frame-etching)) bottom left / 14px 14px no-repeat,
     radial-gradient(circle at 100% 100%, var(--frame-etching)) bottom right / 14px 14px no-repeat,
     linear-gradient(150deg, rgb(26 33 37 / var(--campaign-panel-opacity, var(--window-opacity, .9))), rgb(8 11 14 / var(--campaign-panel-opacity, var(--window-opacity, .9))));
-}
-.market-panel.ornate-panel.card {
-  --frame-etching: transparent 5px, #bba175 5px 6px, transparent 6px 9px, #766446 9px 10px, transparent 10px;
-  border-color: #9c8050;
-  box-shadow: inset 0 0 0 2px #15181b, inset 0 0 0 3px #574a35, 0 3px 12px #000b;
 }
 .campaign-panel.card {
   min-width: 180px;
@@ -960,8 +955,7 @@ body.settings-window { overflow: hidden; }
   overflow: auto;
   z-index: 31;
   padding: 6px 8px;
-  border: 1px solid #a68d62;
-  box-shadow: inset 0 0 0 2px #161512, 0 3px 12px #000a;
+
 }
 .atlas-panel header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 0; min-height: 22px; border-bottom: 1px solid #a68d6266; }
 .atlas-panel header button, .atlas-choose { min-height: 19px; padding: 1px 5px; font-size: 11px; }
@@ -994,3 +988,153 @@ body.settings-window { overflow: hidden; }
 .card.chaos-overlay { width: min(320px, calc(100vw - 24px)); padding: 6px 9px; }
 .chaos-overlay header { min-height: 22px; margin: 0 0 3px; padding: 0; font-size: 12px; }
 .chaos-overlay header button { min-width: 21px; min-height: 20px; padding: 1px 4px; }
+.settings-subtabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 8px; margin-bottom: 8px; border-bottom: 1px solid #625841; }
+.settings-subtabs button { flex: 1; min-width: 90px; padding: 5px 9px; font-size: 12px; border-radius: 4px; }
+.settings-subtabs button.active { color: #eddaad; border-color: #9c855c; background: #66573640; }
+.settings .settings-group { border: 1px solid #544d3d; border-radius: 4px; margin: 0 0 6px; min-width: 0; }
+.settings .settings-group > summary { cursor: pointer; padding: 7px 9px; font-size: 12px; color: #dbd3bc; background: #8c795411; }
+.settings .settings-group[open] > summary { border-bottom: 1px solid #544d3d; }
+.settings-group-body, .settings-shortcuts .hotkey-input, .settings-shortcuts .key-pair-input { padding: 8px; }
+.settings-shortcuts .settings-group > summary > span { float: right; color: #9eabbc; font-size: 11px; margin-left: 8px; }
+.settings-shortcuts .settings-group > button { margin: 0 8px 8px; }
+.settings .stash-profile.settings-group { padding: 0; }
+.settings .stash-profile.settings-group > :not(summary) { margin: 7px 9px; }
+.settings-shortcuts .hotkey-input .row { gap: 8px; }
+.settings-shortcuts .hotkey-input .row label { flex: 1; }
+.settings-subtabs { position: relative; z-index: 5; flex-shrink: 0; padding: 8px 24px; margin: 0; background: #12161d; border-bottom: 1px solid #625841; }
+
+.settings-content .settings-shortcuts { gap: 5px; }
+.settings-shortcuts .settings-group { margin-bottom: 0; }
+
+.settings-single-group > .settings-group-body { padding: 0; }
+.settings-single-group > h2 { margin: 0 0 10px; }
+.settings-group-body { display: flex; flex-direction: column; gap: 6px; }
+.settings-group-body > button { align-self: flex-start; }
+
+.settings .settings-group > summary { font-weight: 400; }
+.settings .settings-group > .campaign-settings-body { padding: 8px; }
+
+/* Shared spacing for tool instructions and launch controls. */
+.tool-description { margin: 0; padding: 7px 9px; border-left: 2px solid var(--control-border, #625a46); color: var(--muted); font-size: 12px; line-height: 1.4; }
+.settings-tool-body { display: grid; gap: 8px; min-width: 0; }
+.settings-tool-body > button { justify-self: start; }
+
+/* One control surface for actions, tabs, icon buttons and disclosure headers.
+   Theme paint is authoritative; component-specific sizing stays intact. */
+:root {
+  --control-surface: linear-gradient(180deg, #272a25 0%, #191f20 100%);
+  --control-hover: linear-gradient(180deg, #39372c 0%, #272a24 100%);
+  --control-selected: linear-gradient(180deg, #46402e 0%, #302c23 100%);
+  --control-border: #625a46;
+  --control-gold: #b69a62;
+  --control-text: #dbd3bc;
+}
+button:not(.price-property-toggle) {
+  background: var(--control-surface) !important;
+  border: 1px solid var(--control-border) !important;
+  border-radius: 4px !important;
+  color: var(--control-text) !important;
+  box-shadow: inset 0 1px 0 #e7d3a50a, 0 1px 1px #0005;
+  transition: background-color .12s, border-color .12s, box-shadow .12s;
+  line-height: 1.25;
+}
+button:not(.price-property-toggle):not(:disabled):hover {
+  background: var(--control-hover) !important;
+  border-color: var(--control-gold) !important;
+  color: #f0dfb8 !important;
+}
+button:not(.price-property-toggle):is(.active, .selected, .primary, [aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"]) {
+  background: var(--control-selected) !important;
+  border-color: var(--control-gold) !important;
+  color: #f0dfb8 !important;
+}
+button:not(.price-property-toggle):focus-visible {
+  outline: 2px solid #d5b577; outline-offset: 2px;
+}
+button:not(.price-property-toggle):not(:disabled):active { box-shadow: inset 0 1px 4px #0008; }
+button:disabled { box-shadow: none; }
+button.info-tip-button { border-radius: 50% !important; }
+.settings-group > summary {
+  background: var(--control-surface) !important; color: var(--control-text) !important;
+  border-radius: 3px;
+}
+.settings-group > summary:hover, .settings-group > summary:focus-visible {
+  background: var(--control-hover) !important; color: #f0dfb8 !important;
+}
+.settings .settings-group { border-color: var(--control-border); }
+.settings .settings-group[open] > summary { border-bottom-color: var(--control-border); }
+.settings-section-description { margin: 0 0 10px; padding: 7px 9px; border-left: 2px solid var(--control-border); color: var(--muted); font-size: 12px; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { button { transition: none !important; } }
+
+.settings-price-subtabs { display:flex; flex-wrap:wrap; gap:4px; flex-shrink:0; padding:6px 24px; background:#12161d; border-bottom:1px solid #625841; }
+.settings-price-subtabs button { flex:1; min-width:85px; padding:4px 8px; font-size:11px; }
+
+.settings button.tool-launch-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  height: 26px;
+  min-height: 26px;
+  padding: 3px 7px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+/* Interface text should not be selected while clicking or dragging panels. */
+body :not(input):not(textarea):not([contenteditable="true"]):not([contenteditable="true"] *) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+input, textarea, [contenteditable="true"], [contenteditable="true"] * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+.companion-tool { display:grid; gap:8px; font-size:12px; min-width:0; }
+.companion-tool p { margin:0; }
+.companion-tool input:not([type=checkbox]), .companion-tool select { min-width:0; max-width:100%; min-height:26px; padding:3px 6px; color:var(--text); background:#10151b; border:1px solid var(--control-border); border-radius:4px; font:inherit; }
+.companion-tool button { padding:3px 7px; font-size:12px; }
+.companion-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.companion-entry {border:1px solid var(--control-border);padding:7px;border-radius:4px;}
+.companion-entry header {display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.companion-entry small {color:var(--muted);}
+.gear-goals {width:100%;border-collapse:collapse;font-size:11px;}
+.gear-goals th,.gear-goals td {padding:3px;text-align:left;border-bottom:1px solid #62584155;}
+.gear-goals input {width:65px;}
+.capture-notice {left:50%;top:12px;transform:translateX(-50%);width:auto;max-width:90vw;display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px;z-index:5000!important;}
+.utility-window[data-overlay-panel="layouts"] {z-index:2000!important;}
+.sale-confirm {border:1px solid var(--control-border);padding:7px;margin:6px 0;display:grid;gap:6px;}
+.sale-confirm input {width:80px;min-width:0;}.sale-confirm select{min-width:0;max-width:200px;}
+
+/* Service windows share one frame and title bar; item rarity frames stay separate. */
+.ornate-panel.card > header, .ornate-panel.card > .drag {
+  display:flex; align-items:center; gap:8px; min-height:24px;
+  margin:0 0 6px; padding:0;
+  color:var(--text); font:600 13px/1.25 system-ui, 'Segoe UI', sans-serif;
+}
+.ornate-panel.card > header > strong, .ornate-panel.card > header > .drag {
+  flex:1; min-width:0; margin:0; padding:0; color:var(--text);
+  font:600 13px/1.25 system-ui, 'Segoe UI', sans-serif;
+}
+.ornate-panel.card > header .close, .ornate-panel.card > .drag > .close,
+.seller-whisper-popup.ornate-panel header .close {
+  flex:0 0 24px; width:24px; height:24px; min-width:24px; min-height:24px;
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:0; margin-left:auto; float:none; font:400 15px/1 system-ui, 'Segoe UI', sans-serif;
+}
+.favorite-search-panel.ornate-panel.card { padding:8px 10px; font-size:12px; }
+.favorite-search-panel .favorite-list { gap:6px; margin-top:6px; }
+.favorite-entry { padding:7px; border-color:var(--control-border); background:rgb(8 11 14 / .35); border-radius:4px; font-size:12px; }
+.favorite-entry .favorite-name { font-size:13px; }
+.favorite-entry .buttons { gap:5px; }
+.favorite-entry button { min-height:26px; padding:3px 7px; font-size:12px; }
+
+.ornate-panel.card > header, .ornate-panel.card > .drag { border-bottom:1px solid #53616a66; }
+
+.sale-confirm.ornate-panel { border-color:var(--frame-silver); }

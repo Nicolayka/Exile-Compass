@@ -19,12 +19,12 @@ while (true) {
   const size = Number(raw.readBigUInt64LE(offset)); offset += 8;
   const name = raw.subarray(offset, offset + length).toString(); offset += length;
   assert(!name.includes('..') && !name.includes('\\') && !name.startsWith('/'), name);
-  assert(!/(?:^|\/)(?:settings(?:\..*)?\.json|saved-searches\.json[^/]*|search-tools\.json[^/]*|farm-journal\.json[^/]*|equipped-item\.txt[^/]*|\.env|\.privacy[^/]*|logs|fixtures|screenshots|calibration[^/]*|stash-tabs[^/]*|window-state[^/]*)(?:\/|$)|\.ini$/i.test(name), name);
+  assert(!/(?:^|\/)(?:settings(?:\..*)?\.json|saved-searches\.json[^/]*|search-tools\.json[^/]*|farm-journal\.json[^/]*|companion\.json[^/]*|equipped-item\.txt[^/]*|\.env|\.privacy[^/]*|logs|fixtures|screenshots|calibration[^/]*|stash-tabs[^/]*|window-state[^/]*)(?:\/|$)|\.ini$/i.test(name), name);
   assert(!/electron|chromium/i.test(name), name);
   entries.set(name, raw.subarray(offset, offset + size)); offset += size;
 }
 assert.equal(offset, raw.length);
-for (const name of ['node.exe','NODE-LICENSE','LICENSE','service.cjs','assets/game-launcher.ps1','assets/farm-pause-reader.ps1','assets/trial-screen.ps1','data/tab-grids.json','node_modules/koffi/LICENSE.txt',`node_modules/@koromix/koffi-win32-${cpu}/win32_${cpu}/koffi.node`,`node_modules/uiohook-napi/prebuilds/win32-${cpu}/uiohook-napi.node`]) assert(entries.has(name), name);
+for (const name of ['node.exe','NODE-LICENSE','LICENSE','assets/licenses/NeverSink-Filter-for-PoE2-LICENSE.txt','assets/exilecompass.ico','assets/exilecompass-icon-256.png','service.cjs','assets/game-launcher.ps1','assets/farm-pause-reader.ps1','assets/trial-screen.ps1','data/tab-grids.json','node_modules/koffi/LICENSE.txt',`node_modules/@koromix/koffi-win32-${cpu}/win32_${cpu}/koffi.node`,`node_modules/uiohook-napi/prebuilds/win32-${cpu}/uiohook-napi.node`]) assert(entries.has(name), name);
 assert(!/require\(["']electron["']\)/.test(entries.get('service.cjs').toString()));
 for (const [name, bytes] of entries) if (/\.(exe|node)$/i.test(name)) {
   assert.equal(bytes.subarray(0,2).toString(), 'MZ', name);

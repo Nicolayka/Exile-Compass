@@ -1,4 +1,6 @@
+import type { NotificationAudio } from './notification-sound';
 import type { UpdateState } from '../core/features/updates/github-releases';
+import type { ModuleAction, ModuleHotkeys } from '../core/platform/hotkeys/modules';
 import type { SearchTools, SearchToolsAction } from '../core/features/price-check/search-tools';
 import type { SourceItemView } from '../core/features/price-check/source-item-view';
 import type { ComparisonItem } from '../core/features/price-check/comparison';
@@ -23,7 +25,7 @@ export type TradeState = OfferSnapshot & {
   revision: number;
   logStatus: 'disabled' | 'waiting' | 'reading' | 'error';
   doNotDisturb: boolean;
-  sound: { enabled: boolean; volume: number };
+  sound: NotificationAudio;
   notify: boolean;
   newOfferId?: string;
   newRequestDirection?: 'incoming' | 'outgoing';
@@ -86,6 +88,7 @@ export type PriceCheckView = {
   sort?: import('../core/features/market-api/query').PriceSort;
   order?: import('../core/features/market-api/query').PriceOrder;
   characterStats?: import('../core/features/price-check/requirements').CharacterStats;
+  sourceText?: string;
   sourceItem?: SourceItemView;
   comparisonItem?: ComparisonItem;
   checkId?: string;
@@ -169,12 +172,34 @@ export const IpcChannel = {
   atlasInputFocus: 'game:atlas-input-focus',
   chaosShow: 'chaos:show',
   chaosScan: 'chaos:scan',
+  craftingShow: 'crafting:show',
+  filterSave: 'filter:save',
+  filterPreset: 'filter:preset',
+  filterSourceOpen: 'filter:source-open',
   trialPlan: 'trial:plan',
   trialShow: 'trial:show',
   atlasCard: 'game:atlas-card',
   areaGuideChanged: 'game:area-guide',
   farmChanged: 'game:farm',
   relicCapture: 'relic:capture',
+  ritualCapture: 'ritual:capture',
+  ritualPrice: 'ritual:price',
+  emotionsSave: 'instilling:save',
+  captureProgress: 'capture:progress',
+  moduleOpen: 'module:open',
+  filterItemTake: 'filter:item-take',
+  companionChanged: 'companion:changed',
+  companionGet: 'companion:get',
+  companionChange: 'companion:change',
+  companionTransfer: 'companion:transfer',
+  companionItem: 'companion:item',
+  companionLayout: 'companion:layout',
+  companionSale: 'companion:sale',
+  companionLayoutApply: 'companion:layout-apply',
+  utilityShow: 'utility:show',
+  toolCaptureCancel: 'tool:capture-cancel',
+  craftCapture: 'craft:capture',
+  moduleShortcut: 'overlay:module-shortcut',
   trialScreen: 'trial:screen',
   settingsGet: 'settings:get',
   campaignRewards: 'settings:campaign-rewards',
@@ -209,6 +234,7 @@ export type AreaGuideView = {
 };
 
 export type SettingsView = {
+  moduleHotkeys?: ModuleHotkeys;
   windowOpacity?: number;
   endgame?: import('../core/features/endgame').EndgameSettings;
   replyTexts?: import('../core/features/offers/quick-replies').ReplyTexts;
@@ -221,7 +247,7 @@ export type SettingsView = {
   gameAutostartAvailable?: boolean;
   stashTabs: StashTabProfile[];
   doNotDisturb: boolean;
-  sound: { enabled: boolean; volume: number };
+  sound: NotificationAudio;
   windowCorrection: WindowCorrection;
   showWindowFrame: boolean;
   uiLanguage: 'auto' | Lang;
@@ -244,6 +270,7 @@ export type SettingsView = {
 };
 
 export type SettingsPatch = Partial<{
+  moduleHotkeys: ModuleHotkeys;
   windowOpacity: number;
   endgame: import('../core/features/endgame').EndgameSettings;
   replyTexts: import('../core/features/offers/quick-replies').ReplyTexts;
@@ -253,7 +280,7 @@ export type SettingsPatch = Partial<{
   launchWithGame: boolean;
   stashTabs: StashTabProfile[];
   doNotDisturb: boolean;
-  sound: { enabled: boolean; volume: number };
+  sound: NotificationAudio;
   windowCorrection: WindowCorrection;
   showWindowFrame: boolean;
   uiLanguage: 'auto' | Lang;
@@ -279,6 +306,7 @@ export type StashFrameView = { id: number; editable: boolean; draft: StashFrameD
 export type BaseCatalogView = { locale: Lang; count: number; updatedAt: number; statCount?: number; statUpdatedAt?: number };
 
 export type OverlayApi = {
+  onModuleShortcut?: (handler: (action: ModuleAction) => void) => (() => void);
   campaignRewards: () => Promise<import('../core/features/campaign-rewards').CampaignRewardStatus>;
   searchTools: () => Promise<SearchTools>;
   changeSearchTools: (action: SearchToolsAction) => Promise<SearchTools>;
@@ -331,7 +359,25 @@ export type OverlayApi = {
   snapshot: () => Promise<GameSnapshot>;
   settings: () => Promise<SettingsView>;
   updateSettings: (patch: SettingsPatch) => Promise<SettingsView>;
+  onCaptureProgress?: (handler:(state:{phase:'countdown'|'reading'|'done'|'error'|'cancelled';seconds?:number;error?:CaptureError})=>void) => void;
+  openModule?: (action:import('../core/platform/hotkeys/modules').ModuleAction|'market'|'settings') => Promise<void>;
+  takeFilterItem?: () => Promise<string|null>;
+  onCompanionChanged?: (handler:()=>void) => (()=>void);
+  companion?: () => Promise<import('../core/features/companion').CompanionState>;
+  changeCompanion?: (command:import('../core/features/companion').CompanionCommand) => Promise<import('../core/features/companion').CompanionState>;
+  transferItem?: (target:'price'|'inventory'|'crafting'|'filter',text:string) => Promise<void>;
+  onItemTransfer?: (handler:(item:{target:string;text:string})=>void) => void;
+  onLayout?: (handler:(layout:import('../core/features/companion').WindowLayout)=>void) => void;
+  applyLayout?: (id:string) => Promise<void>;
+  confirmSale?: (id:string,price?:{amount:number;currency:string}) => Promise<boolean>;
   captureRelic?: () => Promise<string | null>;
+  captureRitual?: () => Promise<{ok:true;text:string;tribute:number|null}|{ok:false;code:CaptureError}>;
+  priceRitual?: (text:string) => Promise<import('../core/features/ritual').RitualQuote>;
+  saveEmotions?: (owned:Record<string,number>) => Promise<void>;
+  showUtility?: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales') => Promise<void>;
+  onUtility?: (handler: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales') => void) => void;
+  cancelToolCapture?: () => Promise<void>;
+  captureCraftItem?: () => Promise<{ ok: true; text: string } | { ok: false; code: CaptureError }>;
   captureTrialScreen?: () => Promise<string | null>;
   pickGameDir: () => Promise<GameSnapshot>;
   openSettingsWindow: () => Promise<void>;
@@ -351,6 +397,11 @@ export type OverlayApi = {
   showChaos?: () => Promise<void>;
   scanChaos?: () => Promise<string[]>;
   onChaos?: (handler: () => void) => void;
+  showCrafting?: () => Promise<void>;
+  onCrafting?: (handler: () => void) => void;
+  saveLootFilter?: (text: string, sounds?: import('../core/features/loot-filter').LootFilterAudioAsset[], suffix?:string) => Promise<{ file: string; backup: string | null } | null>;
+  openFilterSource?: () => Promise<void>;
+  filterPreset?: (id: import('../core/features/filter-presets').FilterPresetId) => Promise<import('../core/features/filter-presets').FilterPreset>;
   showTrialPlan?: (rooms: import('../core/features/endgame').TrialRoom[]) => Promise<void>;
   onTrialPlan?: (handler: (rooms: import('../core/features/endgame').TrialRoom[]) => void) => void;
   onAtlasCard?: (handler: (view: import('../core/features/atlas-guide').AtlasCard | null) => void) => void;

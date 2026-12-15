@@ -24,7 +24,7 @@ onMounted(async () => {
 onBeforeUnmount(() => { alive = false; emit('visibility', false); if (props.overlay) void api.setInteractive(false); });
 </script>
 <template>
-  <section v-if="visible" class="update-notice" :class="{ card: compact }" :aria-label="t('updates.title')" @mouseenter="overlay && api.setInteractive(true)" @mouseleave="overlay && api.setInteractive(false)">
+  <section v-if="visible" class="update-notice" :class="{ card: compact, 'ornate-panel': true }" :aria-label="t('updates.title')" @mouseenter="overlay && api.setInteractive(true)" @mouseleave="overlay && api.setInteractive(false)">
     <strong>{{ t(state?.status === 'available' ? 'updates.available' : 'updates.title', { version: state?.latestVersion ?? '' }) }}</strong>
     <p v-if="state?.status === 'available'">{{ t('updates.hint') }}</p>
     <p v-else-if="!compact" class="status">{{ t(checking ? 'updates.checking' : state?.status === 'error' ? 'updates.error' : state?.status === 'unavailable' ? 'updates.unavailable' : state?.status === 'current' ? 'updates.current' : 'updates.idle') }}</p>

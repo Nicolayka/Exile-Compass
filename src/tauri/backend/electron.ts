@@ -5,12 +5,16 @@ import { native, messages, send } from './transport';
 export { clipboard, ClipboardItem } from './clipboard';
 type Rect = { x: number; y: number; width: number; height: number };
 type WindowState = { bounds: Rect; visible: boolean; focused: boolean; minimized: boolean };
-const bootstrap = native<{ userData: string; appRoot: string; locale: string; packaged: boolean }>('bootstrap');
+const bootstrap = native<{ userData: string; documents: string | null; appRoot: string; locale: string; packaged: boolean }>('bootstrap');
 let quitting = false;
 class Application extends EventEmitter {
   isPackaged = bootstrap.packaged;
   whenReady() { return Promise.resolve(); }
-  getPath(name: string) { if (name !== 'userData') throw new Error('Unsupported path'); return bootstrap.userData; }
+  getPath(name: string) {
+    if (name === 'userData') return bootstrap.userData;
+    if (name === 'documents' && bootstrap.documents) return bootstrap.documents;
+    throw new Error('Unsupported path');
+  }
   getAppPath() { return bootstrap.appRoot; }
   getVersion() { return version; }
   getLocale() { return bootstrap.locale; }
@@ -117,8 +121,8 @@ export const screen = {
 let dialogId = 0;
 const dialogs = new Map<number, (result: { canceled: boolean; filePaths: string[] }) => void>();
 export const dialog = {
-  showOpenDialog: (_options: unknown) => new Promise<{ canceled: boolean; filePaths: string[] }>(resolve => {
-    const id = ++dialogId; dialogs.set(id, resolve); native('pick-directory', { id });
+  showOpenDialog: (options: { defaultPath?: string; title?: string }) => new Promise<{ canceled: boolean; filePaths: string[] }>(resolve => {
+    const id = ++dialogId; dialogs.set(id, resolve); native('pick-directory', { id, defaultPath: options.defaultPath, title: options.title });
   }),
 };
 messages.on('dialog-answer', ({ id, path }) => { dialogs.get(id)?.({ canceled: !path, filePaths: path ? [path] : [] }); dialogs.delete(id); });

@@ -48,8 +48,8 @@ onBeforeUnmount(() => { alive = false; stop?.(); blur(); });
 </script>
 
 <template>
-  <section class="favorite-searches" :class="{ 'card floating favorite-search-panel': overlay }">
-    <header :class="{ drag: overlay }" @pointerdown="overlay && emit('dragStart', $event)"><strong><span v-if="overlay" aria-hidden="true">⠿ </span>★ {{ t('favorites.title') }}</strong><button v-if="overlay" class="close" :aria-label="t('favorites.close')" @pointerdown.stop @click="emit('close')">×</button></header>
+  <section class="favorite-searches" :class="{ 'card floating ornate-panel favorite-search-panel': overlay }">
+    <header :class="{ drag: overlay }" @pointerdown="overlay && emit('dragStart', $event)"><strong><span v-if="overlay" aria-hidden="true">⠿ </span>★ {{ t('favorites.title') }}</strong><button v-if="overlay" class="close" :aria-label="t('favorites.close')" :title="t('favorites.close')" @pointerdown.stop @click="emit('close')">×</button></header>
     <p v-if="loading" class="status">{{ t('favorites.loading') }}</p>
     <p v-else-if="!entries.length && !error" class="status">{{ t('favorites.empty') }}</p>
     <p v-if="error" class="status warn" role="alert">{{ error }}</p>

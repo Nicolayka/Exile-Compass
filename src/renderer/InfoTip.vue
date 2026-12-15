@@ -35,7 +35,7 @@ onBeforeUnmount(() => { cancelClose(); document.removeEventListener('pointerdown
   <span class="info-tip">
     <button ref="trigger" type="button" class="info-tip-button" :class="{ 'info-tip-warning': warning }" :aria-label="label" :aria-expanded="open" :aria-describedby="open ? id : undefined" @mouseenter="show" @mouseleave="leave" @focus="show" @blur="leave" @click.stop="toggle">i</button>
     <Teleport to="body">
-      <div v-if="open" :id="id" ref="popup" role="tooltip" class="info-popover" :style="{ ...position, visibility: ready ? 'visible' : 'hidden' }" @mouseenter="cancelClose" @mouseleave="leave">{{ text }}</div>
+      <div v-if="open" :id="id" ref="popup" role="tooltip" class="info-popover ornate-panel" :style="{ ...position, visibility: ready ? 'visible' : 'hidden' }" @mouseenter="cancelClose" @mouseleave="leave">{{ text }}</div>
     </Teleport>
   </span>
 </template>

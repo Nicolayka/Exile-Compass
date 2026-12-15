@@ -43,6 +43,7 @@ async function fromGame() {
 
 <template>
   <div class="campaign-settings-body relics">
+    <p class="tool-description">{{t('relics.help')}}</p>
     <label>{{ t('relics.search') }}<input v-model="search" type="search" /></label>
     <ul v-if="matches.length" class="relic-list">
       <li v-for="{ relic, index } in matches" :key="index">

@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const fake = vi.hoisted(() => ({ packaged: true, fail: false, writes: vi.fn(), copy: vi.fn(), run: vi.fn(), spawn: vi.fn(), unref: vi.fn() }));
-vi.mock('electron', () => ({ app: { get isPackaged() { return fake.packaged; }, getPath: () => 'C:/Synthetic User/AppData/MarketRitual', getAppPath: () => 'C:/Synthetic/App' } }));
-vi.mock('node:fs', () => ({ default: { mkdirSync: vi.fn(), existsSync: () => false, readFileSync: vi.fn(), copyFileSync: fake.copy, writeFileSync: fake.writes, renameSync: vi.fn() } }));
+const fake = vi.hoisted(() => ({ packaged: true, fail: false, userData: 'C:/Synthetic User/AppData/MarketRitual', legacy: false, writes: vi.fn(), copy: vi.fn(), run: vi.fn(), spawn: vi.fn(), unref: vi.fn() }));
+vi.mock('electron', () => ({ app: { get isPackaged() { return fake.packaged; }, getPath: () => fake.userData, getAppPath: () => 'C:/Synthetic/App' } }));
+vi.mock('node:fs', () => ({ default: { mkdirSync: vi.fn(), existsSync: (file:string) => fake.legacy && file.includes('MarketRitual') && file.endsWith('game-launcher.json'), readFileSync: vi.fn(), copyFileSync: fake.copy, writeFileSync: fake.writes, renameSync: vi.fn() } }));
 vi.mock('node:child_process', () => ({ execFile: (...args: unknown[]) => { fake.run(...args); (args.at(-1) as (error: Error | null) => void)(fake.fail ? new Error('denied') : null); }, spawn: (...args: unknown[]) => { fake.spawn(...args); return { on: vi.fn(), unref: fake.unref }; } }));
 import { setGameAutostart } from '../../src/main/game-autostart';
-beforeEach(() => { vi.clearAllMocks(); fake.packaged = true; fake.fail = false; vi.stubEnv('PORTABLE_EXECUTABLE_FILE', 'C:/Synthetic Folder/MarketRitual.exe'); vi.stubEnv('MR_NATIVE_PIPE', undefined); });
+beforeEach(() => { vi.clearAllMocks(); fake.packaged = true; fake.fail = false; fake.userData='C:/Synthetic User/AppData/MarketRitual';fake.legacy=false; vi.stubEnv('PORTABLE_EXECUTABLE_FILE', 'C:/Synthetic Folder/MarketRitual.exe'); vi.stubEnv('MR_NATIVE_PIPE', undefined); });
 it('registers a hidden per-user watcher for the older Electron package', async () => {
   await setGameAutostart(true);
   const args = fake.run.mock.calls[0]!;
@@ -37,4 +37,12 @@ it('refuses development mode and rolls back state on registry failure', async ()
   fake.packaged = false; await expect(setGameAutostart(true)).rejects.toThrow(); expect(fake.run).not.toHaveBeenCalled();
   fake.packaged = true; fake.fail = true; await expect(setGameAutostart(true)).rejects.toThrow(); expect(fake.spawn).not.toHaveBeenCalled();
   expect(fake.writes).toHaveBeenLastCalledWith(expect.stringContaining('game-launcher.json'), '{"enabled":false}', 'utf8');
+});
+
+it('keeps the existing watcher config compatible after migrating the data directory',async()=>{
+ fake.userData='C:/Synthetic User/AppData/ExileCompass';fake.legacy=true;vi.stubEnv('PORTABLE_EXECUTABLE_FILE','C:/Updated/ExileCompass.exe');vi.stubEnv('MR_NATIVE_PIPE','synthetic');
+ await setGameAutostart(true);
+ expect(fake.writes.mock.calls.some(([file,text])=>String(file).includes('MarketRitual')&&String(text).includes('ExileCompass.exe'))).toBe(true);
+ fake.writes.mockClear();await setGameAutostart(false);
+ expect(fake.writes.mock.calls.some(([file,text])=>String(file).includes('MarketRitual')&&JSON.parse(String(text)).enabled===false)).toBe(true);
 });

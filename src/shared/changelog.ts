@@ -6,6 +6,61 @@ type ReleaseNotes = { version: string } & Record<Lang, Changes>;
 
 export const changelog: ReleaseNotes[] = [
   {
+  "version": "0.1.4",
+  "ru": {
+    "added": [
+      "Добавлено редактирование правил фильтра по образцу с отменой и сохранением приоритета.",
+      "Добавлены правила по образцу для всей группы предметов, с показом или скрытием по редкости и уровню; исправлено распознавание ростовых щитов.",
+      "Добавлен выбор звука торговых уведомлений с прослушиванием и проверкой громкости.",
+      "Добавлено скрытие предметов по считанному базовому типу и редкости: отдельные приоритетные правила, удаление и отмена без изменения основы фильтра.",
+      "Добавлены быстрое меню, история 30 вещей, передача предметов между инструментами, план улучшения экипировки, раскладки окон и подтверждённые продажи.",
+      "Добавлены объяснение правил фильтра, инстилляция амулетов, помощник Ритуала и сравнение до пяти вещей одного типа из инвентаря."
+    ],
+    "changed": [
+      "Добавлены источник и MIT-лицензия фильтров NeverSink в интерфейс, документацию и экспорт готовой основы.",
+      "Обновлены значок приложения и баннер Exile Compass: компас отражает торговлю, кампанию и эндгейм.",
+      "Папки данных переименованы в ExileCompass: настройки, история и журналы переносятся автоматически, старая папка остаётся резервной копией.",
+      "При сохранении фильтра по умолчанию открывается папка Path of Exile 2 в Документах, с возможностью выбрать другую.",
+      "Проверены все игровые базовые типы каталога фильтра; исправлены пропуски оружия, камней и предметов испытаний, добавлен выбор неоднозначных названий.",
+      "Добавлен сброс формы после создания правила по образцу с зелёным подтверждением.",
+      "Унифицированы кнопки быстрого вызова; сочетания клавиш показаны текстовыми подсказками.",
+      "Разделены блоки быстрого меню и запуска приложения; расположение окон перенесено в настройки рамки. Добавлен быстрый вызов раскладок Shift+F11.",
+      "Добавлен множественный выбор редкости в правилах фильтра по образцу и обычном редакторе.",
+      "Исправлена отправка команды считывания предмета: клавиша копирования удерживается между кадрами игры.",
+      "Исправлены переводы названий поиска и окон, отображение сочетаний клавиш в быстром меню и настройках.",
+      "Приведены к единому оформлению служебные окна и диалоги; исправлен множественный выбор вложенных исключений фильтра.",
+      "Объединены отсчёт и отмена считывания предметов; добавлено окончание имени фильтра после ExileCompass.",
+      "Унифицированы кнопки и пояснения. В торговле собраны запросы, прайс-чек, поиск, сравнение и тайник; Ритуал перенесён в эндгейм, инструменты переименованы в «Экипировка и добыча»."
+    ]
+  },
+  "en": {
+    "added": [
+      "Added sample-based filter rule editing with cancellation and unchanged priority.",
+      "Added sample-based Show/Hide rules for entire item groups with rarity and item level bounds; fixed tower shield recognition.",
+      "Added trade notification sound selection with instant preview and volume testing.",
+      "Added sample-based hiding by exact base type and rarity, with priority rules, removal and undo while preserving the original filter.",
+      "Added a quick menu, 30-item history, transfers between tools, equipment upgrade plans, window layouts and confirmed sales.",
+      "Added filter rule explanations, amulet instilling, Ritual reward planning and comparison of up to five inventory items of the same type."
+    ],
+    "changed": [
+      "Added NeverSink source attribution and MIT license notices to the UI, documentation and preset exports.",
+      "Redesigned the Exile Compass app icon and banner around trade, campaign and endgame navigation.",
+      "Renamed data folders to ExileCompass with automatic settings, history and log migration, keeping the old folder as a backup.",
+      "Filter saving now opens the Path of Exile 2 Documents folder by default, with the option to choose another folder.",
+      "Verified all player-visible filter base types, filled missing weapon, gem and trial translations, and added a choice for ambiguous names.",
+      "Reset the sample-rule form after adding a rule and show a green confirmation.",
+      "Unified module launch buttons and displayed shortcuts as plain text hints.",
+      "Separated quick menu and startup settings, moved layouts to overlay settings and added the Shift+F11 layout shortcut.",
+      "Added multiple rarity selection to sample-based and regular filter rules.",
+      "Improved item capture by holding the copy key across game frames.",
+      "Fixed search and window title translations and shortcut labels in the quick menu and settings.",
+      "Unified service windows and dialogs; fixed multi-selection of nested loot filter exceptions.",
+      "Unified item capture countdown and cancellation; added custom filename suffixes after ExileCompass.",
+      "Unified buttons and instructions. Trading groups requests, price checks, search, comparison and stash; Ritual moved to Endgame, and Tools became Equipment and loot."
+    ]
+  }
+},
+  {
   "version": "0.1.3",
   "ru": {
     "added": [

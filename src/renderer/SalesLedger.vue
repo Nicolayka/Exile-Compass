@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import {computed,ref,watch} from 'vue';
+import {useCompanion} from './use-companion';
+import CurrencyIcon from './CurrencyIcon.vue';
+const props=defineProps<{t:(key:string)=>string;language:'ru'|'en'}>();const {state,error,save}=useCompanion();const query=ref(''),limit=ref(50);watch(query,()=>{limit.value=50;});
+const rows=computed(()=>state.value.sales.filter(s=>[s.item,s.buyer,s.league].join(' ').toLowerCase().includes(query.value.toLowerCase())));
+const totals=computed(()=>{const m=new Map<string,number>();for(const s of rows.value)m.set(s.currency,(m.get(s.currency)??0)+s.amount);return [...m].map(([key,value])=>[key,Number(value.toFixed(4))] as [string,number]);});
+const wait=computed(()=>rows.value.length?Math.round(rows.value.reduce((sum,s)=>sum+s.waitMs,0)/rows.value.length/60000):0);
+const categories=computed(()=>{const m=new Map<string,number>();for(const s of rows.value)m.set(s.category,(m.get(s.category)??0)+1);return [...m].sort((a,b)=>b[1]-a[1]).slice(0,5);});
+</script>
+<template><div class="companion-tool"><p class="tool-description">{{t('sales.help')}}</p><input v-model="query" type="search" :placeholder="t('history.search')"/><div v-for="[currency,amount] in totals" :key="currency">{{amount}} <CurrencyIcon :currency="currency" :language="language"/></div><p>{{t('sales.wait')}}: {{wait}} {{t('sales.minutes')}}</p><details class="settings-group"><summary>{{t('sales.frequent')}}</summary><p v-for="[name,count] in categories" :key="name">{{t('filter.category.'+name)}} · {{count}}</p></details><article v-for="sale in rows.slice(0,limit)" :key="sale.id" class="companion-entry"><header><strong>{{sale.item}}</strong><button :title="t('history.remove')" @click="save({type:'sale-remove',id:sale.id})">×</button></header><div>{{sale.amount}} <CurrencyIcon :currency="sale.currency" :language="language"/> · {{sale.buyer}} · {{sale.league}}</div><small>{{new Date(sale.at).toLocaleString(language)}}</small></article><button v-if="rows.length>limit" @click="limit+=50">{{t('filter.moreBases')}} · {{Math.min(limit,rows.length)}}/{{rows.length}}</button><p v-if="!rows.length">{{t('sales.empty')}}</p><p v-if="error" class="warn">{{t(error)}}</p></div></template>

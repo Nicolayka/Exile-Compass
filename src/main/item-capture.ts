@@ -51,15 +51,16 @@ export function itemCapturePort(enabled: () => boolean): CapturePort {
           if (current && current.identity === original.identity && current.processId === original.processId &&
             JSON.stringify(current.bounds) === JSON.stringify(original.bounds) &&
             Math.hypot(current.cursor.x - original.cursor.x, current.cursor.y - original.cursor.y) <= 4) {
-            uIOhook.keyTap(UiohookKey.C);
+            // PoE polls keyboard state per frame: a zero-duration tap can be missed.
+            uIOhook.keyToggle(UiohookKey.C, 'down');
             copied = true;
-            await waitFrame();
+            await new Promise(resolve => setTimeout(resolve, 80));
           }
         } catch {
-          try { uIOhook.keyToggle(UiohookKey.C, 'up'); } catch { /* Continue releasing the modifiers. */ }
+          copied = false;
         } finally {
           // Release each key independently, including cancellation and native-input failures.
-          for (const key of [UiohookKey.Alt, UiohookKey.Ctrl]) {
+          for (const key of [UiohookKey.C, UiohookKey.Alt, UiohookKey.Ctrl]) {
             try { uIOhook.keyToggle(key, 'up'); } catch { releaseFailed = true; }
           }
         }

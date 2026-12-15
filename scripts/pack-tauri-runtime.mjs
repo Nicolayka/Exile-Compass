@@ -20,7 +20,7 @@ add('node.exe', arch === 'x86' ? stage + '/node-v22.24.0-win-x86/node.exe' : pro
 if (arch === 'x64' && process.version !== 'v24.21.0') throw new Error('The packaged x64 runtime requires Node v24.21.0 to match its bundled license.');
 add('NODE-LICENSE', arch === 'x86' ? stage + '/node-v22.24.0-win-x86/LICENSE' : 'assets/licenses/node-v24.21.0-LICENSE.txt');
 add('service.cjs', 'dist/tauri-service-release/service.cjs');
-for (const name of ['LICENSE', 'assets/game-launcher.ps1', 'assets/farm-pause-reader.ps1','assets/trial-screen.ps1', 'assets/marketritual.ico', 'assets/marketritual-icon-256.png', 'data/tab-grids.json']) add(name);
+for (const name of ['LICENSE', 'assets/licenses/NeverSink-Filter-for-PoE2-LICENSE.txt', 'assets/game-launcher.ps1', 'assets/farm-pause-reader.ps1','assets/trial-screen.ps1', 'assets/exilecompass.ico', 'assets/exilecompass-icon-256.png', 'data/tab-grids.json']) add(name);
 files('node_modules/koffi', name => /\.(?:cjs|js|json)$|\/(?:LICENSE(?:\.txt)?|COPYING)$/.test(name) && !name.includes('/build/'));
 const koffi = `node_modules/@koromix/koffi-win32-${cpu}`;
 for (const name of ['index.js', 'package.json', `win32_${cpu}/koffi.node`]) add(koffi + '/' + name, nativeRoot + koffi + '/' + name);

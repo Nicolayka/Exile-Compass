@@ -11,12 +11,13 @@
   "files": [
     "dist/main/**/*",
     "dist/renderer/**/*",
-    "assets/marketritual.ico",
+    "assets/exilecompass.ico",
     "assets/trial-screen.ps1",
     "assets/farm-pause-reader.ps1",
-    "assets/marketritual-icon-256.png",
+    "assets/exilecompass-icon-256.png",
     "data/tab-grids.json",
     "LICENSE",
+    "assets/licenses/NeverSink-Filter-for-PoE2-LICENSE.txt",
     "assets/game-launcher.ps1",
     "!**/*.map",
     "!node_modules/uiohook-napi/prebuilds/{darwin-*,linux-*,win32-arm64}/**/*",
@@ -33,7 +34,7 @@
     "node_modules/node-gyp-build/**/*"
   ],
   "win": {
-    "icon": "assets/marketritual.ico",
+    "icon": "assets/exilecompass.ico",
     "target": [
       {
         "target": "portable",

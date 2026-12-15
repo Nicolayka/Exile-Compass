@@ -1,6 +1,9 @@
+import { validNotificationSound } from '../../../shared/notification-sound';
+import type { NotificationAudio } from '../../../shared/notification-sound';
 import { defaultEndgame, validEndgame, type EndgameSettings } from '../../features/endgame';
 import { emptyCharacterStats, validCharacterStats, type CharacterStats } from '../../features/price-check/requirements';
 import { normalizeAccelerator } from '../hotkeys';
+import { moduleHotkeyDefaults, normalizeModuleHotkeys, hotkeySignature, type ModuleHotkeys } from '../hotkeys/modules';
 import { parseKeyPair } from '../hotkeys/key-pair';
 import { validTabProfile, type StashTabProfile } from '../../features/stash/offer-highlight';
 import { zeroCorrection, type WindowCorrection } from '../window/game-window';
@@ -23,6 +26,7 @@ import { defaultAreaGuide, validAreaGuide, type AreaGuideSettings } from '../../
 import { defaultFarmSettings, validFarmSettings, type FarmSettings } from '../../features/farm-journal';
 
 export type Settings = {
+  moduleHotkeys: ModuleHotkeys;
   endgame: EndgameSettings;
   farm: FarmSettings;
   areaGuide: AreaGuideSettings;
@@ -33,7 +37,7 @@ export type Settings = {
   characterStats: CharacterStats;
   overlay: OverlaySettings;
   windowOpacity: number;
-  sound: { enabled: boolean; volume: number };
+  sound: NotificationAudio;
   doNotDisturb: boolean;
   deletedSentTradeKeys: string[];
   /**
@@ -82,13 +86,14 @@ export type Settings = {
 export function defaultSettings(): Settings {
   return {
     version: SETTINGS_VERSION,
+    moduleHotkeys: { ...moduleHotkeyDefaults },
     uiLanguage: 'auto',
     launchWithGame: false,
     lastSeenChangelog: null,
     characterStats: emptyCharacterStats(),
     overlay: { mode: 'window', scale: 1, hideWhenGameNotFocused: true },
     windowOpacity: 90,
-    sound: { enabled: true, volume: 0.6 },
+    sound: { enabled: true, volume: 0.6, preset: 'classic' },
     doNotDisturb: false,
     deletedSentTradeKeys: [],
     areaGuide: { ...defaultAreaGuide },
@@ -187,6 +192,7 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
 
   const sound = source.sound as Record<string, unknown> | undefined;
   if (sound) {
+    if (validNotificationSound(sound.preset)) settings.sound.preset = sound.preset;
     if (typeof sound.enabled === 'boolean') settings.sound.enabled = sound.enabled;
     if (isNumber(sound.volume) && sound.volume >= 0 && sound.volume <= 1) settings.sound.volume = sound.volume;
   }
@@ -307,6 +313,10 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
   }
 
   const hotkeys = source.overlayHotkeys as Record<string, unknown> | undefined;
+  if (source.moduleHotkeys !== undefined) {
+    try { settings.moduleHotkeys = normalizeModuleHotkeys(source.moduleHotkeys); }
+    catch { problems.push('moduleHotkeys: неверные сочетания, восстановлены стандартные'); }
+  }
   if (hotkeys) {
     for (const key of Object.keys(settings.overlayHotkeys) as (keyof Settings['overlayHotkeys'])[]) {      const value = hotkeys[key];
       if (isString(value) && value.length > 0) settings.overlayHotkeys[key] = value;
@@ -348,5 +358,13 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
     settings.stashCalibration = mergeCalibration(source.stashCalibration, problems);
   }
 
+  const oldModules=source.moduleHotkeys;
+  for(const action of ['quick','layouts'] as const){
+    if(!oldModules || typeof oldModules!=='object' || !Object.hasOwn(oldModules,action)){
+      const accelerator=settings.moduleHotkeys[action];
+      const used=[...Object.values(settings.overlayHotkeys),...settings.quickReplies.map(r=>r.accelerator??''),...Object.entries(settings.moduleHotkeys).filter(([key])=>key!==action).map(([,value])=>value)];
+      if(accelerator&&used.some(key=>key&&hotkeySignature(key)===hotkeySignature(accelerator)))settings.moduleHotkeys[action]='';
+    }
+  }
   return { settings, problems };
 }

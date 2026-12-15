@@ -44,22 +44,34 @@ pub fn locale() -> String {
         String::from_utf16_lossy(&buffer[..length as usize - 1])
     }
 }
-pub fn pick_directory(owner: usize) -> Option<String> {
+#[link(name = "user32")]
+extern "system" {
+    fn SendMessageW(window: *mut c_void, message: u32, wparam: usize, lparam: isize) -> isize;
+}
+unsafe extern "system" fn browse_initialized(window: *mut c_void, message: u32, _value: isize, initial: isize) -> i32 {
+    if message == 1 && initial != 0 {
+        // BFFM_INITIALIZED -> BFFM_SETSELECTIONW, with a UTF-16 filesystem path.
+        SendMessageW(window, 0x467, 1, initial);
+    }
+    0
+}
+pub fn pick_directory(owner: usize, default_path: Option<&str>, dialog_title: Option<&str>) -> Option<String> {
     unsafe {
         if CoInitializeEx(std::ptr::null_mut(), 2) < 0 {
             return None;
         }
         let mut display = [0u16; 260];
         let mut path = [0u16; 260];
-        let title: Vec<u16> = "Папка Path of Exile 2\0".encode_utf16().collect();
+        let title: Vec<u16> = dialog_title.unwrap_or("Папка Path of Exile 2").encode_utf16().chain(Some(0)).collect();
+        let initial: Vec<u16> = default_path.unwrap_or("").encode_utf16().chain(Some(0)).collect();
         let mut info = BrowseInfo {
             owner: owner as *mut c_void,
             root: null(),
             display: display.as_mut_ptr(),
             title: title.as_ptr(),
             flags: 0x41,
-            callback: null(),
-            param: 0,
+            callback: browse_initialized as *const c_void,
+            param: if default_path.is_some() { initial.as_ptr() as isize } else { 0 },
             image: 0,
         };
         let item = SHBrowseForFolderW(&mut info);
@@ -79,7 +91,8 @@ pub fn pick_directory(owner: usize) -> Option<String> {
 pub fn open_external(address: &str) -> Result<(), String> {
     if !matches!(
         address,
-        "https://discord.gg/9kdv7sntmn"
+        "https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2"
+            | "https://discord.gg/9kdv7sntmn"
             | "https://github.com/Nicolayka/Exile-Compass/releases/latest"
     ) {
         return Err("Unsupported URL".into());
