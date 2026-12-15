@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
+import type {TutorialTopic} from './tutorials';
 import NeverSinkNotice from './NeverSinkNotice.vue';
+import PathOfFilterNotice from './PathOfFilterNotice.vue';
 import { notificationSounds, type NotificationSound } from '../shared/notification-sound';
 import { playNotificationSound, stopNotificationSound } from './notification-audio';
 import { acceleratorLabel } from '../core/platform/hotkeys';
 import InstillingCalculator from './InstillingCalculator.vue';
 import CraftingHelper from './CraftingHelper.vue';
 import LootFilterEditor from './LootFilterEditor.vue';
+import StashSearchBuilder from './StashSearchBuilder.vue';
 import EndgameTools from './EndgameTools.vue';
 import { defaultEndgame } from '../core/features/endgame';
 import { defaultFarmSettings } from '../core/features/farm-journal';
@@ -30,7 +34,7 @@ import { moduleActions, moduleHotkeyDefaults } from '../core/platform/hotkeys/mo
 import CurrencyIcon from './CurrencyIcon.vue';
 import currencies from '../../data/currencies.json';
 import { settingsTabs, type SettingsTab } from './settings-tabs';
-import { changelog } from '../shared/changelog';
+import { changelog, upcomingChanges } from '../shared/changelog';
 import { validTabProfile, type StashTabProfile } from '../core/features/stash/offer-highlight';
 import { I18n, type Dictionary } from '../core/platform/i18n';
 import en from '../../locales/en.json';
@@ -63,9 +67,11 @@ const campaignLabel = (key: string, vars?: Record<string, string | number>) => c
 const activeTab = ref<SettingsTab | 'price' | 'market'>('general');
 const settingsRoot = ref<HTMLElement | null>(null);
 const generalTab = ref('application');
+const endgameTab = ref('endgame');
+const endgameTabs = ['endgame', 'sekhema', 'chaos', 'ritual', 'expedition'];
 const generalTabs = ['application', 'game', 'hotkeys'];
 const subtabSelections = reactive<Record<string, string>>({ price: 'search', campaign: 'campaign', tools: 'crafting', trading: 'requests' });
-const subtabGroups: Record<string, string[]> = { general: generalTabs, price: ['search', 'character', 'currencies', 'saved', 'data'], campaign: ['campaign', 'farm', 'endgame'], tools: ['crafting', 'instilling', 'filter', 'gear'], trading: ['requests', 'price', 'market', 'inventory', 'history', 'sales', 'stash'] };
+const subtabGroups: Record<string, string[]> = { general: generalTabs, price: ['search', 'character', 'currencies', 'saved', 'data'], campaign: ['campaign', 'farm', 'endgame'], tools: ['crafting', 'instilling', 'filter', 'gear', 'stashSearch'], trading: ['requests', 'price', 'market', 'inventory', 'history', 'sales', 'stash'] };
 const activeSidebar = computed(() => activeTab.value === 'price' || activeTab.value === 'market' ? 'trading' : activeTab.value);
 const currentSubtabs = computed(() => subtabGroups[activeSidebar.value] ?? []);
 const activeSubtab = computed({
@@ -76,10 +82,17 @@ const activeSubtab = computed({
     else subtabSelections[activeTab.value]=value;
   }
 });
-watch([activeTab, activeSubtab], async () => {
+watch([activeTab, activeSubtab, endgameTab], async () => {
   await nextTick();
   const content = settingsRoot.value?.querySelector('.settings-content');
   if (content) content.scrollTop = 0;
+});
+const sectionTutorial = computed<TutorialTopic|undefined>(()=>{
+ if(activeTab.value === 'market')return 'search';
+ if(activeTab.value === 'price')return 'capture';
+ if(activeTab.value === 'trading' && subtabSelections.trading === 'inventory')return 'compare';
+ if(activeTab.value === 'campaign' && subtabSelections.campaign === 'endgame' && ['sekhema','chaos','ritual','expedition'].includes(endgameTab.value))return endgameTab.value as TutorialTopic;
+ return undefined;
 });
 let stopModuleShortcut: (() => void) | undefined;
 onBeforeUnmount(() => stopModuleShortcut?.());
@@ -388,7 +401,8 @@ onMounted(() => {
     if (action === 'filter') subtabSelections.tools = 'filter';
     if (action === 'templates') subtabSelections.price = 'saved';
     if (action === 'rewards') subtabSelections.campaign = 'campaign';
-    if (action === 'relics' || action === 'waystone') subtabSelections.campaign = 'endgame';
+    if (action === 'relics') { subtabSelections.campaign = 'endgame'; endgameTab.value = 'sekhema'; }
+    if (action === 'waystone') { subtabSelections.campaign = 'endgame'; endgameTab.value = 'endgame'; }
     await nextTick();
     const target = settingsRoot.value?.querySelector<HTMLElement>('[data-module-section="' + action + '"]');
     if (!target) return;
@@ -424,12 +438,13 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
     <main class="settings-main">
       <header class="settings-header"><ItemFrameOrnament variant="rare" class="settings-header-ornament" /><h1>{{ t('settings.tab.' + activeSidebar) }}</h1><span class="muted">{{ t('settings.title') }}</span></header>
       <nav v-if="currentSubtabs.length" class="settings-subtabs" role="tablist" :aria-label="t('settings.tab.' + activeSidebar)"><button v-for="tab in currentSubtabs" :key="tab" :data-subtab="tab" :id="'settings-subtab-' + activeSidebar + '-' + tab" type="button" role="tab" :aria-selected="activeSubtab === tab" :class="{ active: activeSubtab === tab }" @click="activeSubtab = tab">{{ t(activeTab === 'general' ? 'settings.general.' + tab : 'settings.' + activeSidebar + 'Tab.' + tab) }}</button></nav>
+      <nav v-if="activeTab === 'campaign' && subtabSelections.campaign === 'endgame'" class="settings-price-subtabs settings-endgame-subtabs" role="tablist" :aria-label="t('settings.campaignTab.endgame')"><button v-for="tab in endgameTabs" :key="tab" :data-endgame-subtab="tab" type="button" role="tab" :aria-selected="endgameTab === tab" :class="{active: endgameTab === tab}" @click="endgameTab = tab">{{t(tab === 'endgame' ? 'settings.endgameTab.maps' : 'settings.campaignTab.'+tab)}}</button></nav>
       <nav v-if="activeTab === 'price'" class="settings-price-subtabs" role="tablist" :aria-label="t('settings.tab.price')"><button v-for="tab in subtabGroups.price" :key="tab" type="button" role="tab" :aria-selected="subtabSelections.price === tab" :class="{active: subtabSelections.price === tab}" @click="subtabSelections.price = tab">{{t('settings.priceTab.'+tab)}}</button></nav>
       <div class="settings-content">
         <UpdateNotice v-if="activeTab !== 'about'" compact :t="t" />
         <p v-if="loadError" class="status warn">{{ loadError }}</p>
         <div :id="'settings-panel-' + activeTab" role="tabpanel" :aria-labelledby="activeSidebar === activeTab ? 'settings-tab-' + activeTab : 'settings-subtab-trading-' + activeTab" tabindex="0">
-          <p v-if="activeTab !== 'tools'" class="settings-section-description">{{ t('settings.help.' + activeTab + (activeTab === 'price' ? '.' + subtabSelections.price : activeTab === 'market' ? '' : activeSubtab ? '.' + activeSubtab : '')) }}</p>
+          <p v-if="activeTab !== 'tools'" class="settings-section-description">{{ t('settings.help.' + activeTab + (activeTab === 'price' ? '.' + subtabSelections.price : activeTab === 'campaign' && subtabSelections.campaign === 'endgame' ? '.' + endgameTab : activeTab === 'market' ? '' : activeSubtab ? '.' + activeSubtab : '')) }} <MechanicHelp v-if="sectionTutorial" :key="sectionTutorial" :topic="sectionTutorial" :t="t"/></p>
           <template v-if="activeTab === 'general'">
 
             <section v-show="generalTab === 'application'" class="settings-module-section"><div class="settings-module-launch" data-module-launch="quick"><div class="settings-module-intro"><h2>{{t('quick.title')}}</h2><p class="muted">{{t('settings.quickLaunchHint')}}</p></div><div class="settings-module-controls"><button type="button" class="tool-launch-button" @click="api.openModule?.('quick')">{{t('settings.moduleOpen')}}</button><span class="module-shortcut muted">{{form.moduleHotkeys.quick?acceleratorLabel(form.moduleHotkeys.quick):t('settings.shortcutUnassigned')}}</span><button type="button" class="tool-launch-button" @click="activeTab='general';generalTab='hotkeys'">{{t('settings.general.hotkeys')}}</button></div></div></section>
@@ -535,12 +550,13 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
                 </div>
             </div>
             <div v-show="subtabSelections.campaign === 'endgame'" class="campaign-settings-group" role="group" aria-labelledby="campaign-group-endgame">
-              <h2 id="campaign-group-endgame">{{ t('settings.campaignGroup.endgame') }}</h2>
-              <EndgameTools v-model="form.endgame" :t="t" />
+              <h2 v-show="endgameTab === 'endgame'" id="campaign-group-endgame">{{ t('settings.campaignGroup.endgame') }}</h2>
+              <EndgameTools v-model="form.endgame" :section="endgameTab" :t="t" />
             </div>
           </section>
           <section v-else-if="activeTab === 'tools'" class="campaign-settings">
-            <div v-show="subtabSelections.tools === 'gear'" class="settings-tool-body"><p class="tool-description">{{t('gear.help')}}</p><button class="tool-launch-button" @click="api.showUtility?.('gear')">{{t('gear.title')}}</button></div>
+            <div v-show="subtabSelections.tools === 'stashSearch'" class="settings-tool-body"><button class="tool-launch-button" @click="api.showUtility?.('stashSearch')">{{t('tools.openCraft')}}</button><StashSearchBuilder :restore-settings="true" :t="t" :language="lang"/></div>
+            <div v-show="subtabSelections.tools === 'gear'" class="settings-tool-body"><p class="tool-description">{{t('gear.help')}} <MechanicHelp topic="gear" :t="t"/></p><button class="tool-launch-button" @click="api.showUtility?.('gear')">{{t('gear.title')}}</button></div>
             <div v-show="subtabSelections.tools === 'instilling'" class="settings-tool-body"><InstillingCalculator v-model="form.endgame.instillingOwned" :t="t" :language="lang"><template #actions><button class="tool-launch-button" @click="api.showUtility?.('instilling')">{{t('tools.openCraft')}}</button></template></InstillingCalculator></div>
             <div v-show="subtabSelections.tools === 'crafting'" class="settings-tool-body">
               <CraftingHelper :t="t"><template #actions><button class="tool-launch-button" @click="api.showCrafting?.()">{{ t('tools.openCraft') }}</button></template></CraftingHelper>
@@ -622,13 +638,14 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
               <dt>{{ t('about.version') }}</dt><dd>{{ appVersion }}</dd>
               <dt>{{ t('about.license') }}</dt><dd>MIT</dd>
             </dl>
-            <h3>{{t('thirdParty.title')}}</h3><NeverSinkNotice :t="t" />
+            <h3>{{t('thirdParty.title')}}</h3><NeverSinkNotice :t="t" /><PathOfFilterNotice :t="t" />
             <h3>{{ t('about.community') }}</h3>
             <a href="https://discord.gg/9kdv7sntmn" @click.prevent="openSupport">Discord · discord.gg/9kdv7sntmn</a>
             <p v-if="supportError" class="status warn" role="alert">{{ supportError }}</p>
             <UpdateNotice :t="t" />
           </section>
           <section v-else-if="activeTab === 'changelog'" class="settings-changelog">
+            <article class="upcoming-changes"><h3>{{t('changelog.upcoming')}}</h3><ul><li v-for="entry in [...upcomingChanges[lang].added,...upcomingChanges[lang].changed]" :key="entry">{{entry}}</li></ul></article>
             <details v-for="release in changelog" :key="release.version" :open="release.version === changelog[0]?.version">
               <summary>{{ release.version }}</summary>
               <template v-for="group in (['added', 'changed'] as const)" :key="group">

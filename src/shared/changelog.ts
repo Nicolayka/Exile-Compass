@@ -4,7 +4,64 @@ import { newerVersion } from '../core/features/updates/github-releases';
 type Changes = { added: string[]; changed: string[] };
 type ReleaseNotes = { version: string } & Record<Lang, Changes>;
 
+/** Changes in development; do not rewrite the notes of published releases. */
+export const upcomingChanges: Record<Lang, Changes> = { ru: {added: [], changed: []}, en: {added: [], changed: []} };
+
 export const changelog: ReleaseNotes[] = [
+  {version: '0.1.5', ...{
+ ru:{added:[
+  'Добавлены недавно редактированные фильтры с датой изменения и быстрым открытием, включая сохранения в других папках.',
+  'Добавлены значки добычи на мини-карте: форма, цвет, размер, предпросмотр, отключение и восстановление из фильтра.',
+  'Добавлен выбор уровней неопознанных предметов 1–5 в правилах фильтра, автоматическое считывание и восстановление после импорта.',
+  'Добавлена общая библиотека готовых фильтров NeverSink и Path of Filter с предпросмотром; лицензии перенесены в «О приложении».',
+  'В экспорт фильтров добавлены MIT-лицензия Exile Compass и ссылка на репозиторий с сохранением лицензий сторонних основ.',
+  'Редактор фильтра разделён на вкладки «Фильтр», «Правила», «Проверка и сохранение» с общим поиском, панелью правил и предпросмотром.',
+  'Добавлены подвкладки Сехем, Хаоса, Ритуала и Экспедиции внутри Эндгейма без сворачивания содержимого.',
+  'Добавлен автоматический список бонусов считанного или вставленного предмета в плане экипировки; ручные дополнения сохраняются.',
+  'Добавлены выбор и удаление бонусов из каталога в плане экипировки с сохранением списка и целей.',
+  'Добавлен конструктор поиска по тайнику и торговцам: И/ИЛИ, исключения, целочисленные диапазоны, проверка предмета и сохранённые строки.',
+  'Добавлены настраиваемые сочетания опасных свойств карт и осложнений Хаоса.',
+  'Добавлен подбор размещения реликвий Сехем с закрытыми клетками, двумя взвешенными бонусами и сохранением схемы.',
+  'Добавлен ручной план Экспедиции с порядком целей, типами урона и накопленными предупреждениями.'
+ ],changed:[
+  'Исправлен слишком маленький размер окна сравнения; добавлены растягивание мышью и сохранение размеров.',
+  'Добавлено распознавание самострелов как отдельного типа оружия в правилах фильтра.',
+  'Уточнено определение всех оружейных типов, щитов, фокусов и колчанов; убрано автоматическое расширение образца до всего оружия.',
+  'Добавлен явный выбор правил фильтра по типу предмета или названию базы, с сохранением редкостей и уровня.',
+  'Добавлен один повтор считывания при пропущенном игрой копировании, с проверкой окна и предмета под курсором.',
+  'Исправлено открытие служебных окон с недостаточной высотой и сохранение размера при обычных щелчках.',
+  'Закреплена шапка служебных окон при прокрутке: название, булавка и закрытие остаются доступны.',
+  'Исправлены ложная блокировка считывания посторонними клавишами (включая NumPad 2), перезапись предмета устаревшим обновлением и передача целей через IPC.',
+  'Добавлены распределение цен, квартильный диапазон и явное исключение выбросов по загруженной странице, отдельно для каждой валюты.',
+  'Добавлен перенос отслеживаемых правок основы фильтра с проверкой конфликтов, предпросмотром и отменой.'
+ ]},
+ en:{added:[
+  'Added recently edited filters with modification dates and quick reopening, including saves to other folders.',
+  'Added loot minimap icons with shape, colour, size, preview, disabling and restoration from filter files.',
+  'Added unidentified item tier selection (1–5) in filter rules, automatic capture and restoration on import.',
+  'Added a shared NeverSink and Path of Filter library with previews; license details are in About.',
+  'Filter exports now include the Exile Compass MIT license and repository link, preserving third-party base licenses.',
+  'Reorganized the filter editor into Filter, Rules, and Review and save tabs with shared search, a rule panel and preview.',
+  'Added Sekhema, Chaos, Ritual and Expedition subtabs within Endgame with expanded contents.',
+  'Added automatic bonus selection from captured or pasted gear, preserving manually added bonuses.',
+  'Added catalog bonus selection and removal in the gear planner, with saved rows and targets.',
+  'Added a stash and vendor query builder with AND/OR, exclusions, integer ranges, item testing and saved queries.',
+  'Added configurable dangerous combinations for waystones and Chaos tribulations.',
+  'Added a Sekhema relic layout planner with blocked cells, two weighted bonuses and saved layouts.',
+  'Added a manual Expedition plan with target ordering, damage types and cumulative warnings.'
+ ],changed:[
+  'Fixed undersized comparison windows; added mouse resizing and saved dimensions.',
+  'Added Russian crossbow aliases for separate crossbow filter rules.',
+  'Refined weapon, shield, focus and quiver classification; sample rules no longer broaden to all weapons.',
+  'Added explicit item-type or base-name sample rules, preserving rarity and level selections.',
+  'Added one retry when the game misses item copying, with window and hovered-target checks.',
+  'Fixed undersized utility windows on opening and ordinary clicks freezing their dimensions.',
+  'Kept utility window headers visible while scrolling, including title, pin and close controls.',
+  'Fixed false capture blocking by unrelated keys (including NumPad 2), stale refreshes overwriting captured items, and IPC serialization of targets.',
+  'Added price distribution, quartiles and explicit outlier trimming for the loaded page, separately per currency.',
+  'Added tracked base-filter edit migration with conflict review, preview and undo.'
+ ]},
+}},
   {
   "version": "0.1.4",
   "ru": {

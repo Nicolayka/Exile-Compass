@@ -7,6 +7,9 @@ import GearPlanner from './GearPlanner.vue';
 import LayoutEditor from './LayoutEditor.vue';
 import SalesLedger from './SalesLedger.vue';
 import {activeLayout,livePins} from './layout-state';
+import StashSearchBuilder from './StashSearchBuilder.vue';
+import ExpeditionHelper from './ExpeditionHelper.vue';
+import PriceContext from './PriceContext.vue';
 import UtilityWindow from './UtilityWindow.vue';
 import InstillingSession from './InstillingSession.vue';
 import RitualHelper from './RitualHelper.vue';
@@ -56,7 +59,7 @@ let announcedGamePid: number | undefined;
 const atlas = ref<AtlasModel | null>(null);
 const trialRooms = ref<import('../core/features/endgame').TrialRoom[]>([]);
 const trialOpen = ref(false);
-const utilityOpen = ref<'instilling'|'ritual'|'quick'|'history'|'gear'|'layouts'|'sales'|null>(null);
+const utilityOpen = ref<'instilling'|'ritual'|'quick'|'history'|'gear'|'layouts'|'sales'|'stashSearch'|'expedition'|null>(null);
 const inventorySeed=ref(''),craftSeed=ref(''),inventorySeedId=ref(0);
 const inventoryOpen = ref(false);
 const craftingOpen = ref(false);
@@ -72,6 +75,7 @@ function craftingFocus(focused: boolean) { craftingEditing.value = focused; void
 const chaosOpen = ref(false);
 const chaosPinned = ref(false);
 const chaosRules = ref('');
+const riskCombinations=ref<import('../core/features/risk-combinations').RiskCombination[]>([]);
 const chaosPosition = computed(() => place('chaos', { x: 30, y: 80 }));
 const trialPinned = ref(false);
 const trialPosition = computed(() => place('trial', { x: 20, y: 80 }));
@@ -195,7 +199,7 @@ function showComparison(id: string): void {
   openComparison();
 }
 function moveComparison(position: Point): void {
-  panels.comparison = position;
+  panels.comparison = {...(panels.comparison??snapshot.value?.panels.comparison),...position};
   void api.setPanelPosition('comparison', position.x, position.y);
 }
 const whisperListing = computed(() => {
@@ -601,6 +605,7 @@ function closePrice(): void {
 async function refreshSettings(): Promise<void> {
   const settings = await api.settings();
   chaosRules.value = settings.endgame?.chaosRules ?? '';
+  riskCombinations.value=settings.endgame?.riskCombinations??[];
   windowOpacity.value = settings.windowOpacity ?? 90;
   i18n.setLang(settings.uiLanguage === 'auto' ? (navigator.language.startsWith('ru') ? 'ru' : 'en') : settings.uiLanguage);
   lang.value = i18n.language;
@@ -626,7 +631,7 @@ onMounted(async () => {
     if (action === 'farm') farmHidden.value = false;
     if (action === 'crafting') craftingOpen.value = true;
     if (action === 'inventory') {inventoryOpen.value=true;activePanel.value='inventory';}
-    if (action === 'instilling' || action === 'ritual' || action === 'quick' || action === 'history' || action === 'gear' || action === 'layouts' || action === 'sales') {utilityOpen.value=action==='quick'&&utilityOpen.value==='quick'?null:action;activePanel.value=action;}
+    if (action === 'instilling' || action === 'ritual' || action === 'quick' || action === 'history' || action === 'gear' || action === 'layouts' || action === 'sales' || action === 'stashSearch' || action === 'expedition') {utilityOpen.value=action==='quick'&&utilityOpen.value==='quick'?null:action;activePanel.value=action;}
     if (action === 'chaos') chaosOpen.value = true;
     if (action === 'trial') trialOpen.value = true;
     if (action === 'favorites') favoritesOpen.value = true;
@@ -708,8 +713,8 @@ onMounted(async () => {
 <template>
   <div class="stage" :style="{ '--window-opacity': windowOpacity / 100 }" @pointerdown.capture="activateOverlayPanel" @focusin="activateOverlayPanel">
     <section v-if="captureProgress" class="card floating ornate-panel capture-notice" role="status"><span>{{captureProgress.phase==='countdown'?t('tools.captureCountdown',{seconds:captureProgress.seconds??0}):captureProgress.phase==='error'?t('price.capture.'+captureProgress.error):t('capture.'+captureProgress.phase)}}</span><button v-if="['countdown','reading'].includes(captureProgress.phase)" @click="api.cancelToolCapture?.()">{{t('capture.cancel')}}</button><button v-else @click="captureProgress=null">×</button></section>
-    <UtilityWindow v-if="utilityOpen" :key="utilityOpen" :name="utilityOpen" :title="t(utilityOpen+'.title')" :t="t" :position="snapshot?.panels[utilityOpen]" :data-overlay-panel="utilityOpen" :data-overlay-active="activePanel === utilityOpen || undefined" @close="utilityOpen = null; api.setInteractive(false)"><InstillingSession v-if="utilityOpen === 'instilling'" :t="t" :language="lang"/><RitualHelper v-else-if="utilityOpen === 'ritual'" :t="t" :language="lang"/><QuickMenu v-else-if="utilityOpen === 'quick'" :t="t" @close="utilityOpen=null"/><ItemHistory v-else-if="utilityOpen === 'history'" :t="t" :language="lang"/><GearPlanner v-else-if="utilityOpen === 'gear'" :t="t" :language="lang" @search="showMarket();utilityOpen=null"/><LayoutEditor v-else-if="utilityOpen === 'layouts'" :t="t"/><SalesLedger v-else :t="t" :language="lang"/></UtilityWindow>
-    <InventoryComparison v-if="inventoryOpen" :initial-text="inventorySeed" :seed-id="inventorySeedId" :t="t" :language="lang" :position="panels.inventory ?? snapshot?.panels.inventory" data-overlay-panel="inventory" :data-overlay-active="activePanel === 'inventory' || undefined" @move="panels.inventory=$event;api.setPanelPosition('inventory',$event.x,$event.y)" @close="inventoryOpen = false; api.setInteractive(false)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
+    <UtilityWindow v-if="utilityOpen" :key="utilityOpen" :name="utilityOpen" :title="t(utilityOpen+'.title')" :t="t" :position="snapshot?.panels[utilityOpen]" :data-overlay-panel="utilityOpen" :data-overlay-active="activePanel === utilityOpen || undefined" @close="utilityOpen = null; api.setInteractive(false)"><InstillingSession v-if="utilityOpen === 'instilling'" :t="t" :language="lang"/><RitualHelper v-else-if="utilityOpen === 'ritual'" :t="t" :language="lang"/><QuickMenu v-else-if="utilityOpen === 'quick'" :t="t" @close="utilityOpen=null"/><ItemHistory v-else-if="utilityOpen === 'history'" :t="t" :language="lang"/><GearPlanner v-else-if="utilityOpen === 'gear'" :t="t" :language="lang" @search="showMarket();utilityOpen=null"/><LayoutEditor v-else-if="utilityOpen === 'layouts'" :t="t"/><StashSearchBuilder v-else-if="utilityOpen === 'stashSearch'" :t="t" :language="lang"/><ExpeditionHelper v-else-if="utilityOpen === 'expedition'" :t="t" :language="lang"/><SalesLedger v-else :t="t" :language="lang"/></UtilityWindow>
+    <InventoryComparison v-if="inventoryOpen" :initial-text="inventorySeed" :seed-id="inventorySeedId" :t="t" :language="lang" :position="panels.inventory ?? snapshot?.panels.inventory" data-overlay-panel="inventory" :data-overlay-active="activePanel === 'inventory' || undefined" @resize="panels.inventory=$event;api.setPanelPosition('inventory',$event.x,$event.y,$event.size)" @move="panels.inventory={...(panels.inventory??snapshot?.panels.inventory),...$event};api.setPanelPosition('inventory',$event.x,$event.y)" @close="inventoryOpen = false; api.setInteractive(false)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
     <section v-if="craftingOpen" v-show="snapshot?.windowState.foreground || craftingEditing" class="card floating ornate-panel trial-overlay chaos-overlay crafting-overlay" :style="{ left: craftingPosition.x + 'px', top: craftingPosition.y + 'px', ...layoutSize('crafting') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)"
       @pointerdown.capture="craftingPointer" @focusout="craftingFocus(false)">
       <header :class="{ drag: !craftingPinned }" @pointerdown="!craftingPinned && $event.button === 0 && startDrag($event, 'crafting', craftingPosition)">
@@ -723,7 +728,7 @@ onMounted(async () => {
         <PanelPin :pinned="chaosPinned" :label="guideLabel(chaosPinned ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="chaosPinned = !chaosPinned" />
         <button @pointerdown.stop @click="chaosOpen = false; atlasInputFocus(false); api.setInteractive(false)">×</button>
       </header>
-      <ChaosHelper :rules="chaosRules" :language-index="guideTextIndex" :t="guideLabel" @input-focus="atlasInputFocus" />
+      <ChaosHelper :combinations="riskCombinations" :rules="chaosRules" :language-index="guideTextIndex" :t="guideLabel" @input-focus="atlasInputFocus" />
     </section>
     <section v-if="trialOpen" v-show="snapshot?.windowState.foreground" class="card floating ornate-panel trial-overlay" :style="{ left: trialPosition.x + 'px', top: trialPosition.y + 'px', ...layoutSize('trial') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
       <header :class="{ drag: !trialPinned }" @pointerdown="!trialPinned && $event.button === 0 && startDrag($event, 'trial', trialPosition)">
@@ -829,6 +834,7 @@ onMounted(async () => {
           {{ t('price.stats', { count: summary.stats.count, median: summary.stats.median ?? '—', min: summary.stats.min ?? '—' }) }}
           <CurrencyIcon :currency="summary.currency" :language="lang" />
         </p>
+        <PriceContext :listings="price.listings ?? []" :ran-at="price.ranAt" :total="price.totalMatches" :language="lang" :t="t"/>
         <div class="price-browse-controls">
           <div class="price-sort-buttons"><span>{{ t('price.sort.label') }}</span><button v-for="field in sortFields" :key="field" :class="{ active: (price.sort ?? 'price') === field }" :disabled="browsingPrice || refiningPrice" @click="browsePrice({ sort: field, order: field === 'price' || field === 'rarity' ? 'asc' : 'desc' })">{{ t('price.sort.' + field) }}</button><button :disabled="browsingPrice || refiningPrice" @click="browsePrice({ order: price.order === 'desc' ? 'asc' : 'desc' })" :title="t(price.order === 'desc' ? 'price.sort.desc' : 'price.sort.asc')">{{ price.order === 'desc' ? '↓' : '↑' }}</button></div>
           <div class="price-pagination"><button :disabled="browsingPrice || refiningPrice || !(price.page ?? 0)" @click="browsePrice({ page: (price.page ?? 0) - 1 })" :aria-label="t('price.page.previous')">←</button><span>{{ t('price.page.number', { page: (price.page ?? 0) + 1, pages: price.pages ?? 1 }) }}</span><button :disabled="browsingPrice || refiningPrice || (price.page ?? 0) + 1 >= (price.pages ?? 1)" @click="browsePrice({ page: (price.page ?? 0) + 1 })" :aria-label="t('price.page.next')">→</button><span class="muted">{{ t('price.page.available', { count: price.availableListings ?? price.listings?.length ?? 0 }) }}</span><InfoTip v-if="!price.marketSearch && !price.appliedStats" :text="t('price.baseOnly')" :label="t('price.info.search')" warning /></div>
@@ -881,7 +887,7 @@ onMounted(async () => {
       :writable-ids="comparisonEntries.filter(entry => entry.whisperText).map(entry => entry.id)"
       :selected="price.selectedStats ?? []" :language="lang" :position="panels.comparison ?? snapshot?.panels.comparison" :t="t"
       data-overlay-panel="comparison" :data-overlay-active="activePanel === 'comparison' || undefined"
-      @move="moveComparison" @close="closeComparison" @remove="removeComparison" @write="showWhisper($event, true)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+      @resize="panels.comparison=$event;api.setPanelPosition('comparison',$event.x,$event.y,$event.size)" @move="moveComparison" @close="closeComparison" @remove="removeComparison" @write="showWhisper($event, true)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
       <template #message><div ref="comparisonMessageEl" /></template>
     </ItemComparison>
     <FavoriteSearches v-if="favoritesOpen" ref="favoritesPanel" data-overlay-panel="favorites" :data-overlay-active="activePanel === 'favorites' || undefined" :language="lang" :t="t" overlay :style="{ left: favoritesPos.x + 'px', top: favoritesPos.y + 'px', ...layoutSize('favorites') }" @close="closeFavorites" @run="closeFavorites" @drag-start="startDrag($event, 'favorites', favoritesPos)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />

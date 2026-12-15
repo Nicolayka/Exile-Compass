@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import RelicPacking from './RelicPacking.vue';
+import RiskCombinations from './RiskCombinations.vue';
 import RelicSets from './RelicSets.vue';
 import SekhemaRelics from './SekhemaRelics.vue';
 import TrialFloorScanner from './TrialFloorScanner.vue';
 import { computed, ref } from 'vue';
 import { predecessors, trialRoute, type EndgameSettings, type TrialRoom } from '../core/features/endgame';
 
-defineProps<{ t: (key: string, vars?: Record<string, string | number>) => string }>();
+withDefaults(defineProps<{ section?: string; t: (key: string, vars?: Record<string, string | number>) => string }>(), { section: 'endgame' });
 const windowApi = window.marketRitual;
 const model = defineModel<EndgameSettings>({ required: true });
 const relics = computed({ get: () => model.value.relics ?? [], set: value => { model.value.relics = value; } });
@@ -33,25 +35,26 @@ function removeRoom(room: TrialRoom) {
 </script>
 
 <template>
-  <details class="settings-group">
+  <RiskCombinations v-show="section === 'endgame'" v-model="model.riskCombinations" :t="t"/>
+  <details v-show="section === 'endgame'" class="settings-group">
     <summary data-module-section="waystone">{{ t('endgame.waystone.title') }}</summary>
     <div class="campaign-settings-body waystone-settings">
       <p class="muted">{{ t('endgame.waystone.help') }}</p>
       <textarea v-model="model.waystoneRules" :aria-label="t('endgame.waystone.rules')" maxlength="4000" rows="4" :placeholder="t('endgame.waystone.example')" />
     </div>
   </details>
-  <details class="settings-group">
+  <details v-show="section === 'endgame'" class="settings-group">
     <summary>{{ t('atlas.title') }}</summary>
     <div class="campaign-settings-body">
       <label class="check"><input v-model="model.atlasEnabled" type="checkbox" />{{ t('atlas.enable') }}</label>
       <p class="muted">{{ t('atlas.help') }}</p>
     </div>
   </details>
-  <details class="sekhema-group settings-group">
-    <summary>{{ t('endgame.sekhema') }}</summary>
+<section v-show="section === 'sekhema'" class="settings-single-group">
+    <h2>{{ t('endgame.sekhema') }}</h2>
     <div class="campaign-settings-body">
-      <details class="settings-group">
-        <summary>{{ t('endgame.trial.title') }}</summary>
+      <section class="settings-single-group">
+        <h2>{{ t('endgame.trial.title') }}</h2>
         <div class="campaign-settings-body">
           <TrialFloorScanner v-model:calibration="model.trialCalibration" :t="t" :has-plan="model.trialRooms.length > 0"
             @apply="model.trialRooms = $event; destination = undefined" />
@@ -82,25 +85,26 @@ function removeRoom(room: TrialRoom) {
           </div>
           <p v-else-if="plan" class="status warning" role="status">{{ t('endgame.trial.unreachable') }}</p>
         </div>
-      </details>
-      <details class="settings-group">
-        <summary>{{ t('relics.title') }}</summary>
+      </section>
+      <section class="settings-single-group">
+        <h2>{{ t('relics.title') }}</h2>
         <div data-module-section="relics"><SekhemaRelics v-model="relics" :t="t" /></div>
-        <div class="campaign-settings-body"><RelicSets v-model="sets" :relics="relics" :t="t" /></div>
-      </details>
+        <div class="campaign-settings-body"><RelicSets v-model="sets" :relics="relics" :t="t" /><RelicPacking v-model:board="model.relicBoard" v-model:relics="relics" v-model:sets="sets" :t="t"/></div>
+      </section>
     </div>
-  </details>
-  <details class="settings-group">
-    <summary>{{ t('chaos.title') }}</summary>
+  </section>
+<section v-show="section === 'chaos'" class="settings-single-group">
+    <h2>{{ t('chaos.title') }}</h2>
     <div class="campaign-settings-body">
       <p>{{ t('chaos.rulesHelp') }}</p>
       <textarea v-model="model.chaosRules" rows="3" maxlength="4000" :aria-label="t('chaos.rulesHelp')" />
       <button @click="windowApi.showChaos?.()">{{ t('chaos.open') }}</button>
     </div>
-  </details>
-  <details class="settings-group">
-    <summary>{{t('ritual.title')}}</summary><div class="campaign-settings-body"><p class="tool-description">{{t('ritual.help')}}</p><button class="tool-launch-button" @click="windowApi.showUtility?.('ritual')">{{t('tools.openCraft')}}</button></div>
-  </details>
+  </section>
+<section v-show="section === 'ritual'" class="settings-single-group">
+    <h2>{{t('ritual.title')}}</h2><div class="campaign-settings-body"><p class="tool-description">{{t('ritual.help')}}</p><button class="tool-launch-button" @click="windowApi.showUtility?.('ritual')">{{t('tools.openCraft')}}</button></div>
+  </section>
+<section v-show="section === 'expedition'" class="settings-single-group"><h2>{{t('expedition.title')}}</h2><div class="campaign-settings-body"><p class="tool-description">{{t('expedition.help')}}</p><button class="tool-launch-button" @click="windowApi.showUtility?.('expedition')">{{t('tools.openCraft')}}</button></div></section>
 </template>
 
 <style scoped>

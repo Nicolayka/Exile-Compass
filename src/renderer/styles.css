@@ -1138,3 +1138,20 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * {
 .ornate-panel.card > header, .ornate-panel.card > .drag { border-bottom:1px solid #53616a66; }
 
 .sale-confirm.ornate-panel { border-color:var(--frame-silver); }
+
+/* Shared tool forms use the same controls and disclosure spacing inside settings and floating cards. */
+.tool-form label:not(.check) { display:grid; gap:3px; margin:0; min-width:0; }
+.tool-form label.check { display:flex; align-items:center; gap:5px; }
+.tool-form input:not([type=checkbox]), .tool-form select, .tool-form textarea {
+ min-width:0; max-width:100%; min-height:26px; padding:3px 6px; box-sizing:border-box;
+ color:var(--text); background:#10151b; border:1px solid var(--control-border); border-radius:4px; font:inherit;
+}
+.tool-form textarea { resize:vertical; }
+.search-builder > .row > label:not(.check) { flex:1 1 90px; }
+.tool-form input[type=checkbox] { flex:0 0 auto; width:13px; min-width:13px; margin:0; }
+.utility-body .settings-group, .price-context.settings-group { border:1px solid var(--control-border); border-radius:4px; min-width:0; }
+.utility-body .settings-group > summary, .price-context.settings-group > summary { cursor:pointer; padding:7px 9px; font-size:12px; font-weight:400; }
+.utility-body .settings-group[open] > summary, .price-context.settings-group[open] > summary { border-bottom:1px solid var(--control-border); }
+
+.comparison-body { flex: 1 1 auto; }
+.comparison-resize-grip { position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:2;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--muted) 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%); }

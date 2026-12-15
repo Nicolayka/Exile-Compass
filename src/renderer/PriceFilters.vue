@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
 import { corruptedProperty } from '../core/features/price-check/item-properties';
 import { highlightRequirements } from '../core/features/price-check/requirements';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
@@ -303,7 +304,7 @@ async function search(baseOnly = false, favorite = false): Promise<void> {
           @click="choose(variantRow.key, candidate.id)">{{ statKindLabel(candidate.type, t) }} · {{ candidate.text }}</button>
       </div>
     </Teleport>
-    <div class="buttons price-filter-actions"><button :disabled="busy || favoriteSaving" @click="search(false)">{{ t(busy ? 'price.filters.searching' : 'price.filters.search') }}</button><button :disabled="busy || favoriteSaving" @click="search(true)">{{ t('price.filters.base') }}</button><InfoTip :text="t('price.filters.clickHint')" :label="t('price.info.properties')" /><button class="favorite-add" :disabled="busy || favoriteSaving || view.searchVersion === undefined" :title="t('favorites.add')" :aria-label="t('favorites.add')" @click="search(false, true)">{{ favoriteSaved ? '★' : '☆' }}</button><button class="favorites-open" @click="openFavorites">★ {{ t('favorites.short') }}</button></div>
+    <div class="buttons price-filter-actions"><button :disabled="busy || favoriteSaving" @click="search(false)">{{ t(busy ? 'price.filters.searching' : 'price.filters.search') }}</button><button :disabled="busy || favoriteSaving" @click="search(true)">{{ t('price.filters.base') }}</button><MechanicHelp topic="search" :t="t"/><InfoTip :text="t('price.filters.clickHint')" :label="t('price.info.properties')" /><button class="favorite-add" :disabled="busy || favoriteSaving || view.searchVersion === undefined" :title="t('favorites.add')" :aria-label="t('favorites.add')" @click="search(false, true)">{{ favoriteSaved ? '★' : '☆' }}</button><button class="favorites-open" @click="openFavorites">★ {{ t('favorites.short') }}</button></div>
     <div class="buttons price-filter-actions"><button :disabled="busy || templateSaving" @click="templateDialog = !templateDialog">{{ l('Сохранить шаблон', 'Save template') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'templates'" @click="showTools('templates')">{{ l('Шаблоны', 'Templates') }}</button><button :aria-expanded="toolsOpen && toolsMode === 'excluded'" @click="showTools('excluded')">{{ l('Исключённые продавцы', 'Excluded sellers') }}</button></div>
     <form v-if="templateDialog" class="favorite-save-dialog ornate-panel" @submit.prevent="saveTemplate">
       <label>{{ l('Название шаблона', 'Template name') }}<input v-model="templateName" maxlength="80" @pointerdown="inputFocus" @blur="api.setPriceInputFocus(false)" /></label>

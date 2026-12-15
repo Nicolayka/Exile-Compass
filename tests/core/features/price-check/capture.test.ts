@@ -100,3 +100,30 @@ describe('capture the hovered item with one shortcut', () => {
     expect(second.port.sendCopy).not.toHaveBeenCalled();
   });
 });
+
+const chieftain = `Класс предмета: Нательные доспехи
+Редкость: Обычный
+Доспех вождя
+--------
+Броня: 390
+--------
+Требуется: Уровень 50, 80 (unmet) Сила
+--------
+Уровень предмета: 50`;
+it('reads the reported Chieftain Cuirass after a missed first copy',async()=>{
+ const {state,port}=fixture();state.text=chieftain;
+ vi.mocked(port.sendCopy).mockImplementationOnce(()=>true).mockImplementationOnce(()=>{state.sequence++;return true;});
+ expect(await captureHoveredItem(port)).toMatchObject({kind:'ok',text:chieftain});expect(port.sendCopy).toHaveBeenCalledTimes(2);
+});
+it('does not retry after moving to another item during the retry delay',async()=>{
+ const {state,port}=fixture();state.onWait=now=>{if(now>=1300)state.target!.cursor.x+=20;};
+ expect(await captureHoveredItem(port)).toMatchObject({kind:'error',code:'cursor-moved'});expect(port.sendCopy).toHaveBeenCalledOnce();
+});
+it('limits missing-copy retries and never accepts the old Chieftain description',async()=>{
+ const {state,port}=fixture();state.text=chieftain;
+ expect(await captureHoveredItem(port)).toMatchObject({kind:'error',code:'copy-timeout'});expect(port.sendCopy).toHaveBeenCalledTimes(2);expect(port.readText).not.toHaveBeenCalled();
+});
+it('never retries over a fresh clipboard owned by another process',async()=>{
+ const {state,port}=fixture();vi.mocked(port.sendCopy).mockImplementation(()=>{state.sequence++;state.owner=999;return true;});
+ expect(await captureHoveredItem(port)).toMatchObject({kind:'error',code:'copy-timeout'});expect(port.sendCopy).toHaveBeenCalledOnce();
+});

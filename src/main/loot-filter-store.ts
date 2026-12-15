@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {licensedFilterExport} from '../core/features/filter-export-notice';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { validFilterSoundName, filterFileName, type LootFilterAudioAsset } from '../core/features/loot-filter';
@@ -54,7 +55,7 @@ export function saveLootFilter(directory: string, text: string, assets: LootFilt
         created.push(sound.file);
       }
     }
-    fs.writeFileSync(temporary, text, { encoding: 'utf8', flag: 'wx' });
+    fs.writeFileSync(temporary, licensedFilterExport(text), { encoding: 'utf8', flag: 'wx' });
     if (fs.existsSync(file)) {
       backup = path.join(root, path.parse(filename).name + '-' + Date.now() + '-' + randomUUID().slice(0,8) + '.filter.bak');
       fs.copyFileSync(file, backup, fs.constants.COPYFILE_EXCL);

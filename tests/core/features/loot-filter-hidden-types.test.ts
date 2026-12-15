@@ -23,7 +23,7 @@ it('recognizes the unidentified Russian flourished longsword without needing any
 Неопознано`;
  const entry=capturedFilterType(text);
  expect(entry).toEqual({base:'Flourished Longsword',rarity:'Magic'});
- expect(capturedFilterGroup(text)).toBe('weapons');
+ expect(capturedFilterGroup(text)).toBe('twoHandSwords');
  const output=serializeHiddenTypes([entry!],'Show\n');
  expect(explainFilter(output,{BaseType:'Flourished Longsword',Rarity:1}).state).toBe('hidden');
  expect(explainFilter(output,{BaseType:'Flourished Longsword',Rarity:2}).state).toBe('shown');
@@ -116,4 +116,37 @@ it('does not remove changed or unknown generated blocks from imported files',()=
  const changed=original.replace('Rarity Rare','Rarity Unique');
  expect(readHiddenTypes(changed)).toEqual({source:changed,hidden:[]});
  const future=original.replace('types v1','types v2');expect(readHiddenTypes(future)).toEqual({source:future,hidden:[]});
+});
+
+it('applies body-armour rules by type or by base name without changing the source',()=>{
+ const sample='Класс предмета: Нательные доспехи\nРедкость: Волшебный\nЗдравая Куртка контрабандиста заблудшего\n--------\nУровень предмета: 51';
+ expect(capturedFilterGroup(sample)).toBe('body');
+ const source='# Original rules\nShow\n';
+ const byType=serializeHiddenTypes([{base:'',group:'body',rarity:'Magic',minLevel:50,maxLevel:70}],source);
+ expect(byType).toContain('Class == "Body Armours"');expect(byType).not.toContain('BaseType');
+ for(const base of ['Smuggler Coat','Chieftain Cuirass'])expect(explainFilter(byType,{Class:'Body Armours',BaseType:base,Rarity:1,ItemLevel:51}).state).toBe('hidden');
+ expect(explainFilter(byType,{Class:'Gloves',Rarity:1,ItemLevel:51}).state).toBe('shown');
+ expect(explainFilter(byType,{Class:'Body Armours',Rarity:2,ItemLevel:51}).state).toBe('shown');
+ const base=capturedFilterType(sample)!;expect(base).not.toBeNull();
+ const byName=serializeHiddenTypes([base],source);expect(byName).toContain('BaseType ==');expect(byName).not.toContain('Class ==');
+ expect(explainFilter(byName,{Class:'Body Armours',BaseType:'Chieftain Cuirass',Rarity:1,ItemLevel:51}).state).toBe('shown');
+ const showType=serializeHiddenTypes([{base:'',group:'body',rarity:'Magic',show:true}], 'Hide\n');expect(explainFilter(showType,{Class:'Body Armours',Rarity:1}).state).toBe('shown');expect(explainFilter(showType,{Class:'Gloves',Rarity:1}).state).toBe('hidden');
+ expect(readHiddenTypes(byType).source).toBe(source);
+});
+it('does not broaden a weapon type to every weapon',()=>{
+ const sample='Item Class: Two Hand Swords\nRarity: Normal\nFlourished Longsword';
+ const group=capturedFilterGroup(sample)!;expect(group).toBe('twoHandSwords');
+ const result=serializeHiddenTypes([{base:'',group,rarity:''}],'Show\n');
+ expect(explainFilter(result,{Class:'Two Hand Swords'}).state).toBe('hidden');expect(explainFilter(result,{Class:'Bows'}).state).toBe('shown');
+});
+
+it('keeps every weapon class separate in Russian and English, including singular UI names',()=>{
+ const pairs=[['Одноручные булавы','Одноручная булава','One Hand Maces'],['Двуручные булавы','Двуручная булава','Two Hand Maces'],['Одноручные мечи','Одноручный меч','One Hand Swords'],['Двуручные мечи','Двуручный меч','Two Hand Swords'],['Одноручные топоры','Одноручный топор','One Hand Axes'],['Двуручные топоры','Двуручный топор','Two Hand Axes'],['Цепы','Цеп','Flails'],['Боевые посохи','Боевой посох','Quarterstaves'],['Луки','Лук','Bows'],['Арбалеты','Арбалет','Crossbows'],['Копья','Копьё','Spears'],['Кинжалы','Кинжал','Daggers'],['Жезлы','Жезл','Wands'],['Скипетры','Скипетр','Sceptres'],['Посохи','Посох','Staves'],['Талисманы','Талисман','Talismans'],['Ловушки','Ловушка','Traps'],['Удочки','Удочка','Fishing Rods']] as const;
+ for(const [plural,singular,english] of pairs)for(const cls of [plural,singular,english]){
+  const sample=`${cls===english?'Item Class':'Класс предмета'}: ${cls}\n${cls===english?'Rarity: Magic':'Редкость: Волшебный'}\n${cls===english?'Jade Club':'Нефритовая дубинка'}\n--------\n${cls===english?'Unidentified':'Неопознано'}`;
+  const group=capturedFilterGroup(sample);expect(group,cls).not.toBeNull();expect(group,cls).not.toBe('weapons');
+  const result=serializeHiddenTypes([{base:'',group:group!,rarity:''}],'Show\n');expect(result,cls).toContain('Class == "'+english+'"');
+  for(const other of pairs.map(p=>p[2]))expect(explainFilter(result,{Class:other}).state,cls+' vs '+other).toBe(other===english?'hidden':'shown');
+ }
+ expect(capturedFilterGroup('Item Class: Weapons\nRarity: Magic\nUnknown')).toBeNull();
 });

@@ -1,7 +1,13 @@
-export const filterPresetIds = ['0-SOFT', '1-REGULAR', '2-SEMI-STRICT', '3-STRICT', '4-VERY-STRICT', '5-UBER-STRICT', '6-UBER-PLUS-STRICT'] as const;
+import {parseMinimapIcon,type MinimapIcon} from './filter-minimap-icon';
+export const neverSinkPresetIds = ['0-SOFT', '1-REGULAR', '2-SEMI-STRICT', '3-STRICT', '4-VERY-STRICT', '5-UBER-STRICT', '6-UBER-PLUS-STRICT'] as const;
+export const filterPresetIds = [...neverSinkPresetIds, 'community-market'] as const;
 export type FilterPresetId = typeof filterPresetIds[number];
+export const filterProviders = ['neversink','path-of-filter'] as const;
+export type FilterProvider = typeof filterProviders[number];
+export const presetProvider=(id:FilterPresetId):FilterProvider=>id==='community-market'?'path-of-filter':'neversink';
+export const presetAuthor=(id:FilterPresetId)=>id==='community-market'?'Path of Filter':'NeverSink';
 export type FilterPreset = { id: FilterPresetId; version: string; publishedAt: string; text: string };
-export type FilterSample = { en: string; ru: string; visible: boolean; approximate: boolean; color: string; border: string; background: string; size: number };
+export type FilterSample = { minimapIcon?:MinimapIcon|false; en: string; ru: string; visible: boolean; approximate: boolean; color: string; border: string; background: string; size: number };
 type Item = { en: string; ru: string; Class: string; Rarity: number; [key: string]: string | number | boolean };
 const samples: Item[] = [
   { en: 'Mirror of Kalandra', ru: 'Зеркало Каландры', Class: 'Stackable Currency', Rarity: 0 },
@@ -10,6 +16,7 @@ const samples: Item[] = [
   { en: 'Chaos Orb', ru: 'Сфера хаоса', Class: 'Stackable Currency', Rarity: 0 },
   { en: 'Orb of Transmutation', ru: 'Сфера превращения', Class: 'Stackable Currency', Rarity: 0 },
   { en: 'Scroll of Wisdom', ru: 'Свиток мудрости', Class: 'Stackable Currency', Rarity: 0 },
+  { en: 'Crossblade Spear', ru: 'Крестообразное копьё · Неопознано (2 уровень)', Class: 'Spears', Rarity: 1, Identified: false, UnidentifiedItemTier: 2 },
   { en: 'Iron Ring', ru: 'Железное кольцо', Class: 'Rings', Rarity: 2 },
   { en: 'Waystone', ru: 'Путевой камень', Class: 'Waystones', Rarity: 2, WaystoneTier: 15, MapTier: 15 },
 ];
@@ -55,6 +62,7 @@ export function previewFilter(text: string): FilterSample[] {
       if (outcomes.includes(null)) { result.approximate = true; continue; }
       result.visible = block.visible;
       for (const line of block.lines) {
+        const icon=parseMinimapIcon(line);if(icon!==undefined)result.minimapIcon=icon;
         const color = /^Set(Text|Border|Background)Color\s+(\d+)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/u.exec(line);
         if (color && color.slice(2).filter(Boolean).every(value => Number(value) <= 255)) {
           const value = `rgba(${color[2]},${color[3]},${color[4]},${Number(color[5] ?? 255) / 255})`;

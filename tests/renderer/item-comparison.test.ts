@@ -12,6 +12,22 @@ const found:ComparisonItem={title:['Найденный предмет'],rarity:'
 const props={own,found,selected:[{row:0,id:'property.dps',min:100}],language:'ru' as const,t:(key:string,vars?:Record<string,string|number>)=>i18n.t(key,vars)};
 afterEach(()=>vi.restoreAllMocks());
 describe('comparison table',()=>{
+  it('replaces an old placeholder size and saves a deliberate resize',async()=>{
+    const view=mount(ItemComparison,{props:{...props,position:{x:12,y:12,size:{width:420,height:180}}}});
+    expect(parseFloat((view.element as HTMLElement).style.width)).toBeGreaterThan(420);
+    expect(parseFloat((view.element as HTMLElement).style.height)).toBeGreaterThan(180);
+    const before=parseFloat((view.element as HTMLElement).style.width);
+    await view.get('.comparison-resize-grip').trigger('pointerdown',{button:0,pointerId:22,clientX:900,clientY:500});
+    window.dispatchEvent(new PointerEvent('pointermove',{pointerId:22,clientX:800,clientY:450}));
+    await view.vm.$nextTick();
+    expect(parseFloat((view.element as HTMLElement).style.width)).toBe(before-100);
+    window.dispatchEvent(new PointerEvent('pointerup',{pointerId:22}));
+    expect(view.emitted('resize')?.[0]?.[0]).toMatchObject({size:{width:before-100,height:550}});
+    await view.get('.panel-pin').trigger('click');
+    expect(view.find('.comparison-resize-grip').exists()).toBe(false);
+    await view.get('.panel-pin').trigger('click');
+    view.unmount();
+  });
   it('uses the rarity color for the centered title and label despite the card text style', () => {
     const sheet = document.createElement('style');
     sheet.textContent = readFileSync('src/renderer/styles.css', 'utf8');
@@ -155,7 +171,7 @@ describe('comparison table',()=>{
   it('closes only by an explicit action and disables selection filtering when none is selected',async()=>{
     const view=mount(ItemComparison,{props:{...props,selected:[]}});
     expect(view.get('.comparison-controls button').attributes('disabled')).toBeDefined();
-    await view.get('.comparison-header button').trigger('click');
+    await view.get('.comparison-header .close').trigger('click');
     expect(view.emitted('close')).toHaveLength(1);
     view.unmount();
   });

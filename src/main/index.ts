@@ -5,9 +5,12 @@ import {addConfirmedSale} from '../core/features/sales-ledger';
 import {CompanionStore} from './companion-store';
 import {changeCompanion,rememberItem,validItemText,type CompanionCommand} from '../core/features/companion';
 import {filterFileName} from '../core/features/loot-filter';
+import { pathOfFilterRepository } from '../core/features/filter-preset-notice';
+import { RecentFiltersStore } from './recent-filters';
 import { defaultFilterDirectory, saveLootFilter } from './loot-filter-store';
 import { loadFilterPreset } from './filter-presets';
 import { captureTrialScreen } from './trial-screen';
+import {combinedRisks} from '../core/features/risk-combinations';
 import { dangerousWaystoneMods, validEndgame } from '../core/features/endgame';
 import type { PriceSearchResult } from '../core/features/price-check/rarity-search';
 import { marketItem, prepareMarketSearch, searchMarketCatalog, type MarketSearchDraft } from '../core/features/market-api/manual-search';
@@ -106,6 +109,7 @@ const navigator = () => stashNavigator ??= new StashNavigator(stashNative().port
 const profile = new ProfileStorage(app.getPath('userData'));
 const settingsStore = new SettingsStore(() => profile.directory);
 const favoriteStore = new FavoriteStore(() => profile.file('saved-searches.json'));
+const recentFilterStore=new RecentFiltersStore(()=>profile.file('recent-filters.json'));
 const companionStore = new CompanionStore(() => profile.file('companion.json'));
 function saveCompanion(state:import('../core/features/companion').CompanionState){companionStore.save(state);overlay?.send(IpcChannel.companionChanged,null);}
 function rememberCaptured(text:string):void {try {const s=companionStore.load();rememberItem(s,text,randomUUID(),Date.now());saveCompanion(s);}catch{diag.log('warn','companion','History could not be saved');}}
@@ -847,6 +851,7 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
     view.sourceText = validItemText(text)?text:undefined;
     view.sourceItem = sourceItemView(parsed, settings.characterStats);
     const dangerMods = dangerousWaystoneMods(parsed, settings.endgame.waystoneRules);
+    if (/^(?:путевые камни|путевой камень|waystones?)$/iu.test(parsed.itemClass)) for(const risk of combinedRisks(parsed.mods.map(m=>m.text),settings.endgame.riskCombinations??[]))dangerMods.push(risk.name+' — '+risk.lines.join(' + '));
     if (dangerMods.length) view.sourceItem.dangerMods = dangerMods;
     view.comparisonItem = copiedComparison(parsed, context.rows, context.filters);
   }
@@ -1443,7 +1448,7 @@ function registerIpc(): void {
     return {...result,tribute};
   });
   ipcMain.handle(IpcChannel.utilityShow, (event, name: unknown) => {
-    if (!isSettingsSender(event.sender) || !['inventory', 'instilling', 'ritual', 'quick', 'history', 'gear', 'layouts', 'sales'].includes(String(name))) return;
+    if (!isSettingsSender(event.sender) || !['inventory', 'instilling', 'ritual', 'quick', 'history', 'gear', 'layouts', 'sales', 'stashSearch', 'expedition'].includes(String(name))) return;
     hideSettingsWindow(); overlay?.setVisible(true); overlay?.send(IpcChannel.utilityShow, name);
   });
   ipcMain.handle(IpcChannel.craftCapture, event => captureToolItem(event.sender, true));
@@ -1456,7 +1461,9 @@ function registerIpc(): void {
     if (!isSettingsSender(event.sender)) throw new Error('Settings only');
     return loadFilterPreset(id);
   });
-  ipcMain.handle(IpcChannel.filterSourceOpen,async event=>{if(!isSettingsSender(event.sender))throw Error('Settings only');await shell.openExternal(neverSinkRepository);});
+  ipcMain.handle(IpcChannel.filterSourceOpen,async (event,provider:unknown)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');if(provider!==undefined&&provider!=='neversink'&&provider!=='path-of-filter')throw Error('Unknown filter provider');await shell.openExternal(provider==='path-of-filter'?pathOfFilterRepository:neverSinkRepository);});
+  ipcMain.handle(IpcChannel.filterRecentList,event=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return recentFilterStore.list(defaultFilterDirectory(app.getPath('documents')));});
+  ipcMain.handle(IpcChannel.filterRecentOpen,(event,id:unknown)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return recentFilterStore.open(id,defaultFilterDirectory(app.getPath('documents')));});
   ipcMain.handle(IpcChannel.filterSave, async (event, text: unknown, sounds?: import('../core/features/loot-filter').LootFilterAudioAsset[], suffix?:string) => {
     if (!isSettingsSender(event.sender) || filterSaving || typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > 2_000_000) throw new Error('Invalid filter');
     filterFileName(suffix??'');
@@ -1465,7 +1472,9 @@ function registerIpc(): void {
       const defaultPath = defaultFilterDirectory(app.getPath('documents'));
       const result = await dialog.showOpenDialog({ title: activeLang() === 'ru' ? 'Сохранить фильтр: выберите папку' : 'Save filter: choose a folder', defaultPath, properties: ['openDirectory'] });
       if (result.canceled || !result.filePaths[0]) return null;
-      return saveLootFilter(result.filePaths[0], text, sounds, suffix);
+      const saved=saveLootFilter(result.filePaths[0], text, sounds, suffix);
+      try{recentFilterStore.remember(saved.file);}catch{diag.log('warn','filter-recent','Не удалось обновить список недавних фильтров');}
+      return saved;
     } finally { filterSaving = false; }
   });
   ipcMain.handle(IpcChannel.craftingShow, event => {

@@ -1,3 +1,4 @@
+import {parseMinimapIcon,minimapIconCommand} from './filter-minimap-icon';
 import {setRarities,filterRarities,type FilterRarity} from './filter-rarity';
 import { cloneLootRule, defaultLootRule, renderLootRule, validFilterSoundName, type LootRule } from './loot-filter';
 export type FilterBlock = { start: number; end: number; line: number; raw: string; bases: string[]; conditions: string[]; settings: LootRule };
@@ -26,8 +27,10 @@ export function scanFilterBlocks(text: string): FilterBlock[] {
         const key = color[1] === 'Text' ? 'text' : color[1] === 'Border' ? 'border' : 'background';
         settings[key] = '#' + color.slice(2,5).map(value => Number(value).toString(16).padStart(2,'0')).join('');
       }
+      const icon=parseMinimapIcon(command);if(icon!==undefined)settings.minimapIcon=icon;
       const size = /^SetFontSize\s+(\d+)$/u.exec(command); if (size) settings.size = Number(size[1]);
       const rarity = /^Rarity\s+(?:==\s+)?((?:Normal|Magic|Rare|Unique)(?:\s+(?:Normal|Magic|Rare|Unique))*)$/u.exec(command); if (rarity) setRarities(settings,filterRarities.filter(r=>rarity[1]!.split(/\s+/u).includes(r)) as FilterRarity[]);
+      const tier=/^UnidentifiedItemTier\s+(?:==\s+)?([1-5])$/u.exec(command);if(tier)settings.unidentifiedTier=Number(tier[1]);
       const level = /^ItemLevel\s+>=\s+(\d+)$/u.exec(command); if (level) settings.minLevel = Number(level[1]);
       const sound = /^PlayAlertSound(?:Positional)?\s+(\d+)(?:\s+(\d+))?$/u.exec(command);
       if (sound) { settings.sound = Number(sound[1]); settings.volume = Number(sound[2] ?? 50); settings.soundFile = null; }
@@ -93,6 +96,12 @@ export function editFilterBlock(block: FilterBlock, next: LootRule): string {
     if (next[field] === block.settings[field]) continue;
     const alpha = new RegExp('^\\s*' + keyword + '\\s+\\d+\\s+\\d+\\s+\\d+\\s+(\\d+)','mu').exec(block.raw)?.[1];
     replace(keyword, keyword + ' ' + [1,3,5].map(at => parseInt(next[field].slice(at,at+2),16)).join(' ') + (alpha ? ' ' + alpha : ''));
+  }
+  if(JSON.stringify(next.minimapIcon??null)!==JSON.stringify(block.settings.minimapIcon??null)){
+    const command=minimapIconCommand(next.minimapIcon);
+    const expression=/^([ \t]*)MinimapIcon\b[^\r\n]*/gmu;
+    if(command){if(expression.test(text))text=text.replace(expression,(line,space)=>space+command+(line.match(/\s+#.*$/u)?.[0]??''));else text+='\n    '+command;}
+    else text=text.replace(/^[ \t]*MinimapIcon\b[^\r\n]*(?:\r?\n)?/gmu,'');
   }
   if (next.size !== block.settings.size) replace('SetFontSize','SetFontSize ' + next.size);
   if (next.sound !== block.settings.sound || next.soundFile !== block.settings.soundFile || next.volume !== block.settings.volume) {

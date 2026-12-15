@@ -101,7 +101,7 @@ it('requires a preview before applying a preset and preserves user rules and aut
   window.marketRitual = { filterPreset: preset, saveLootFilter: save } as unknown as OverlayApi;
   const wrapper = mount(LootFilterEditor, { props: { language: 'ru', t: key => key } });
   expect(wrapper.text()).not.toContain('filter.usePreset');
-  await wrapper.get('input[type=search]').setValue('Железное кольцо');
+  await wrapper.get('.filter-rule input[type=search]').setValue('Железное кольцо');
   await wrapper.get('.base-choices button').trigger('click');
   await wrapper.findAll('button').find(button => button.text() === 'filter.add')!.trigger('click');
   await wrapper.get('.preset-controls button').trigger('click'); await flushPromises();
@@ -109,6 +109,7 @@ it('requires a preview before applying a preset and preserves user rules and aut
   expect(wrapper.get('.preset-version').text()).toContain('1.0.0a');
   expect(wrapper.get('.preset-samples').text()).toContain('Божественная сфера');
   await wrapper.findAll('button').find(button => button.text() === 'filter.usePreset')!.trigger('click');
+  await wrapper.findAll('button').find(button => button.text() === 'filterUpdate.apply')!.trigger('click');
   await wrapper.findAll('button').find(button => button.text() === 'filter.save')!.trigger('click');
   const exported = save.mock.calls[0]![0] as string;
   expect(exported).toContain(text);
@@ -126,7 +127,7 @@ it('ignores a stale preview after the strictness selection changes', async () =>
   await wrapper.get('.preset-controls select').setValue('3-STRICT');
   finish({ id: '2-SEMI-STRICT', version: '1.0.0a', publishedAt: '2026-12-11', text: 'Show' });
   await flushPromises();
-  expect(wrapper.find('.preset-samples').exists()).toBe(false);
+  expect(wrapper.find('.preset-picker .preset-samples').exists()).toBe(false);
   expect(wrapper.text()).not.toContain('filter.usePreset');
   wrapper.unmount();
 });
@@ -151,7 +152,7 @@ it.each([false,true])('exports a custom melody with an imported source rule: %s'
   await vi.waitFor(() => expect(play).toHaveBeenCalled());
   const fileName = (wrapper.get('.filter-sound-controls select').element as HTMLSelectElement).value;
   expect(fileName).toMatch(/^ExileCompass-alert-[a-f0-9]{20}\.wav$/);
-  if (!imported) { await wrapper.get('input[type=search]').setValue('Железное кольцо'); await wrapper.get('.base-choices button').trigger('click'); }
+  if (!imported) { await wrapper.get('.filter-rule input[type=search]').setValue('Железное кольцо'); await wrapper.get('.base-choices button').trigger('click'); }
   await wrapper.get('.rule-apply').trigger('click');
   await wrapper.findAll('button').find(button => button.text() === 'filter.save')!.trigger('click');
   expect(save).toHaveBeenCalledWith(expect.stringContaining('CustomAlertSound "' + fileName + '" 200'), [{ name: fileName, data: Buffer.from('RIFF0000WAVEdata').toString('base64') }]);
@@ -171,7 +172,7 @@ it('previews the selected built-in sound at the chosen volume and exports it', a
   expect(play).toHaveBeenCalledOnce();
   await wrapper.get('input[type=range]').setValue('120');
   expect(audio.volume).toBe(.4);
-  await wrapper.get('input[type=search]').setValue('Железное кольцо');
+  await wrapper.get('.filter-rule input[type=search]').setValue('Железное кольцо');
   await wrapper.get('.base-choices button').trigger('click');
   await wrapper.findAll('button').find(button => button.text() === 'filter.add')!.trigger('click');
   await wrapper.findAll('button').find(button => button.text() === 'filter.save')!.trigger('click');
@@ -223,7 +224,7 @@ it('finds a Russian base and saves the canonical English name', async () => {
   const save = vi.fn().mockResolvedValue({ file: 'ExileCompass.filter' });
   window.marketRitual = { saveLootFilter: save } as unknown as OverlayApi;
   const wrapper = mount(LootFilterEditor, { props: { language: 'ru', t: key => key } });
-  await wrapper.get('input[type=search]').setValue('Железное кольцо');
+  await wrapper.get('.filter-rule input[type=search]').setValue('Железное кольцо');
   await wrapper.get('.base-choices button').trigger('click');
   expect(wrapper.get('.selected-base').text()).toContain('Железное кольцо');
   await wrapper.findAll('button').find(button => button.text() === 'filter.add')!.trigger('click');
@@ -240,13 +241,13 @@ it('offers currency beyond the first page and exports Russian currency selection
   expect(wrapper.findAll('.base-choices button:not(.load-more)')).toHaveLength(40);
   await wrapper.get('.load-more').trigger('click');
   expect(wrapper.findAll('.base-choices button:not(.load-more)')).toHaveLength(80);
-  await wrapper.get('input[type=search]').setValue('Сфера возвышения');
+  await wrapper.get('.filter-rule input[type=search]').setValue('Сфера возвышения');
   await wrapper.findAll('.base-choices button').find(button => button.text() === 'Сфера возвышения')!.trigger('click');
   await wrapper.findAll('button').find(button => button.text() === 'filter.add')!.trigger('click');
   await wrapper.findAll('button').find(button => button.text() === 'filter.save')!.trigger('click');
   expect(save).toHaveBeenCalledWith(expect.stringContaining('BaseType == "Exalted Orb"'));
   await wrapper.get('.filter-category').setValue('sanctum');
-  await wrapper.get('input[type=search]').setValue('');
+  await wrapper.get('.filter-rule input[type=search]').setValue('');
   expect(wrapper.findAll('.base-choices button:not(.load-more)')).toHaveLength(7);
   wrapper.unmount();
 });
@@ -287,11 +288,12 @@ it('creates all-shields rules with rarity, level and Show exceptions from a capt
  const save=vi.fn().mockResolvedValue({file:'ExileCompass.filter'});window.marketRitual={saveLootFilter:save} as unknown as OverlayApi;
  const w=mount(LootFilterEditor,{props:{language:'en',t:key=>key,initialText:'Item Class: Tower Shields\nRarity: Magic\nAncestor Tower Shield\n--------\nItem Level: 51'}});await flushPromises();
  const input=w.get('.filter-editor > input[type=file]');Object.defineProperty(input.element,'files',{configurable:true,value:[new File(['# Original\nShow\n'],'base.filter')]});await input.trigger('change');await flushPromises();
- await w.get('.capture-scope').setValue('group');
- expect(w.get('.capture-rarity button').attributes('aria-pressed')).toBe('true');
+ await w.get('.capture-scope[data-scope="group"]').trigger('click');
+ expect(w.get('.capture-rarity [data-rarity="Magic"]').attributes('aria-pressed')).toBe('true');
+ await w.get('.capture-rarity button').trigger('click');
  await w.get('.hide-captured-type').trigger('click');
- await w.get('.capture-hide-panel textarea').setValue('Item Class: Tower Shields\nRarity: Magic\nAncestor Tower Shield\n--------\nItem Level: 51');await w.get('.capture-scope').setValue('group');
- await w.get('.capture-action').setValue('true');await w.get('.capture-rarity [data-rarity="Rare"]').trigger('click');
+ await w.get('.capture-hide-panel textarea').setValue('Item Class: Tower Shields\nRarity: Magic\nAncestor Tower Shield\n--------\nItem Level: 51');await w.get('.capture-scope[data-scope="group"]').trigger('click');
+ await w.get('.capture-action').setValue('true');await w.get('.capture-rarity button').trigger('click');await w.get('.capture-rarity [data-rarity="Rare"]').trigger('click');
  await w.get('.capture-level-range input').setValue('70');
  await w.get('.hide-captured-type').trigger('click');
  await w.findAll('button').find(b=>b.text()==='filter.save')!.trigger('click');await flushPromises();
@@ -302,7 +304,7 @@ it('creates all-shields rules with rarity, level and Show exceptions from a capt
  expect(w.get('.capture-rule-added').text()).toBe('filter.hidden.addedShort');
  await w.get('.capture-hide-panel textarea').setValue('Item Class: Rings\nRarity: Normal\nIron Ring\n--------\nItem Level: 20');
  expect(w.find('.capture-rule-added').exists()).toBe(false);
- expect((w.get('.capture-scope').element as HTMLSelectElement).value).toBe('base');
+ expect(w.get('.capture-scope[data-scope="base"]').attributes('aria-pressed')).toBe('true');
  expect((w.get('.capture-action').element as HTMLSelectElement).value).toBe('false');
  expect(w.findAll('.capture-level-range input').every(node=>(node.element as HTMLInputElement).value==='')).toBe(true);
  w.unmount();
@@ -349,4 +351,59 @@ it('requires an explicit base choice for a shared Russian name and does not sile
  await selector.setValue('Warding Quarterstaff');
  expect(w.get('.hide-captured-type').attributes('disabled')).toBeUndefined();
  await w.get('.hide-captured-type').trigger('click');expect(w.findAll('.hidden-type-row')).toHaveLength(1);w.unmount();
+});
+
+it('offers visible type and base-name choices and exports the selected type with retained rarity',async()=>{
+ const save=vi.fn().mockResolvedValue({file:'ExileCompass.filter'});window.marketRitual={saveLootFilter:save} as unknown as OverlayApi;
+ const w=mount(LootFilterEditor,{props:{language:'en',t:key=>key,initialText:'Item Class: Body Armours\nRarity: Magic\nSmuggler Coat\n--------\nItem Level: 51'}});await flushPromises();
+ const input=w.get('.filter-editor > input[type=file]');Object.defineProperty(input.element,'files',{configurable:true,value:[new File(['# Keep me\nShow\n'],'base.filter')]});await input.trigger('change');await flushPromises();
+ expect(w.get('[data-scope="group"]').text()).toContain('filter.group.body');expect(w.get('[data-scope="base"]').text()).toContain('Smuggler Coat');
+ await w.get('[data-scope="group"]').trigger('click');expect(w.get('[data-scope="group"]').attributes('aria-pressed')).toBe('true');expect(w.get('.capture-rarity [data-rarity="Magic"]').attributes('aria-pressed')).toBe('true');
+ await w.get('.hide-captured-type').trigger('click');expect(w.get('.hidden-type-row').text()).toContain('filter.hidden.wholeGroup');await w.findAll('button').find(b=>b.text()==='filter.save')!.trigger('click');await flushPromises();
+ const result=readHiddenTypes(save.mock.calls.at(-1)![0]);expect(result.hidden).toEqual([{base:'',group:'body',rarity:'Magic'}]);expect(result.source).toBe('# Keep me\nShow\n');w.unmount();
+});
+
+it('labels the captured Jade Club as one-hand maces instead of all weapons',async()=>{
+ const w=mount(LootFilterEditor,{props:{language:'ru',t:key=>key,initialText:'Класс предмета: Одноручные булавы\nРедкость: Волшебный\nНефритовая дубинка\n--------\nНеопознано'}});await flushPromises();
+ expect(w.get('[data-scope="group"]').text()).toContain('filter.group.oneHandMaces');expect(w.get('[data-scope="group"]').text()).not.toContain('filter.group.weapons');w.unmount();
+});
+
+it('starts with three workflow tabs, collapsed filter sources and file import below the library',()=>{
+ const w=mount(LootFilterEditor,{props:{language:'en',t:key=>key}});
+ expect(w.findAll('.filter-editor-tabs button')).toHaveLength(3);expect(w.get('#filter-tab-file').attributes('aria-selected')).toBe('true');
+ const presets=w.get('.ready-filter-library');expect((presets.element as HTMLDetailsElement).open).toBe(false);expect(w.findAll('.preset-picker').map(p=>p.get('summary').text())).toEqual(['NeverSink','Path of Filter']);expect(w.find('.neversink-notice').exists()).toBe(false);
+ expect(presets.element.nextElementSibling).toBe(w.get('.filter-toolbar').element);w.unmount();
+});
+
+it('previews and applies the community provider with its own license and without license panels in the editor',async()=>{
+ const filterPreset=vi.fn().mockResolvedValue({id:'community-market',version:'a123',publishedAt:'2026-12-15',text:'# Community PoE2 Auto-Loot-Filter\nShow\n    BaseType == "Divine Orb"'}),save=vi.fn().mockResolvedValue({file:'ExileCompass.filter'});
+ window.marketRitual={filterPreset,saveLootFilter:save} as unknown as OverlayApi;const w=mount(LootFilterEditor,{props:{language:'en',t:k=>k}});
+ await w.get('[data-provider="path-of-filter"] .preset-controls button').trigger('click');await flushPromises();expect(filterPreset).toHaveBeenCalledWith('community-market');expect(w.get('.preset-version').text()).toContain('Path of Filter');
+ await w.findAll('button').find(b=>b.text()==='filter.usePreset')!.trigger('click');await w.findAll('button').find(b=>b.text()==='filterUpdate.apply')!.trigger('click');await w.findAll('button').find(b=>b.text()==='filter.save')!.trigger('click');await flushPromises();expect(save.mock.calls.at(-1)![0]).toContain('PoE2 Community Loot Filter Contributors');expect(save.mock.calls.at(-1)![0]).not.toContain('NeverSink');expect(w.find('.neversink-notice').exists()).toBe(false);w.unmount();
+});
+
+it('prefills tier 2 from the copied spear, saves it, restores it and allows clearing it in the rule editor',async()=>{
+ const save=vi.fn().mockResolvedValue({file:'ExileCompass.filter'});window.marketRitual={saveLootFilter:save} as unknown as OverlayApi;
+ const w=mount(LootFilterEditor,{props:{language:'ru',t:k=>k,initialText:'Класс предмета: Копья\nРедкость: Волшебный\nКрестообразное копьё\n--------\nУровень предмета: 51\n--------\nНеопознано (2 уровень)'}});await flushPromises();
+ const file=w.get('.filter-editor > input[type=file]');Object.defineProperty(file.element,'files',{configurable:true,value:[new File(['# Original\nShow\n'],'base.filter')]});await file.trigger('change');await flushPromises();
+ expect((w.get('.capture-tier select').element as HTMLSelectElement).value).toBe('2');
+ await w.get('.capture-scope[data-scope="group"]').trigger('click');await w.get('.capture-tier select').setValue('3');await w.get('.hide-captured-type').trigger('click');
+ const saveFile=()=>w.findAll('button').find(b=>b.text()==='filter.save')!.trigger('click');await saveFile();await flushPromises();const exported=save.mock.calls.at(-1)![0];expect(exported).toContain('UnidentifiedItemTier == 3');
+ Object.defineProperty(file.element,'files',{configurable:true,value:[new File([exported],'ExileCompass.filter')]});await file.trigger('change');await flushPromises();
+ await w.get('.edit-hidden-rule').trigger('click');expect((w.get('.hidden-edit-tier select').element as HTMLSelectElement).value).toBe('3');await w.get('.hidden-edit-tier select').setValue('');await w.get('.save-hidden-rule').trigger('click');await saveFile();await flushPromises();expect(save.mock.calls.at(-1)![0]).not.toContain('UnidentifiedItemTier');w.unmount();
+});
+
+it('sets and restores a sample minimap icon and disables it without changing the source',async()=>{
+ const save=vi.fn().mockResolvedValue({file:'ExileCompass.filter'});window.marketRitual={saveLootFilter:save} as unknown as OverlayApi;
+ const w=mount(LootFilterEditor,{props:{language:'en',t:k=>k,initialText:'Item Class: Rings\nRarity: Rare\nTest\nIron Ring\n--------\nItem Level: 80'}});await flushPromises();
+ const input=w.get('.filter-editor > input[type=file]');Object.defineProperty(input.element,'files',{configurable:true,value:[new File(['# Original\nShow\n'],'base.filter')]});await input.trigger('change');await flushPromises();
+ await w.get('.capture-action').setValue('true');await w.get('.capture-minimap .minimap-mode').setValue('on');await w.get('.capture-minimap .minimap-shape').setValue('Star');await w.get('.capture-minimap .minimap-color').setValue('Purple');await w.get('.capture-minimap .minimap-size').setValue('0');
+ expect(w.get('.capture-minimap svg').attributes('aria-label')).toBe('filter.minimap.preview');await w.get('.hide-captured-type').trigger('click');await w.findAll('button').find(b=>b.text()==='filter.save')!.trigger('click');await flushPromises();const exported=save.mock.calls.at(-1)![0];expect(exported).toContain('MinimapIcon 0 Purple Star');
+ Object.defineProperty(input.element,'files',{configurable:true,value:[new File([exported],'ExileCompass.filter')]});await input.trigger('change');await flushPromises();await w.get('.edit-hidden-rule').trigger('click');expect((w.get('.hidden-edit-minimap .minimap-color').element as HTMLSelectElement).value).toBe('Purple');
+ await w.get('.hidden-edit-minimap .minimap-mode').setValue('off');await w.get('.save-hidden-rule').trigger('click');await w.findAll('button').find(b=>b.text()==='filter.save')!.trigger('click');await flushPromises();expect(save.mock.calls.at(-1)![0]).toContain('MinimapIcon -1');expect(readHiddenTypes(save.mock.calls.at(-1)![0]).source).toBe('# Original\nShow\n');w.unmount();
+});
+it('edits an imported base minimap icon through the same controls',async()=>{
+ const save=vi.fn().mockResolvedValue({file:'ExileCompass.filter'});window.marketRitual={saveLootFilter:save} as unknown as OverlayApi;const w=mount(LootFilterEditor,{props:{language:'en',t:k=>k}});
+ const input=w.get('.filter-editor > input[type=file]');Object.defineProperty(input.element,'files',{configurable:true,value:[new File(['# Author\nShow\n    BaseType == "Iron Ring"\n    AreaLevel >= 50\n    MinimapIcon 0 Red Star'],'base.filter')]});await input.trigger('change');await flushPromises();
+ expect((w.get('.rule-minimap .minimap-color').element as HTMLSelectElement).value).toBe('Red');await w.get('.rule-minimap .minimap-shape').setValue('Diamond');await w.findAll('button').find(b=>b.text()==='filter.save')!.trigger('click');await flushPromises();expect(save.mock.calls.at(-1)![0]).toContain('MinimapIcon 0 Red Diamond');expect(save.mock.calls.at(-1)![0]).toContain('AreaLevel >= 50');w.unmount();
 });

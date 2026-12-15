@@ -42,3 +42,8 @@ it('recognizes every equipment base inside a magic item title rather than treati
  }
  expect(failures).toEqual([]);
 });
+
+it('recognizes the reported normal Chieftain Cuirass with unmet strength',()=>{
+ const sample=`Класс предмета: Нательные доспехи\nРедкость: Обычный\nДоспех вождя\n--------\nБроня: 390\n--------\nТребуется: Уровень 50, 80 (unmet) Сила\n--------\nУровень предмета: 50`;
+ expect(capturedFilterType(sample)).toEqual({base:'Chieftain Cuirass',rarity:'Normal'});
+});

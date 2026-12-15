@@ -15,7 +15,7 @@ it('copies a legacy profile to the game directory once and preserves both the so
   const legacy = path.join(root, 'AppData');
   const game = path.join(root, 'Path of Exile 2');
   const profile = new ProfileStorage(legacy);
-  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json', 'runtime/node.exe']) {
+  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'recent-filters.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json', 'runtime/node.exe']) {
     const target = path.join(legacy, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, file);
@@ -23,7 +23,7 @@ it('copies a legacy profile to the game directory once and preserves both the so
   profile.activate(game);
   expect(profile.directory).toBe(path.join(game,'ExileCompass'));
   expect(profile.rememberedInstall()).toBe(game);
-  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json']) {
+  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'recent-filters.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json']) {
     expect(fs.readFileSync(profile.file(file), 'utf8')).toBe(file);
     expect(fs.readFileSync(path.join(legacy, file), 'utf8')).toBe(file);
   }

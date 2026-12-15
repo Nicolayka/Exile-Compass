@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import { calibrateFloor, floorPlan, scanTrialFloor, type FloorCalibration, type ScanPoint } from '../core/features/trial-scan';
 import type { TrialRoom } from '../core/features/endgame';
@@ -102,7 +103,7 @@ function applyScan() {
 
 <template>
   <div v-if="api.captureTrialScreen" class="trial-scanner">
-    <p class="tool-description">{{t('endgame.scan.help')}}</p>
+    <p class="tool-description">{{t('endgame.scan.help')}} <MechanicHelp topic="sekhema" :t="t"/></p>
     <div class="scan-actions">
       <button type="button" :disabled="pending" @click="capture">{{ t('endgame.scan.capture') }}</button>
       <button v-if="image" type="button" :disabled="pending" @click="beginCalibration">{{ t('endgame.scan.calibrate') }}</button>

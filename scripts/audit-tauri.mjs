@@ -24,7 +24,7 @@ while (true) {
   entries.set(name, raw.subarray(offset, offset + size)); offset += size;
 }
 assert.equal(offset, raw.length);
-for (const name of ['node.exe','NODE-LICENSE','LICENSE','assets/licenses/NeverSink-Filter-for-PoE2-LICENSE.txt','assets/exilecompass.ico','assets/exilecompass-icon-256.png','service.cjs','assets/game-launcher.ps1','assets/farm-pause-reader.ps1','assets/trial-screen.ps1','data/tab-grids.json','node_modules/koffi/LICENSE.txt',`node_modules/@koromix/koffi-win32-${cpu}/win32_${cpu}/koffi.node`,`node_modules/uiohook-napi/prebuilds/win32-${cpu}/uiohook-napi.node`]) assert(entries.has(name), name);
+for (const name of ['node.exe','NODE-LICENSE','LICENSE','assets/licenses/NeverSink-Filter-for-PoE2-LICENSE.txt', 'assets/licenses/Path-of-Filter-LICENSE.txt','assets/exilecompass.ico','assets/exilecompass-icon-256.png','service.cjs','assets/game-launcher.ps1','assets/farm-pause-reader.ps1','assets/trial-screen.ps1','data/tab-grids.json','node_modules/koffi/LICENSE.txt',`node_modules/@koromix/koffi-win32-${cpu}/win32_${cpu}/koffi.node`,`node_modules/uiohook-napi/prebuilds/win32-${cpu}/uiohook-napi.node`]) assert(entries.has(name), name);
 assert(!/require\(["']electron["']\)/.test(entries.get('service.cjs').toString()));
 for (const [name, bytes] of entries) if (/\.(exe|node)$/i.test(name)) {
   assert.equal(bytes.subarray(0,2).toString(), 'MZ', name);
@@ -36,6 +36,10 @@ assert.equal(exe.subarray(0,2).toString(), 'MZ');
 const pe = exe.readUInt32LE(0x3c); assert.equal(exe.readUInt16LE(pe+4), machine);
 assert(exe.includes(archive), 'The EXE must include the current runtime archive');
 assert(exe.includes(Buffer.from(id)), 'The EXE must include the current runtime identifier');
+const resource = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '$info=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:EXILE_AUDIT_EXE); @{file=$info.FileVersion;product=$info.ProductVersion} | ConvertTo-Json -Compress'], {windowsHide:true,timeout:30000,encoding:'utf8',env:{...process.env,EXILE_AUDIT_EXE:file}}));
+for (const [kind, actual] of Object.entries(resource)) assert(actual === version || actual === version + '.0', `Wrong EXE ${kind} version: ${actual}; expected ${version}`);
+console.log(JSON.stringify({version,resource}));
+
 if (process.argv.includes('--load-native')) {
   const directory = path.join(root, '.privacy-work/audit-runtime', arch + '-' + id);
   for (const [name, bytes] of entries) {

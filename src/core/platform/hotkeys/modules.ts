@@ -2,7 +2,7 @@ import { normalizeAccelerator } from './index';
 import { availableKeys } from './key-pair';
 export const moduleHotkeyDefaults = {
   trade: '', stash: '', areaGuide: 'Shift+F8', farm: '', atlas: 'Shift+F9', trial: '', chaos: '', crafting: '',
-  filter: '', relics: '', rewards: '', waystone: '', favorites: '', templates: '', comparison: '', instilling: '', ritual: '', inventory: '', quick: 'Shift+F10', history: '', gear: '', layouts: 'Shift+F11', sales: '',
+  filter: '', relics: '', rewards: '', waystone: '', favorites: '', templates: '', comparison: '', instilling: '', ritual: '', inventory: '', quick: 'Shift+F10', history: '', gear: '', layouts: 'Shift+F11', sales: '', stashSearch: '', expedition: '',
 };
 export type ModuleAction = keyof typeof moduleHotkeyDefaults;
 export type ModuleHotkeys = Record<ModuleAction, string>;

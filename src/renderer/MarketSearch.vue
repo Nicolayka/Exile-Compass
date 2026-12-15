@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
 import { computed, ref, watch } from 'vue';
 import { marketCategories, marketPropertyGroups, marketRarities, type MarketFilter, type MarketRarity } from '../core/features/market-api/manual-search';
 import { bundledLeagues, leagueLabel } from '../core/features/market-api/leagues';
@@ -162,6 +163,7 @@ async function run(imported = false): Promise<void> {
 
 <template>
   <section class="market-search" @pointerdown="focusInput" @focusout="releaseInput">
+    <div class="search-help"><MechanicHelp topic="search" :t="t"/><MechanicHelp topic="compare" :t="t"/></div>
     <form @submit.prevent="run()" @invalid.capture="revealInvalidField">
       <p v-if="loadedLink" class="muted small">{{ t('marketSearch.importEditable') }}</p>
       <div class="market-identity">
@@ -255,6 +257,7 @@ async function run(imported = false): Promise<void> {
 
 <style scoped>
 .market-search { --search-gold: #dfc79b; --search-line: rgba(192, 163, 106, .27); color: #e4e6e9; font-size: 12px; line-height: 1.2; }
+.search-help{display:flex;justify-content:flex-end;gap:6px;margin-bottom:4px}
 .market-search form { display: grid; gap: 4px; }
 .market-search label { display: grid; gap: 2px; min-width: 0; color: #b6bec8; font-size: 11px; }
 .market-search input, .market-search select {

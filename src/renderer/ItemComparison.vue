@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PanelPin from './PanelPin.vue';
+import MechanicHelp from './MechanicHelp.vue';
 import { computed, ref,watch, onMounted, onBeforeUnmount } from 'vue';
 import {livePins} from './layout-state';
 import ItemFrameOrnament from './ItemFrameOrnament.vue';
@@ -14,18 +16,43 @@ const props = defineProps<{
   t: (key: string, vars?: Record<string, string | number>) => string;
   position?: PanelPlacement; layoutName?:string;
 }>();
-const emit = defineEmits<{ close: []; move: [position: Point]; remove: [id: string]; write: [id: string] }>();
+const emit = defineEmits<{ close: []; move: [position: Point]; resize: [placement: PanelPlacement]; remove: [id: string]; write: [id: string] }>();
 const root = ref<HTMLElement | null>(null);
 const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
 const size = ref({ width: 0, height: 0 });
 const desired = ref<Point | null>(null);
-watch(()=>props.position,()=>{desired.value=null;});
+function fitSize(saved = props.position?.size) {
+  const usable = saved && saved.width >= 640 && saved.height >= 360 ? saved : {width:1000,height:600};
+  return {width:Math.min(usable.width,Math.max(1,viewport.value.width-24)),height:Math.min(usable.height,Math.max(1,viewport.value.height-24))};
+}
+const dimensions=ref(fitSize());
+watch(()=>props.position,()=>{desired.value=null;dimensions.value=fitSize();});
+let sizing: {x:number;y:number;width:number;height:number;id:number;handle:HTMLElement}|null=null;
+function startResize(event:PointerEvent){
+  if(event.button!==0||livePins[props.layoutName??'comparison'])return;
+  const handle=event.currentTarget as HTMLElement;
+  sizing={x:event.clientX,y:event.clientY,...dimensions.value,id:event.pointerId,handle};
+  try{handle.setPointerCapture?.(event.pointerId);}catch{}
+  window.addEventListener('pointermove',resizeMove);window.addEventListener('pointerup',resizeEnd);window.addEventListener('pointercancel',resizeEnd);window.addEventListener('blur',resizeEnd);
+  event.preventDefault();event.stopPropagation();
+}
+function resizeMove(event:PointerEvent){
+  if(!sizing||event.pointerId!==sizing.id)return;
+  dimensions.value={width:Math.min(Math.max(640,sizing.width+event.clientX-sizing.x),Math.max(1,viewport.value.width-position.value.x-12)),height:Math.min(Math.max(360,sizing.height+event.clientY-sizing.y),Math.max(1,viewport.value.height-position.value.y-12))};
+}
+function resizeEnd(event?:Event){
+  if(event&&'pointerId'in event&&sizing&&event.pointerId!==sizing.id)return;
+  if(sizing){try{sizing.handle.releasePointerCapture?.(sizing.id);}catch{} emit('resize',{...position.value,size:{...dimensions.value}});}
+  sizing=null;
+  window.removeEventListener('pointermove',resizeMove);window.removeEventListener('pointerup',resizeEnd);window.removeEventListener('pointercancel',resizeEnd);window.removeEventListener('blur',resizeEnd);
+}
 const position = computed(() => clampPanelPosition(desired.value ?? props.position ?? { x: (viewport.value.width - size.value.width) / 2, y: (viewport.value.height - size.value.height) / 2 }, size.value, { x: 0, y: 0, ...viewport.value }));
-const style = computed(() => size.value.width ? { left: position.value.x + 'px', top: position.value.y + 'px', transform: 'none', ...(props.position?.size?{width:props.position.size.width+'px',height:props.position.size.height+'px'}:{}) } : undefined);
+const style = computed(() => ({ left: position.value.x + 'px', top: position.value.y + 'px', transform: 'none', width:dimensions.value.width+'px',height:dimensions.value.height+'px' }));
 let observer: ResizeObserver | null = null;
 let drag: { pointer: Point; origin: Point; id: number; handle: HTMLElement } | null = null;
 function resize(): void {
   viewport.value = { width: window.innerWidth, height: window.innerHeight };
+  dimensions.value=fitSize(dimensions.value);
   if (root.value) { const rect = root.value.getBoundingClientRect(); size.value = { width: rect.width, height: rect.height }; }
 }
 function startDrag(event: PointerEvent): void {
@@ -51,7 +78,7 @@ function endDrag(event?: Event): void {
   window.removeEventListener('pointermove', moveDrag); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag); window.removeEventListener('blur', endDrag);
 }
 onMounted(() => { resize(); observer = new ResizeObserver(resize); if (root.value) observer.observe(root.value); window.addEventListener('resize', resize); });
-onBeforeUnmount(() => { endDrag(); observer?.disconnect(); window.removeEventListener('resize', resize); });
+onBeforeUnmount(() => { endDrag(); resizeEnd(); observer?.disconnect(); window.removeEventListener('resize', resize); });
 const onlySelected = ref(false);
 const baseTitle = computed(() => props.baseLabel ?? props.t('price.compare.own'));
 const foundTitle = computed(() => props.seller || props.t('price.compare.found'));
@@ -102,7 +129,8 @@ function rarityLabel(rarity: string): string {
     <header class="comparison-header" @pointerdown="startDrag">
       <span class="comparison-drag-handle" aria-hidden="true">⠿</span>
       <strong id="item-comparison-title">{{ t('price.compare.title') }}</strong>
-      <button class="close" :aria-label="t('price.compare.close')" @pointerdown.stop @click="$emit('close')">×</button>
+      <PanelPin :pinned="!!livePins[layoutName??'comparison']" :label="t(livePins[layoutName??'comparison']?'areaGuide.unpin':'areaGuide.pin')" @toggle="livePins[layoutName??'comparison']=!livePins[layoutName??'comparison']" />
+    <button class="close" :aria-label="t('price.compare.close')" @pointerdown.stop @click="$emit('close')">×</button>
     </header>
     <div class="comparison-titles" :style="{ gridTemplateColumns: 'repeat(' + titleCards.length + ', minmax(0, 1fr))' }">
       <div v-for="(card, index) in titleCards" :key="card.id ?? index" :class="'rarity-' + card.item.rarity">
@@ -160,6 +188,7 @@ function rarityLabel(rarity: string): string {
       <p v-if="!visibleRows.length" class="status">{{ t('price.compare.empty') }}</p>
     </div>
     <div v-if="$slots.message" class="comparison-message"><slot name="message" /></div>
-    <footer><p class="status">{{ t('price.compare.hint') }}</p><p class="status">{{ t('price.compare.missing') }}</p></footer>
+    <footer><p class="status">{{ t('price.compare.hint') }} <MechanicHelp topic="compare" :t="t"/></p><p class="status">{{ t('price.compare.missing') }}</p></footer>
+  <span v-if="!livePins[layoutName??'comparison']" class="comparison-resize-grip" aria-hidden="true" @pointerdown="startResize"></span>
   </section>
 </template>

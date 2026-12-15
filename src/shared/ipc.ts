@@ -174,6 +174,8 @@ export const IpcChannel = {
   chaosScan: 'chaos:scan',
   craftingShow: 'crafting:show',
   filterSave: 'filter:save',
+  filterRecentList:'filter:recent-list',
+  filterRecentOpen:'filter:recent-open',
   filterPreset: 'filter:preset',
   filterSourceOpen: 'filter:source-open',
   trialPlan: 'trial:plan',
@@ -374,8 +376,8 @@ export type OverlayApi = {
   captureRitual?: () => Promise<{ok:true;text:string;tribute:number|null}|{ok:false;code:CaptureError}>;
   priceRitual?: (text:string) => Promise<import('../core/features/ritual').RitualQuote>;
   saveEmotions?: (owned:Record<string,number>) => Promise<void>;
-  showUtility?: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales') => Promise<void>;
-  onUtility?: (handler: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales') => void) => void;
+  showUtility?: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales' | 'stashSearch' | 'expedition') => Promise<void>;
+  onUtility?: (handler: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales' | 'stashSearch' | 'expedition') => void) => void;
   cancelToolCapture?: () => Promise<void>;
   captureCraftItem?: () => Promise<{ ok: true; text: string } | { ok: false; code: CaptureError }>;
   captureTrialScreen?: () => Promise<string | null>;
@@ -400,7 +402,9 @@ export type OverlayApi = {
   showCrafting?: () => Promise<void>;
   onCrafting?: (handler: () => void) => void;
   saveLootFilter?: (text: string, sounds?: import('../core/features/loot-filter').LootFilterAudioAsset[], suffix?:string) => Promise<{ file: string; backup: string | null } | null>;
-  openFilterSource?: () => Promise<void>;
+  recentLootFilters?:()=>Promise<import('./recent-filters').RecentFilterFile[]>;
+  openRecentLootFilter?:(id:string)=>Promise<import('./recent-filters').OpenedFilterFile>;
+  openFilterSource?: (provider?: 'neversink'|'path-of-filter') => Promise<void>;
   filterPreset?: (id: import('../core/features/filter-presets').FilterPresetId) => Promise<import('../core/features/filter-presets').FilterPreset>;
   showTrialPlan?: (rooms: import('../core/features/endgame').TrialRoom[]) => Promise<void>;
   onTrialPlan?: (handler: (rooms: import('../core/features/endgame').TrialRoom[]) => void) => void;

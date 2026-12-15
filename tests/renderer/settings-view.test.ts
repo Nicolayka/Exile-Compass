@@ -79,7 +79,7 @@ describe('vertical settings pages', () => {
   it('switches fixed subtabs in Tools, Campaign and Price without losing input', async () => {
     const view = await settings();
     await view.get('#settings-tab-tools').trigger('click');
-    expect(view.findAll('.settings-subtabs button').map(button => button.text())).toEqual(['Помощник крафта', 'Инстилляция', 'Фильтр добычи', 'План экипировки']);
+    expect(view.findAll('.settings-subtabs button').map(button => button.text())).toEqual(['Помощник крафта', 'Инстилляция', 'Фильтр добычи', 'План экипировки', 'Поиск по тайнику']);
     await view.get('.settings-subtabs button:nth-child(3)').trigger('click');
     expect(view.get('.filter-editor').isVisible()).toBe(true);
     expect((view.get('.craft-tool').element.parentElement as HTMLElement).style.display).toBe('none');
@@ -253,13 +253,23 @@ describe('vertical settings pages', () => {
     expect(view.get('.settings-subtabs').text()).toContain('Дневник фарма');
     expect(view.get('[role="tabpanel"]').text()).toContain('Путеводитель по кампании');
     const campaignBlocks = view.findAll('.campaign-settings-group > details');
-    expect(campaignBlocks).toHaveLength(7);
+    expect(campaignBlocks).toHaveLength(5);
     const campaignGroups = view.findAll('.campaign-settings-group');
     expect(campaignGroups.map(group => group.get('h2').text())).toEqual(['Кампания', 'Фарм', 'Эндгейм']);
-    expect(campaignGroups.map(group => group.findAll(':scope > details').length)).toEqual([2, 0, 5]);
+    expect(campaignGroups.map(group => group.findAll(':scope > details').length)).toEqual([2, 0, 3]);
     expect(campaignBlocks.every(block => block.attributes('open') === undefined)).toBe(true);
     campaignBlocks[0]!.element.setAttribute('open', '');
     expect(campaignBlocks[1]!.attributes('open')).toBeUndefined();
+    await view.get('[data-subtab="endgame"]').trigger('click');
+    expect(view.findAll('.settings-endgame-subtabs button')).toHaveLength(5);
+    for (const tab of ['sekhema','chaos','ritual','expedition']) {
+      await view.get('[data-endgame-subtab="'+tab+'"]').trigger('click');
+      expect(view.get('[data-endgame-subtab="'+tab+'"]').attributes('aria-selected')).toBe('true');
+      expect(view.findComponent({name:'EndgameTools'}).props('section')).toBe(tab);
+      expect(view.findComponent({name:'EndgameTools'}).findAll(':scope > details').every(d=>(d.element as HTMLElement).style.display==='none')).toBe(true);
+      expect(view.findAll('.sekhema-group').some(d=>d.element.tagName==='DETAILS')).toBe(false);
+      expect(view.findAll('.campaign-settings-group section').some(section=>section.isVisible())).toBe(true);
+    }
     expect(view.get('.settings-brand span').text()).toBe('Exile Compass');
     expect(view.find('#settings-tab-endgame').exists()).toBe(false);
     expect(view.get('[role="tabpanel"]').text()).toContain('Опасные свойства путевых камней');
@@ -273,7 +283,7 @@ describe('vertical settings pages', () => {
     api.settings.mockResolvedValue({ ...settingsModel(), appVersion: '0.1.2', showChangelog: true });
     const view = await settings();
     expect(view.get('#settings-tab-changelog').attributes('aria-selected')).toBe('true');
-    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.4', '0.1.3', '0.1.2', '0.1.1', '0.1.0']);
+    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.5', '0.1.4', '0.1.3', '0.1.2', '0.1.1', '0.1.0']);
     expect(view.get('.settings-changelog details').attributes('open')).toBeDefined();
     expect(view.findAll('.settings-changelog details')[1]!.attributes('open')).toBeUndefined();
     expect(api.markChangelogSeen).toHaveBeenCalledOnce();

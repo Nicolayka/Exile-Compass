@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
 import { ref,computed,onBeforeUnmount } from 'vue';
 import {useItemCapture} from './use-item-capture';
 import { parseItemString } from '../core/features/price-check/item-parser';
@@ -26,7 +27,7 @@ async function capture(){if(busy.value||rewards.value.length>=30)return;
 }
 
 </script>
-<template><div class="ritual-tool"><p class="tool-description">{{t('ritual.help')}}</p><div class="ritual-toolbar"><button :disabled="busy||rewards.length>=30" @click="capture">{{t('ritual.capture')}}</button><button v-if="busy" @click="cancel">{{t('capture.cancel')}}</button><button :disabled="busy||!rewards.length" @click="rewards=[]">{{t('ritual.clear')}}</button></div>
+<template><div class="ritual-tool"><p class="tool-description">{{t('ritual.help')}} <MechanicHelp topic="ritual" :t="t"/></p><div class="ritual-toolbar"><button :disabled="busy||rewards.length>=30" @click="capture">{{t('ritual.capture')}}</button><button v-if="busy" @click="cancel">{{t('capture.cancel')}}</button><button :disabled="busy||!rewards.length" @click="rewards=[]">{{t('ritual.clear')}}</button></div>
  <p v-if="busy" role="status">{{seconds?t('tools.captureCountdown',{seconds}):t('tools.capturing')}}</p><p v-if="error && !busy" class="warn" role="status">{{t(error)}}</p>
  <label>{{t('ritual.budget')}}<input v-model.number="budget" type="number" min="0" /></label><p v-if="plannedCost" :class="{warn:budget!==null&&plannedCost>budget}">{{t('ritual.planned')}}: {{plannedCost}}</p>
  <article v-for="reward in rewards" :key="reward.id" :class="'rarity-'+reward.rarity"><header><strong>{{reward.title}}<span v-if="reward.quantity>1"> ×{{reward.quantity}}</span></strong><button :title="t('filter.removeRule')" @click="rewards=rewards.filter(r=>r.id!==reward.id)">×</button></header>

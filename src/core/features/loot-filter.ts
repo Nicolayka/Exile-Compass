@@ -1,17 +1,19 @@
+import {minimapIconCommand,validMinimapIcon,type MinimapSetting} from './filter-minimap-icon';
+import {unidentifiedTierConditions,validUnidentifiedTier} from './filter-unidentified-tier';
 import { rarityCondition, validRarities, type FilterRarity } from './filter-rarity';
 import { lootGroupIds, ruleClassSets, type LootGroupId, type LootTemplateId } from './loot-filter-groups';
 export type LootRule = {
   base: string; show: boolean; rarity: '' | 'Normal' | 'Magic' | 'Rare' | 'Unique';
   minLevel: number | null; size: number; text: string; border: string; background: string; sound: number;
-  rarities?: FilterRarity[]; volume?: number; soundFile?: string | null;
+  minimapIcon?:MinimapSetting; unidentifiedTier?:number|null; rarities?: FilterRarity[]; volume?: number; soundFile?: string | null;
   scope?: 'base' | 'groups'; groups?: LootGroupId[]; excludedGroups?: LootGroupId[]; showExcluded?: boolean;
 };
 export type LootFilterAudioAsset = { name: string; data: string };
 export const validFilterSoundName = (name: string) => /^ExileCompass-alert-[a-f0-9]{20}\.(mp3|wav|ogg)$/u.test(name);
 export function defaultLootRule(): LootRule {
-  return { rarities: undefined, base: '', show: true, rarity: '', minLevel: null, size: 32, text: '#ffffff', border: '#c6a567', background: '#10151b', sound: 0, volume: 200, soundFile: null, scope: 'base', groups: [], excludedGroups: [], showExcluded: true };
+  return { minimapIcon:null, unidentifiedTier:null, rarities: undefined, base: '', show: true, rarity: '', minLevel: null, size: 32, text: '#ffffff', border: '#c6a567', background: '#10151b', sound: 0, volume: 200, soundFile: null, scope: 'base', groups: [], excludedGroups: [], showExcluded: true };
 }
-export function cloneLootRule(rule: LootRule): LootRule { return { ...rule, rarities: rule.rarities ? [...rule.rarities] : undefined, groups: [...(rule.groups ?? [])], excludedGroups: [...(rule.excludedGroups ?? [])] }; }
+export function cloneLootRule(rule: LootRule): LootRule { return { ...rule, minimapIcon:rule.minimapIcon?{...rule.minimapIcon}:rule.minimapIcon, rarities: rule.rarities ? [...rule.rarities] : undefined, groups: [...(rule.groups ?? [])], excludedGroups: [...(rule.excludedGroups ?? [])] }; }
 export function lootRuleTemplate(id: LootTemplateId): LootRule {
   const rule = { ...defaultLootRule(), scope: 'groups' as const, groups: ['equipment'] as LootGroupId[], rarity: 'Normal' as LootRule['rarity'], show: false };
   if (id === 'hide-white-keep-jewellery' || id === 'hide-magic-keep-jewellery') rule.excludedGroups = ['rings','belts','amulets'];
@@ -24,7 +26,7 @@ export function renderLootRule(rule: LootRule): string {
   const volume = rule.volume ?? 200;
   const grouped = rule.scope === 'groups';
   const validGroups = (value: unknown) => Array.isArray(value) && value.length <= lootGroupIds.length && value.every(group => lootGroupIds.includes(group));
-  if (typeof rule.base !== 'string' || rule.base.length > 300 || typeof rule.show !== 'boolean' || (rule.scope !== undefined && !['base','groups'].includes(rule.scope)) ||
+  if (!validMinimapIcon(rule.minimapIcon) || !validUnidentifiedTier(rule.unidentifiedTier) || typeof rule.base !== 'string' || rule.base.length > 300 || typeof rule.show !== 'boolean' || (rule.scope !== undefined && !['base','groups'].includes(rule.scope)) ||
       (grouped ? !validGroups(rule.groups) || !validGroups(rule.excludedGroups ?? []) || !rule.groups?.length || (rule.showExcluded !== undefined && typeof rule.showExcluded !== 'boolean') : typeof rule.base !== 'string' || !rule.base.trim() || /["\r\n\x00]/u.test(rule.base) || rule.base.length > 300) ||
       (!['', 'Normal', 'Magic', 'Rare', 'Unique'].includes(rule.rarity) || !validRarities(rule.rarities)) ||
       !Number.isInteger(rule.size) || rule.size < 1 || rule.size > 45 ||
@@ -35,10 +37,12 @@ export function renderLootRule(rule: LootRule): string {
       ![rule.text,rule.border,rule.background].every(color => typeof color === 'string' && /^#[0-9a-f]{6}$/iu.test(color))) throw new Error('Invalid rule');
   const rgb = (color: string) => [1,3,5].map(at => parseInt(color.slice(at, at + 2),16)).join(' ');
   const conditions = [
+    ...unidentifiedTierConditions(rule.unidentifiedTier).map(line=>'    '+line),
     ...(rarityCondition(rule) ? ['    ' + rarityCondition(rule)] : []),
     ...(rule.minLevel !== null ? ['    ItemLevel >= ' + rule.minLevel] : []),
   ];
   const appearance = [
+    ...(minimapIconCommand(rule.minimapIcon)?['    '+minimapIconCommand(rule.minimapIcon)]:[]),
     '    SetFontSize ' + rule.size,
     '    SetTextColor ' + rgb(rule.text),
     '    SetBorderColor ' + rgb(rule.border),

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
+import {combinedRisks,type RiskCombination} from '../core/features/risk-combinations';
 import InfoTip from './InfoTip.vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { chaosIds, chaosModifiers, chaosRisk, recognizedChaos, type ChaosId } from '../core/features/chaos-trial';
-const props = defineProps<{ rules: string; languageIndex: 0 | 1; t: (key: string) => string }>();
+const props = defineProps<{ rules: string; combinations?: RiskCombination[]; languageIndex: 0 | 1; t: (key: string) => string }>();
 const search = ref('');
 const selected = ref<ChaosId[]>([]);
 const offered = ref<ChaosId[]>([]);
@@ -11,6 +13,8 @@ const status = ref('');
 const room = ref(1);
 let active = true;
 onBeforeUnmount(() => { active = false; });
+const cumulativeRisks=computed(()=>combinedRisks(selected.value.flatMap(id=>[...chaosModifiers[id].description]),props.combinations??[]));
+const candidateRisks=(id:ChaosId)=>combinedRisks([...selected.value,id].flatMap(key=>[...chaosModifiers[key].description]),props.combinations??[]);
 const entries = computed(() => (offered.value.length ? offered.value : chaosIds).filter(id =>
   [...chaosModifiers[id].name, ...chaosModifiers[id].description].join(' ').toLowerCase().includes(search.value.toLowerCase())).sort((a,b) =>
     chaosModifiers[a].name[props.languageIndex].localeCompare(chaosModifiers[b].name[props.languageIndex])));
@@ -32,17 +36,17 @@ function choose(id: ChaosId) {
 </script>
 <template>
   <div class="chaos-helper">
-    <div class="row"><InfoTip :text="t('chaos.help')" :label="t('chaos.title')" /><strong>{{ t('chaos.room') }} {{ room }}</strong><button :disabled="busy" @click="scan">{{ t('chaos.scan') }}</button><button @click="selected = []; offered = []; room = 1">{{ t('chaos.reset') }}</button></div>
+    <div class="row"><MechanicHelp topic="chaos" :t="t" /><strong>{{ t('chaos.room') }} {{ room }}</strong><button :disabled="busy" @click="scan">{{ t('chaos.scan') }}</button><button @click="selected = []; offered = []; room = 1">{{ t('chaos.reset') }}</button></div>
     <p v-if="status" role="status">{{ t(status) }}</p>
     <input v-model="search" type="search" :placeholder="t('chaos.search')" @pointerdown="$emit('inputFocus', true)" @blur="$emit('inputFocus', false)" />
     <div class="chaos-options">
       <details v-for="id in entries" :key="id" :class="{ 'chaos-danger': chaosRisk(id, rules).length }">
         <summary>{{ chaosModifiers[id].name[languageIndex] }}<span v-if="chaosRisk(id,rules).length"> ⚠</span></summary>
-        <p>{{ chaosModifiers[id].description[languageIndex] }}</p>
+        <p>{{ chaosModifiers[id].description[languageIndex] }}</p><p v-for="risk in candidateRisks(id)" :key="risk.name" class="chaos-danger">⚠ {{risk.name}}</p>
         <button :disabled="selected.includes(id)" @click="choose(id)">{{ t('chaos.choose') }}</button>
       </details>
     </div>
-    <strong>{{ t('chaos.selected') }}</strong>
+    <p v-for="risk in cumulativeRisks" :key="risk.name" class="chaos-danger">⚠ {{risk.name}}<small v-for="line in risk.lines" :key="line"> · {{line}}</small></p><strong>{{ t('chaos.selected') }}</strong>
     <div v-for="(id,index) in selected" :key="id" :class="{ 'chaos-danger': chaosRisk(id,rules).length }">
       {{ chaosModifiers[id].name[languageIndex] }} <button @click="selected.splice(index,1)">×</button>
     </div>

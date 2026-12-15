@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
 import { ref,watch } from 'vue';
 import {useItemCapture} from './use-item-capture';
 import UtilityWindow from './UtilityWindow.vue';
@@ -7,10 +8,10 @@ import { parseItemString } from '../core/features/price-check/item-parser';
 import { copiedComparison } from '../core/features/price-check/comparison-snapshots';
 import { matchItemStats } from '../core/features/market-api/stat-catalog';
 import type { ComparisonEntry } from '../core/features/price-check/comparison';
-import type { Point } from '../shared/types';
+import type { Point, PanelPlacement } from '../shared/types';
 defineOptions({inheritAttrs:false});
-const props = defineProps<{ t: (key:string, vars?:Record<string,string|number>)=>string; language:'ru'|'en'; position?:Point;initialText?:string;seedId?:number }>();
-const emit = defineEmits<{ close:[]; move:[position:Point] }>();
+const props = defineProps<{ t: (key:string, vars?:Record<string,string|number>)=>string; language:'ru'|'en'; position?:PanelPlacement;initialText?:string;seedId?:number }>();
+const emit = defineEmits<{ close:[]; move:[position:Point];resize:[placement:PanelPlacement] }>();
 const entries = ref<ComparisonEntry[]>([]), type = ref('');
 const {busy,remaining:seconds,notice:error,read,cancel}=useItemCapture();
 function addText(text:string){
@@ -25,11 +26,11 @@ async function capture(){if(entries.value.length>=5)return;const result=await re
 function remove(id:string) {entries.value=entries.value.filter(item=>item.id!==id);if(!entries.value.length) type.value='';}
 </script>
 <template>
-  <ItemComparison layout-name="inventory" v-bind="$attrs" v-if="entries.length" :own="entries[0]!.item" :base-id="entries[0]!.id" :base-label="entries[0]!.seller ?? undefined" :found="entries[1]?.item" :primary-id="entries[1]?.id" :seller="entries[1]?.seller" :additional="entries.slice(2)" :local-only="true" :selected="[]" :language="language" :position="position" :t="t" @close="emit('close')" @move="emit('move',$event)" @remove="remove">
+  <ItemComparison layout-name="inventory" v-bind="$attrs" v-if="entries.length" :own="entries[0]!.item" :base-id="entries[0]!.id" :base-label="entries[0]!.seller ?? undefined" :found="entries[1]?.item" :primary-id="entries[1]?.id" :seller="entries[1]?.seller" :additional="entries.slice(2)" :local-only="true" :selected="[]" :language="language" :position="position" :t="t" @close="emit('close')" @move="emit('move',$event)" @resize="emit('resize',$event)" @remove="remove">
     <template #actions><button :disabled="busy || entries.length>=5" @click="capture">{{t('inventory.add')}} · {{entries.length}}/5</button><button v-if="busy" @click="cancel">{{t('capture.cancel')}}</button><span v-if="busy" role="status">{{seconds ? t('tools.captureCountdown',{seconds}) : t('tools.capturing')}}</span><span v-if="error && !busy" class="warn" role="status">{{t(error)}}</span></template>
   </ItemComparison>
   <UtilityWindow v-else v-bind="$attrs" name="inventory" :title="t('inventory.title')" :t="t" :position="position" @close="emit('close')">
-    <p class="tool-description">{{t('inventory.help')}}</p><button :disabled="busy" @click="capture">{{t('inventory.add')}}</button>
+    <p class="tool-description">{{t('inventory.help')}} <MechanicHelp topic="compare" :t="t"/></p><button :disabled="busy" @click="capture">{{t('inventory.add')}}</button>
     <p v-if="busy" role="status">{{seconds ? t('tools.captureCountdown',{seconds}) : t('tools.capturing')}}</p><p v-if="error && !busy" class="warn" role="status">{{t(error)}}</p>
   </UtilityWindow>
 </template>

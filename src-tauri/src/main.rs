@@ -418,6 +418,7 @@ fn dispatch(app: &tauri::AppHandle, request: Value) -> Result<Value, String> {
                 args["url"].as_str(),
                 Some(
                     "https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2"
+                        | "https://github.com/KenSnyderCode/Path-of-Filter"
                         | "https://discord.gg/9kdv7sntmn"
                         | "https://github.com/Nicolayka/Exile-Compass/releases/latest"
                 )

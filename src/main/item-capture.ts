@@ -27,7 +27,11 @@ export function itemCapturePort(enabled: () => boolean): CapturePort {
       return { identity: game.identity, processId: game.processId, bounds: game.bounds, cursor };
     };
     const keysReleased = (): boolean => {
-      for (let key = 8; key <= 254; key++) if ((keyState(key) & 0x8000) !== 0) return false;
+      // Only keys that change the copy chord can block it. A held numpad/movement
+      // key does not turn Ctrl+Alt+C into a different shortcut and is left untouched.
+      // Never force-release physical keys to get past this guard.
+      const copyKeys = [0x10,0x11,0x12,0x43,0x5B,0x5C,0xA0,0xA1,0xA2,0xA3,0xA4,0xA5];
+      for (const key of copyKeys) if ((keyState(key) & 0x8000) !== 0) return false;
       return true;
     };
     nativePort = {

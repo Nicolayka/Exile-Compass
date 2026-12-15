@@ -41,6 +41,6 @@ it('returns to settings after filter capture and opens the matched source rule f
  const open=vi.fn().mockResolvedValue(undefined);window.marketRitual={captureCraftItem:vi.fn().mockResolvedValue({ok:true,text:'Item Class: Rings\nRarity: Normal\nIron Ring\n--------\nItem Level: 12'}),openSettingsWindow:open} as unknown as OverlayApi;
  const w=mount(LootFilterEditor,{props:{language:'en',t}});
  const source=w.findAll('details').find(d=>d.find('summary').text()==='filter.source')!;await source.get('textarea').setValue('Hide\nClass == "Rings"\nRarity Normal');
- const debug=w.findAll('details').find(d=>d.find('summary').text()==='filter.hidden.captureTitle')!;await debug.get('button').trigger('click');await flushPromises();expect(open).toHaveBeenCalledOnce();expect(debug.text()).toContain('filter.explain.hidden');
+ await w.get('#filter-tab-review').trigger('click');const debug=w.get('.filter-review-test');await debug.get('button').trigger('click');await flushPromises();expect(open).toHaveBeenCalledOnce();expect(debug.text()).toContain('filter.explain.hidden');
  await debug.findAll('button').find(b=>b.text()==='filter.edit')!.trigger('click');expect(w.find('.source-rule-context').exists()).toBe(true);w.unmount();
 });

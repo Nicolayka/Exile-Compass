@@ -92,6 +92,7 @@ pub fn open_external(address: &str) -> Result<(), String> {
     if !matches!(
         address,
         "https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2"
+                        | "https://github.com/KenSnyderCode/Path-of-Filter"
             | "https://discord.gg/9kdv7sntmn"
             | "https://github.com/Nicolayka/Exile-Compass/releases/latest"
     ) {

@@ -1,0 +1,16 @@
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
+import {it,expect} from 'vitest';
+import {RecentFiltersStore} from '../../src/main/recent-filters';
+function fixture(){const root=fs.mkdtempSync(path.join(os.tmpdir(),'exile-recent-')),directory=path.join(root,'filters'),profile=path.join(root,'profile','recent-filters.json');fs.mkdirSync(directory);const store=new RecentFiltersStore(()=>profile);const write=(name:string,text='Show\n',dir=directory)=>{fs.mkdirSync(dir,{recursive:true});const file=path.join(dir,name);fs.writeFileSync(file,text);return file;};const clean=()=>{const absolute=path.resolve(root);if(path.dirname(absolute)!==fs.realpathSync(os.tmpdir())||!path.basename(absolute).startsWith('exile-recent-'))throw Error('Unsafe test cleanup');fs.rmSync(absolute,{recursive:true,force:true});};return{root,directory,profile,store,write,clean};}
+it('discovers existing overlay exports, sorts by actual modified date and ignores unrelated files and backups',()=>{
+ const f=fixture();try{const old=f.write('ExileCompass-old.filter'),recent=f.write('ExileCompass-new.filter');f.write('NeverSink.filter');f.write('ExileCompass.filter.bak');fs.utimesSync(old,new Date(100000),new Date(100000));fs.utimesSync(recent,new Date(200000),new Date(200000));const list=f.store.list(f.directory);expect(list.map(e=>e.name)).toEqual(['ExileCompass-new.filter','ExileCompass-old.filter']);expect(list[0]?.modifiedAt).toBe(200000);expect(f.store.open(list[0]!.id,f.directory)).toEqual({name:'ExileCompass-new.filter',text:'Show\n'});}finally{f.clean();}
+});
+it('remembers a custom folder across restarts without duplicating entries',()=>{
+ const f=fixture();try{const file=f.write('ExileCompass-Mine.filter','Show\n',path.join(f.root,'custom'));f.store.remember(file);f.store.remember(file);const restarted=new RecentFiltersStore(()=>f.profile);const entries=restarted.list(f.directory);expect(entries).toHaveLength(1);expect(entries[0]?.directory).toBe(path.dirname(file));expect(JSON.parse(fs.readFileSync(f.profile,'utf8')).paths).toHaveLength(1);fs.unlinkSync(file);expect(restarted.list(f.directory)).toEqual([]);expect(()=>restarted.open(entries[0]!.id,f.directory)).toThrow('unavailable');}finally{f.clean();}
+});
+it('never accepts a renderer path and refuses invalid or oversized filter contents',()=>{
+ const f=fixture();try{const file=f.write('ExileCompass.filter');const id=f.store.list(f.directory)[0]!.id;expect(()=>f.store.open(file,f.directory)).toThrow('Invalid filter id');fs.writeFileSync(file,'not a filter');expect(()=>f.store.open(id,f.directory)).toThrow('Invalid filter');fs.writeFileSync(file,Buffer.alloc(2000001));expect(f.store.list(f.directory)).toEqual([]);}finally{f.clean();}
+});
+it('does not overwrite damaged recent-history data and limits the visible list',()=>{
+ const f=fixture();try{for(let n=0;n<22;n++)f.write('ExileCompass-'+n+'.filter');expect(f.store.list(f.directory)).toHaveLength(20);fs.mkdirSync(path.dirname(f.profile),{recursive:true});fs.writeFileSync(f.profile,'damaged');expect(()=>f.store.remember(path.join(f.directory,'ExileCompass-0.filter'))).toThrow();expect(fs.readFileSync(f.profile,'utf8')).toBe('damaged');}finally{f.clean();}
+});

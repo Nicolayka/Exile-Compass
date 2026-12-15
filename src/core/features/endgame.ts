@@ -1,3 +1,5 @@
+import { validRiskCombinations, type RiskCombination } from './risk-combinations';
+import { validRelicBoard, type RelicBoard } from './relic-packing';
 import { validEmotionInventory } from './instilling';
 import { validRelicSets, type RelicSet } from './relic-sets';
 import { validRelics, type SavedRelic } from './sekhema-relics';
@@ -6,7 +8,7 @@ import type { ParsedItem } from './price-check/item-parser';
 import { validFloorCalibration, type FloorCalibration } from './trial-scan';
 
 export type TrialRoom = { id: number; from: string; name: string; risk: number; reward: number; blocked: boolean };
-export type EndgameSettings = { waystoneRules: string; trialRooms: TrialRoom[]; trialCalibration?: FloorCalibration; relics?: SavedRelic[]; atlasEnabled?: boolean; relicSets?: RelicSet[]; chaosRules?: string; instillingOwned?: Record<string,number> };
+export type EndgameSettings = { relicBoard?:RelicBoard; riskCombinations?: RiskCombination[]; waystoneRules: string; trialRooms: TrialRoom[]; trialCalibration?: FloorCalibration; relics?: SavedRelic[]; atlasEnabled?: boolean; relicSets?: RelicSet[]; chaosRules?: string; instillingOwned?: Record<string,number> };
 
 export const defaultEndgame = (): EndgameSettings => ({ waystoneRules: '', trialRooms: [] });
 
@@ -16,6 +18,8 @@ export function predecessors(room: TrialRoom): number[] {
 
 export function validEndgame(value: unknown): value is EndgameSettings {
   if (!value || typeof value !== 'object') return false;
+  if ((value as EndgameSettings).riskCombinations !== undefined && !validRiskCombinations((value as EndgameSettings).riskCombinations)) return false;
+  if ((value as EndgameSettings).relicBoard !== undefined && !validRelicBoard((value as EndgameSettings).relicBoard)) return false;
   const { waystoneRules, trialRooms, trialCalibration, relics, atlasEnabled, relicSets, chaosRules } = value as EndgameSettings;
   if (typeof waystoneRules !== 'string' || waystoneRules.length > 4000 || !Array.isArray(trialRooms) || trialRooms.length > 40) return false;
   if (chaosRules !== undefined && (typeof chaosRules !== 'string' || chaosRules.length > 4000)) return false;

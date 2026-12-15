@@ -1,3 +1,4 @@
+import {stripFilterExportNotice} from '../../../src/core/features/filter-export-notice';
 import { expect, it } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -34,7 +35,8 @@ it('exports custom sounds alongside the filter and rejects tampered data', () =>
     expect(fs.readFileSync(path.join(dir,name))).toEqual(bytes);
     expect(fs.readFileSync(result.file, 'utf8')).toContain(name);
     expect(() => saveLootFilter(dir, 'Hide', [{ name, data: Buffer.from('invalid').toString('base64') }])).toThrow();
-    expect(fs.readFileSync(result.file, 'utf8')).toBe(text);
+    expect(stripFilterExportNotice(fs.readFileSync(result.file, 'utf8'))).toBe(text);
+    expect(fs.readFileSync(result.file,'utf8')).toContain('Copyright (c) 2026 Nicolayka');
     expect(() => saveLootFilter(dir, 'Hide', [{ ...assets[0]!, name: '../outside.wav' }])).toThrow();
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
 import { computed,ref } from 'vue';
 import { instillingCatalog as catalog,emotionRequirements } from '../core/features/instilling';
 const props=defineProps<{t:(key:string,vars?:Record<string,string|number>)=>string;language:'ru'|'en'}>();
@@ -10,7 +11,7 @@ const requirements=computed(()=>recipe.value?emotionRequirements(recipe.value.in
 function count(id:string,value:string){const n=Number(value);owned.value={...owned.value,[id]:Number.isFinite(n)?Math.min(100000,Math.max(0,Math.floor(n))):0};}
 </script>
 <template><div class="instilling-tool">
- <p class="tool-description">{{t('instilling.help')}}</p>
+ <p class="tool-description">{{t('instilling.help')}} <MechanicHelp topic="instilling" :t="t"/></p>
  <div v-if="$slots.actions" class="instilling-actions"><slot name="actions" /></div>
  <input v-model="query" type="search" :placeholder="t('instilling.search')" @input="limit=30" />
  <label class="check instilling-available" :title="t('instilling.availableHelp')"><input v-model="onlyAvailable" type="checkbox" /><span>{{t('instilling.available')}}</span></label>

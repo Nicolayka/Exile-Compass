@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-const profileFiles = ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'companion.json'];
+const profileFiles = ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'companion.json', 'recent-filters.json'];
 const profileFolders = ['catalogs', 'logs'];
 
 /** Keep only the profile locator in the Windows app-data directory. */

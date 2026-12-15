@@ -22,6 +22,20 @@ import { itemCapturePort } from '../../src/main/item-capture';
 beforeEach(() => { vi.clearAllMocks(); native.keyTap.mockReset(); native.keyToggle.mockReset(); native.foreground = true; native.cursor = { x: 1500, y: 500 }; native.held.clear(); native.ownerPid = 321; native.owner = 123n; });
 
 describe('native item capture adapter (all OS calls mocked)', () => {
+  it('ignores unrelated keys including the reported held NumPad 2 and still waits for the copy chord', () => {
+    const port=itemCapturePort(()=>true);
+    for(const key of [0x0A,0x16,0xC3,0xD5,0xFC,0x62,0x57,0xE2])native.held.add(key);
+    expect(port.keysReleased()).toBe(true);
+    native.held.add(0x43);expect(port.keysReleased()).toBe(false);native.held.delete(0x43);
+    native.held.add(0xA4);expect(port.keysReleased()).toBe(false);native.held.delete(0xA4);
+    native.held.add(0x5B);expect(port.keysReleased()).toBe(false);
+  });
+  it('copies with NumPad 2 held without releasing or changing that key', async () => {
+    const port=itemCapturePort(()=>true);native.held.add(0x62);
+    expect(await port.sendCopy(port.target()!)).toBe(true);
+    expect(native.held.has(0x62)).toBe(true);
+    expect(native.keyToggle.mock.calls).toEqual([[29,'down'],[56,'down'],[46,'down'],[46,'up'],[56,'up'],[29,'up']]);
+  });
   it('keeps C pressed long enough for the game to sample it, then releases every injected key', async () => {
     vi.useFakeTimers();
     try {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MechanicHelp from './MechanicHelp.vue';
 import { computed, ref,watch } from 'vue';
 import {useItemCapture} from './use-item-capture';
 import ItemToolActions from './ItemToolActions.vue';
@@ -18,7 +19,7 @@ async function capture() {
 </script>
 <template>
   <div class="craft-tool">
-    <p class="tool-description">{{t('craft.help')}}</p>
+    <p class="tool-description">{{t('craft.help')}} <MechanicHelp topic="capture" :t="t"/></p>
     <div class="capture-actions"><slot name="actions" /><button :disabled="busy" @click="capture">{{ t('tools.capture') }}</button><button v-if="busy" @click="cancel">{{t('capture.cancel')}}</button><span class="capture-help" :title="t('tools.captureWait')" tabindex="0">i</span></div>
     <p v-if="notice" role="status">{{ busy && notice === 'tools.captureWait' ? remaining ? t('tools.captureCountdown').replace('{seconds}', String(remaining)) : t('tools.capturing') : t(notice) }}</p>
     <details class="craft-paste"><summary>{{ t('tools.paste') }}</summary><div class="craft-paste-body"><textarea v-model="raw" maxlength="24000" rows="4" :aria-label="t('tools.paste')" /></div></details>
