@@ -41,6 +41,7 @@ const api: OverlayApi = {
     ipcRenderer.on(IpcChannel.favoritesChanged, listener);
     return () => { ipcRenderer.off(IpcChannel.favoritesChanged, listener); };
   },
+  releaseDownloads: () => ipcRenderer.invoke(IpcChannel.releaseDownloads),
   updates: () => ipcRenderer.invoke(IpcChannel.updatesGet),
   checkUpdates: () => ipcRenderer.invoke(IpcChannel.updatesCheck),
   markChangelogSeen: () => ipcRenderer.invoke(IpcChannel.changelogSeen),
@@ -106,7 +107,7 @@ const api: OverlayApi = {
     ipcRenderer.on(IpcChannel.moduleShortcut, listener);
     return () => { ipcRenderer.off(IpcChannel.moduleShortcut, listener); };
   },
-  captureTrialScreen: () => ipcRenderer.invoke(IpcChannel.trialScreen),
+  captureTrialScreen: (area) => area == null ? ipcRenderer.invoke(IpcChannel.trialScreen) : ipcRenderer.invoke(IpcChannel.trialScreen,{...area}),
   settings: () => ipcRenderer.invoke(IpcChannel.settingsGet) as Promise<SettingsView>,
   updateSettings: (patch: SettingsPatch) => ipcRenderer.invoke(IpcChannel.settingsUpdate, patch) as Promise<SettingsView>,
   pickGameDir: () => ipcRenderer.invoke(IpcChannel.gameDirPick) as Promise<GameSnapshot>,

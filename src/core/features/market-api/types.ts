@@ -20,7 +20,7 @@ export type TradeListing = {
   column: number | null;
   row: number | null;
   price: { amount: number; currency: string } | null;
-  account: { name: string; online: boolean; language?: import('../../../shared/types').Lang } | null;
+  account: { name: string; online: boolean; language?: import('../../platform/client-log/trade-languages').TradeLanguage } | null;
   indexed: string | null;
   method: string | null;
   item: {

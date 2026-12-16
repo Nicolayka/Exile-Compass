@@ -48,7 +48,7 @@ import { validPanelSize, type Lang, type Point, type Rect, type Size } from '../
 
 const i18n = new I18n({ ru: ru as Dictionary, en: en as Dictionary }, 'ru');
 const api = window.marketRitual;
-const captureProgress=ref<{phase:string;seconds?:number;error?:string}|null>(null);
+const captureProgress=ref<{kind?:'trial';phase:string;seconds?:number;error?:string}|null>(null);
 let captureNoticeTimer:ReturnType<typeof setTimeout>|undefined;
 onBeforeUnmount(()=>clearTimeout(captureNoticeTimer));
 const windowOpacity = ref(90);
@@ -290,6 +290,7 @@ function applyTrade(next: TradeState): void {
   if (offerHighlightTarget.value && next.selectedId !== offerHighlightTarget.value.id) setOfferHighlight(null);
   if (next.notify && !next.doNotDisturb) {
     offersPanelOpen.value = true;
+    activePanel.value = 'offers';
     if (next.sound.enabled) void playNotificationSound(next.sound.volume, next.sound.preset);
   }
 }
@@ -662,7 +663,7 @@ onMounted(async () => {
   api.onUtility?.(name => { if(name === 'inventory') { inventoryOpen.value = true; activePanel.value = 'inventory'; } else { utilityOpen.value=name; activePanel.value=name; } });
   api.onCrafting?.(() => { craftingOpen.value = true; });
   api.onChaos?.(() => { chaosOpen.value = true; });
-  api.onTrialPlan?.(rooms => { trialRooms.value = rooms; trialOpen.value = true; });
+  api.onTrialPlan?.(rooms => { trialRooms.value = rooms; trialOpen.value = true; activePanel.value='trial'; });
   api.onAtlasCard?.(card => { atlas.value = card; });
   api.onAreaGuide?.(showGuide);
   api.onGameWindowUpdate((state) => {
@@ -712,7 +713,7 @@ onMounted(async () => {
 
 <template>
   <div class="stage" :style="{ '--window-opacity': windowOpacity / 100 }" @pointerdown.capture="activateOverlayPanel" @focusin="activateOverlayPanel">
-    <section v-if="captureProgress" class="card floating ornate-panel capture-notice" role="status"><span>{{captureProgress.phase==='countdown'?t('tools.captureCountdown',{seconds:captureProgress.seconds??0}):captureProgress.phase==='error'?t('price.capture.'+captureProgress.error):t('capture.'+captureProgress.phase)}}</span><button v-if="['countdown','reading'].includes(captureProgress.phase)" @click="api.cancelToolCapture?.()">{{t('capture.cancel')}}</button><button v-else @click="captureProgress=null">×</button></section>
+    <section v-if="captureProgress" class="card floating ornate-panel capture-notice" role="status"><span>{{captureProgress.kind==='trial'?t('endgame.scan.progress.'+captureProgress.phase,{seconds:captureProgress.seconds??0}):captureProgress.phase==='countdown'?t('tools.captureCountdown',{seconds:captureProgress.seconds??0}):captureProgress.phase==='error'?t('price.capture.'+captureProgress.error):t('capture.'+captureProgress.phase)}}</span><button v-if="['countdown','reading'].includes(captureProgress.phase)" @click="api.cancelToolCapture?.()">{{t('capture.cancel')}}</button><button v-else @click="captureProgress=null">×</button></section>
     <UtilityWindow v-if="utilityOpen" :key="utilityOpen" :name="utilityOpen" :title="t(utilityOpen+'.title')" :t="t" :position="snapshot?.panels[utilityOpen]" :data-overlay-panel="utilityOpen" :data-overlay-active="activePanel === utilityOpen || undefined" @close="utilityOpen = null; api.setInteractive(false)"><InstillingSession v-if="utilityOpen === 'instilling'" :t="t" :language="lang"/><RitualHelper v-else-if="utilityOpen === 'ritual'" :t="t" :language="lang"/><QuickMenu v-else-if="utilityOpen === 'quick'" :t="t" @close="utilityOpen=null"/><ItemHistory v-else-if="utilityOpen === 'history'" :t="t" :language="lang"/><GearPlanner v-else-if="utilityOpen === 'gear'" :t="t" :language="lang" @search="showMarket();utilityOpen=null"/><LayoutEditor v-else-if="utilityOpen === 'layouts'" :t="t"/><StashSearchBuilder v-else-if="utilityOpen === 'stashSearch'" :t="t" :language="lang"/><ExpeditionHelper v-else-if="utilityOpen === 'expedition'" :t="t" :language="lang"/><SalesLedger v-else :t="t" :language="lang"/></UtilityWindow>
     <InventoryComparison v-if="inventoryOpen" :initial-text="inventorySeed" :seed-id="inventorySeedId" :t="t" :language="lang" :position="panels.inventory ?? snapshot?.panels.inventory" data-overlay-panel="inventory" :data-overlay-active="activePanel === 'inventory' || undefined" @resize="panels.inventory=$event;api.setPanelPosition('inventory',$event.x,$event.y,$event.size)" @move="panels.inventory={...(panels.inventory??snapshot?.panels.inventory),...$event};api.setPanelPosition('inventory',$event.x,$event.y)" @close="inventoryOpen = false; api.setInteractive(false)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
     <section v-if="craftingOpen" v-show="snapshot?.windowState.foreground || craftingEditing" class="card floating ornate-panel trial-overlay chaos-overlay crafting-overlay" :style="{ left: craftingPosition.x + 'px', top: craftingPosition.y + 'px', ...layoutSize('crafting') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)"
@@ -730,13 +731,13 @@ onMounted(async () => {
       </header>
       <ChaosHelper :combinations="riskCombinations" :rules="chaosRules" :language-index="guideTextIndex" :t="guideLabel" @input-focus="atlasInputFocus" />
     </section>
-    <section v-if="trialOpen" v-show="snapshot?.windowState.foreground" class="card floating ornate-panel trial-overlay" :style="{ left: trialPosition.x + 'px', top: trialPosition.y + 'px', ...layoutSize('trial') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
+    <section v-if="trialOpen" v-show="snapshot?.windowState.foreground" class="card floating ornate-panel trial-overlay" data-overlay-panel="trial" :data-overlay-active="activePanel==='trial'||undefined" :style="{ left: trialPosition.x + 'px', top: trialPosition.y + 'px', ...layoutSize('trial') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
       <header :class="{ drag: !trialPinned }" @pointerdown="!trialPinned && $event.button === 0 && startDrag($event, 'trial', trialPosition)">
         <strong>{{ guideLabel('endgame.trial.title') }}</strong>
         <PanelPin :pinned="trialPinned" :label="guideLabel(trialPinned ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="trialPinned = !trialPinned" />
         <button @pointerdown.stop @click="trialOpen = false; api.setInteractive(false)">×</button>
       </header>
-      <TrialLive :rooms="trialRooms" :t="guideLabel" />
+      <TrialLive :rooms="trialRooms" :language="guideLanguage" :t="guideLabel" />
     </section>
     <section v-if="atlas" v-show="(snapshot?.windowState.foreground || atlasEditing) && !stashFrame?.editable" class="card floating ornate-panel atlas-panel" :style="{ left: atlasPosition.x + 'px', top: atlasPosition.y + 'px', right: 'auto' }"
       @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">

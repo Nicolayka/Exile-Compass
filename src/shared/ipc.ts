@@ -1,3 +1,4 @@
+import type { DownloadState } from '../core/features/updates/github-downloads';
 import type { NotificationAudio } from './notification-sound';
 import type { UpdateState } from '../core/features/updates/github-releases';
 import type { ModuleAction, ModuleHotkeys } from '../core/platform/hotkeys/modules';
@@ -140,7 +141,7 @@ export const IpcChannel = {
   favoritesDelete: 'favorites:delete',
   favoritesRun: 'favorites:run',
   favoritesChanged: 'favorites:changed',
-  updatesGet: 'updates:get', updatesCheck: 'updates:check', updatesOpen: 'updates:open', updatesChanged: 'updates:changed',
+  releaseDownloads: 'releases:downloads', updatesGet: 'updates:get', updatesCheck: 'updates:check', updatesOpen: 'updates:open', updatesChanged: 'updates:changed',
   changelogSeen: 'changelog:seen',
   priceWhisper: 'price-check:whisper',
   leagues: 'trade:leagues',
@@ -318,6 +319,7 @@ export type OverlayApi = {
   deleteFavorite: (id: string) => Promise<FavoriteResult>;
   runFavorite: (id: string) => Promise<FavoriteResult>;
   onFavoritesChanged: (handler: (entries: SavedSearchSummary[]) => void) => () => void;
+  releaseDownloads: () => Promise<DownloadState>;
   updates: () => Promise<UpdateState>;
   checkUpdates: () => Promise<UpdateState>;
   markChangelogSeen: () => Promise<void>;
@@ -361,7 +363,7 @@ export type OverlayApi = {
   snapshot: () => Promise<GameSnapshot>;
   settings: () => Promise<SettingsView>;
   updateSettings: (patch: SettingsPatch) => Promise<SettingsView>;
-  onCaptureProgress?: (handler:(state:{phase:'countdown'|'reading'|'done'|'error'|'cancelled';seconds?:number;error?:CaptureError})=>void) => void;
+  onCaptureProgress?: (handler:(state:{kind?:'trial';phase:'countdown'|'reading'|'done'|'error'|'cancelled';seconds?:number;error?:CaptureError})=>void) => void;
   openModule?: (action:import('../core/platform/hotkeys/modules').ModuleAction|'market'|'settings') => Promise<void>;
   takeFilterItem?: () => Promise<string|null>;
   onCompanionChanged?: (handler:()=>void) => (()=>void);
@@ -380,7 +382,7 @@ export type OverlayApi = {
   onUtility?: (handler: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales' | 'stashSearch' | 'expedition') => void) => void;
   cancelToolCapture?: () => Promise<void>;
   captureCraftItem?: () => Promise<{ ok: true; text: string } | { ok: false; code: CaptureError }>;
-  captureTrialScreen?: () => Promise<string | null>;
+  captureTrialScreen?: (area?:import('../core/features/trial-capture-area').TrialCaptureArea) => Promise<string | null>;
   pickGameDir: () => Promise<GameSnapshot>;
   openSettingsWindow: () => Promise<void>;
   setPanelPosition: (name: string, x: number, y: number, size?: Size) => Promise<void>;

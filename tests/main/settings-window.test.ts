@@ -4,7 +4,7 @@ const fake = vi.hoisted(() => ({
   callbacks: new Map<string, () => void>(), visible: false, minimized: false,
 }));
 vi.mock('electron', () => ({
-  app: { getAppPath: () => 'C:/Example/fixture' },
+  app: { getAppPath: () => 'C:/Example/fixture',getVersion:()=> '0.1.6' },
   BrowserWindow: class {
     constructor(options: unknown) { fake.created(options); }
     isDestroyed = () => false;
@@ -24,7 +24,7 @@ it('creates Settings only on request, reuses it and restores a minimized window'
   expect(fake.created).not.toHaveBeenCalled();
   expect(settingsWindowVisible()).toBe(false);
   const window = openSettingsWindow();
-  expect(fake.created).toHaveBeenCalledWith(expect.objectContaining({ show: false }));
+  expect(fake.created).toHaveBeenCalledWith(expect.objectContaining({ show: false,title:'Exile Compass | v. 0.1.6' }));
   expect(fake.show).not.toHaveBeenCalled();
   fake.callbacks.get('ready-to-show')!();
   expect(settingsWindowVisible()).toBe(true);

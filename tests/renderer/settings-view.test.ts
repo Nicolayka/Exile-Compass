@@ -270,7 +270,7 @@ describe('vertical settings pages', () => {
       expect(view.findAll('.sekhema-group').some(d=>d.element.tagName==='DETAILS')).toBe(false);
       expect(view.findAll('.campaign-settings-group section').some(section=>section.isVisible())).toBe(true);
     }
-    expect(view.get('.settings-brand span').text()).toBe('Exile Compass');
+    expect(view.get('.settings-brand span').text()).toBe('Exile Compass | v. 0.1.6');
     expect(view.find('#settings-tab-endgame').exists()).toBe(false);
     expect(view.get('[role="tabpanel"]').text()).toContain('Опасные свойства путевых камней');
     expect(view.get('[role="tabpanel"]').text()).toContain('Планировщик испытания Сехем');
@@ -279,11 +279,22 @@ describe('vertical settings pages', () => {
     expect(view.get('.game-info').text()).toContain('Vulkan');
     expect(view.get('.game-info').text()).toContain('Оконный');
   });
+  it('saves optional Sekhema map auto-opening only after saving settings',async()=>{
+    const view=await settings();await view.get('#settings-tab-campaign').trigger('click');await view.get('[data-subtab="endgame"]').trigger('click');await view.get('[data-endgame-subtab="sekhema"]').trigger('click');
+    const label=view.findAll('label').find(l=>l.text().includes('Открывать планировщик при первом появлении карты Сехем'))!;
+    expect((label.get('input').element as HTMLInputElement).checked).toBe(false);await label.get('input').setValue(true);expect(api.updateSettings).not.toHaveBeenCalled();
+    await view.get('.settings-footer button').trigger('click');await flushPromises();expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({endgame:expect.objectContaining({trialAutoOpen:true})}));
+  });
+  it('shows the running backend version beside the app name',async()=>{
+    api.settings.mockResolvedValue({...settingsModel(),appVersion:'9.8.7'});
+    const view=await settings();
+    expect(view.get('.settings-brand-version').text()).toBe('| v. 9.8.7');
+  });
   it('opens the newest changes after an update and keeps older versions available', async () => {
     api.settings.mockResolvedValue({ ...settingsModel(), appVersion: '0.1.2', showChangelog: true });
     const view = await settings();
     expect(view.get('#settings-tab-changelog').attributes('aria-selected')).toBe('true');
-    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.5', '0.1.4', '0.1.3', '0.1.2', '0.1.1', '0.1.0']);
+    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.6', '0.1.5', '0.1.4', '0.1.3', '0.1.2', '0.1.1', '0.1.0']);
     expect(view.get('.settings-changelog details').attributes('open')).toBeDefined();
     expect(view.findAll('.settings-changelog details')[1]!.attributes('open')).toBeUndefined();
     expect(api.markChangelogSeen).toHaveBeenCalledOnce();
@@ -477,6 +488,11 @@ it('shows app information and opens only the supplied Discord link on a user cli
   api.openSupport.mockResolvedValue(undefined);
   const view = await settings(); await view.get('#settings-tab-about').trigger('click');
   expect(view.get('.about-app').text()).toContain('Nicolayka');
+  const licenses=view.get('.component-licenses');
+  expect(licenses.attributes('open')).toBeUndefined();
+  expect(licenses.get('summary').text()).toBe('Компоненты и лицензии');
+  expect(licenses.findAll('.settings-group-body > details')).toHaveLength(2);
+  expect(view.get('.about-app > .update-notice').element.nextElementSibling).toBe(licenses.element);
   expect(view.get('.about-app').text()).toContain('0.2.3');
   expect(view.get('.about-app a[href="https://discord.gg/9kdv7sntmn"]').attributes('href')).toBe('https://discord.gg/9kdv7sntmn');
   expect(api.openSupport).not.toHaveBeenCalled();

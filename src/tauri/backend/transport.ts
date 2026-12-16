@@ -1,3 +1,4 @@
+import {bridgeWriter} from './bridge-writer';
 import fs from 'node:fs';
 import readline from 'node:readline';
 import { EventEmitter } from 'node:events';
@@ -23,7 +24,7 @@ export function native<T = unknown>(op: string, args: unknown = {}): T {
   if (reply.error) throw new Error(reply.error);
   return reply.result as T;
 }
-export function send(value: unknown): void { process.stdout.write(JSON.stringify(value) + '\n'); }
+export const send=bridgeWriter(process.stdout,error=>{const code=(error as NodeJS.ErrnoException).code;if(code==='EPIPE'||code==='ERR_STREAM_DESTROYED')process.exit(0);console.error('Application bridge failed:',error.message);process.exit(1);});
 // Stdout is reserved for framed application messages.
 console.log = (...args) => console.error(...args);
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });

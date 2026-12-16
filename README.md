@@ -6,7 +6,7 @@
   <a href="https://github.com/Nicolayka/Exile-Compass/actions/workflows/ci.yml"><img src="https://github.com/Nicolayka/Exile-Compass/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI Windows"></a>
   <img src="https://img.shields.io/badge/OS-Windows_x64_%7C_x86-0078D4" alt="Windows x64 and x86">
   <img src="https://img.shields.io/badge/Game-Path_of_Exile_2-b69a62" alt="Path of Exile 2">
-  <img src="https://img.shields.io/badge/Version-0.1.5-35b8ba" alt="Version 0.1.5">
+  <img src="https://img.shields.io/badge/Version-0.1.6-35b8ba" alt="Version 0.1.6">
   <img src="https://img.shields.io/badge/Tauri_%2B_Vue-2_%7C_3-42b883" alt="Tauri 2 and Vue 3">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT license"></a>
   <a href="https://discord.gg/9kdv7sntmn"><img src="https://img.shields.io/badge/Discord-Community-5865F2" alt="Discord community"></a>
@@ -14,13 +14,41 @@
 
 # Exile Compass — оверлей для Path of Exile 2 (PoE 2)
 
-[Русский](#русский) · [English](#english)
+<p align="center">
+  <a href="#русский"><b>🇷🇺 Русский</b></a>&nbsp; · &nbsp;
+  <a href="#english"><b>🇬🇧 English</b></a>&nbsp; · &nbsp;
+  <a href="#screenshots"><b>🖼 Скриншоты / Screenshots</b></a>
+</p>
 
 ## Русский
 
+Для сканера Сехем можно выбрать два угла карты, поправить рамку мышью или числами и подтвердить область: следующие снимки содержат только эту область. Комнаты с золотыми, сиреневыми и серыми рамками и золотые переходы распознаются автоматически; результат и кнопка переноса комнат показаны над картой; область сохраняется общей кнопкой настроек. Для распознавания рамок автоматически выравнивается локальный контраст и подавляется мелкая текстура; исходный снимок не меняется.
+
+В настройках Сехем можно включить открытие планировщика при первом появлении карты: требуется чтение журнала, заголовок карты проверяется локально на экране. Карточка открывается один раз за посещение, без переключения фокуса.
+
+В карточке Сехем комнаты разделены на компактные блоки со значками действий и подсказками. Схема сохраняет расположение комнат со снимка, включая смещение рядов и пустые места. В Сехем добавлен каталог проклятий, благословений, обетов и наград с игровыми описаниями на русском и английском: эффекты выбираются вручную, сканирование текста подсказок пока не выполняется. До переноса схемы можно добавлять, переносить и удалять связи на снимке с привязкой к комнатам и отменой действий.
+
+При сканировании этажа Сехем настройки временно скрываются, а оверлей показывает отсчёт 3 секунды; после снимка настройки возвращаются. Улучшена обработка крупных снимков и ошибок связи со служебным процессом.
+
+Торговля принимает запросы с отдельной ценой вещи, общей договорной ценой вкладки и ценой на выкуп. Запросы без суммы показываются с пометкой «Цена не указана»; координаты предмета сохраняются.
+
+При выключенном «Не беспокоить» входящие и исходящие торговые запросы автоматически показывают окно торговли. «Не беспокоить» отключает всплытие и звук.
+
+Повторные одинаковые исходящие торговые запросы обновляют время существующей карточки без дублирования.
+
+Торговые запросы распознаются на русском, английском, немецком, французском, испанском, португальском, корейском, японском, тайском и китайском (традиционном и упрощённом). Стандартные ответы подбираются по языку сообщения; язык интерфейса остаётся независимым.
+
+Торговая очередь читает журнал игры: некоторые сообщения корейского клиента могут в нём отсутствовать. Проверяйте также игровой чат; сам алфавит никнейма не является ограничением.
+
+В «О приложении» показано «Количество установок оверлея — более …»: округлённый счётчик скачиваний EXE всех версий из релизов GitHub.
+
+Источники и лицензии сторонних компонентов доступны в свёрнутом блоке под обновлениями в «О приложении».
+
+Текущая версия приложения видна в заголовке окна и рядом с названием в настройках. Уведомление об обновлении следует стилю настроек, а поверх игры — стилю уведомления о запуске.
+
 Exile Compass (ранее MarketRitual) — бесплатный оверлей для PoE 2 на Windows x64 и x86. Помогает торговать, проходить кампанию и планировать эндгейм.
 
-- Сехем, Хаос, Ритуал и Экспедиция доступны отдельными подвкладками внутри «Кампания и фарм → Эндгейм», без сворачивания содержимого.
+- Сехем, Хаос, Ритуал и Экспедиция доступны отдельными подвкладками внутри «Кампания и фарм → Эндгейм», без сворачивания содержимого и повторяющихся названий вкладок.
 - Оружейные типы разделены: одноручные и двуручные булавы, мечи, топоры, самострелы, ловушки и другие классы не объединяются в общее правило «Оружие».
 - Быстрое открытие недавно редактированных фильтров: дата изменения, последние сохранения и восстановление правил без поиска файла вручную.
 - Редактор фильтра разделён на три вкладки: «Фильтр», «Правила», «Проверка и сохранение». Есть общий поиск правил, панель добавления по предмету или вручную, итог условия и предпросмотр перед экспортом.
@@ -79,7 +107,7 @@ Exile Compass (ранее MarketRitual) — бесплатный оверлей 
 - В прайс-чеке нажмите «Осквернено», чтобы искать только осквернённые предметы.
 - Маршрут Сехем можно открыть отдельной карточкой в игре, перемещать и закреплять. Доступны наборы реликвий с суммой бонусов и сравнением.
 - Помощник испытания Хаоса распознаёт варианты осложнений, подсвечивает заданные опасные свойства и ведёт список выбранных осложнений.
-- Планировщик испытания Сехем считывает комнаты и переходы с открытой карты после калибровки. Схему можно проверить, поправить и построить маршрут по риску и награде.
+- Планировщик испытания Сехем автоматически считывает комнаты и золотые переходы внутри выбранной области карты; ручная калибровка остаётся запасным способом. Схему можно проверить, поправить и построить маршрут по риску и награде.
 
 - Маршрут кампании показывает следующую сюжетную локацию и награды без подтверждения в посещённых областях.
 - В группе «Эндгейм» можно сохранить и найти реликвии Сехем по их свойствам. Карточка Атласа по Shift + F9 показывает босса, схему и среднее время визита для 128 карт Атласа PoE 2 1.0.
@@ -92,11 +120,22 @@ Exile Compass (ранее MarketRitual) — бесплатный оверлей 
 
 <a id="screenshots"></a>
 
+<a id="screenshots"></a>
+
 ## Скриншоты / Screenshots
 
 Текущий интерфейс с демонстрационными предметами, именами и ценами. Нажмите на миниатюру, чтобы открыть полный снимок.
 
 Current interface with sample items, names and prices. Click a thumbnail to open the full image.
+
+**Новое в 0.1.6 / New in 0.1.6**
+
+<table>
+<tr>
+<td align="center" width="50%"><a href="assets/readme/gallery-sekhema-016.png"><img src="assets/readme/gallery-sekhema-016.png" width="360" height="270" alt="Сехем 0.1.6: расположение комнат со снимка и игровые описания"></a><br><b>Планировщик Сехем</b><br>Расположение комнат как на снимке, игровые награды и действия со значками.<br><b>Sekhema planner</b><br>Captured room positions, game reward descriptions and icon actions.</td>
+<td align="center" width="50%"><a href="assets/readme/gallery-effects-016.png"><img src="assets/readme/gallery-effects-016.png" width="360" height="270" alt="Каталог проклятий, благословений, наград и обетов Сехем с поиском"></a><br><b>Награды и эффекты</b><br>Поиск по названию и описанию; несколько наград, проклятий и благословений для комнаты.<br><b>Rewards and effects</b><br>Search names and descriptions; select multiple rewards, Afflictions and Boons.</td>
+</tr>
+</table>
 
 **Прайс-чек, сравнение и торговля / Price check, comparison and trading**
 
@@ -116,7 +155,7 @@ Current interface with sample items, names and prices. Click a thumbnail to open
 <td align="center" width="50%"><a href="assets/readme/gallery-comparison.png"><img src="assets/readme/gallery-comparison.png" width="360" height="270" alt="Сравнение своего предмета с объявлением и разница характеристик"></a><br><b>Сравнение предметов</b><br>Характеристики рядом и разница значений. Окно можно перемещать.<br><b>Item comparison</b><br>Compare properties and differences side by side in a movable window.</td>
 </tr>
 <tr>
-<td align="center"><a href="assets/readme/gallery-trade.png"><img src="assets/readme/gallery-trade.png" width="360" height="270" alt="Торговый запрос с быстрыми действиями и выбором языка ответа"></a><br><b>Торговые запросы</b><br>Очередь покупателей, быстрые ответы, язык сообщения и подсветка в тайнике.<br><b>Trade requests</b><br>Buyer queue, quick replies, reply language and stash highlighting.</td>
+<td align="center"><a href="assets/readme/gallery-trade-016.png"><img src="assets/readme/gallery-trade-016.png" width="360" height="270" alt="Торговый запрос с быстрыми действиями и выбором языка ответа"></a><br><b>Торговые запросы</b><br>Очередь покупателей, быстрые ответы, язык сообщения и подсветка в тайнике.<br><b>Trade requests</b><br>Buyer queue, quick replies, reply language and stash highlighting.</td>
 <td align="center"><a href="assets/readme/gallery-settings.png"><img src="assets/readme/gallery-settings.png" width="360" height="270" alt="Параметры приложения: вертикальные вкладки, язык, сочетание клавиш и запуск с игрой"></a><br><b>Параметры</b><br>Язык, запись сочетаний клавиш, прайс-чек, тайник и запуск вместе с игрой.<br><b>Settings</b><br>Language, shortcut recording, price checks, stash and game startup.</td>
 </tr>
 <tr>
@@ -142,7 +181,7 @@ Current interface with sample items, names and prices. Click a thumbnail to open
 
 <table><tr>
 <td width="33%" align="center"><a href="assets/readme/gallery-atlas.png"><img src="assets/readme/gallery-atlas.png" width="300" height="225" alt="Карточка Атласа / Atlas map card"></a><br>Атлас — босс, планировка и время визита.<br>Atlas — boss, layout and visit time.</td>
-<td width="33%" align="center"><a href="assets/readme/gallery-sekhemas.png"><img src="assets/readme/gallery-sekhemas.png" width="300" height="225" alt="Маршрут Сехем / Sekhemas route"></a><br>Схема маршрута Сехем.<br>Sekhemas route planner.</td>
+<td width="33%" align="center"><a href="assets/readme/gallery-sekhema-016.png"><img src="assets/readme/gallery-sekhema-016.png" width="300" height="225" alt="Маршрут Сехем / Sekhemas route"></a><br>Схема маршрута Сехем.<br>Sekhemas route planner.</td>
 <td width="33%" align="center"><a href="assets/readme/gallery-chaos.png"><img src="assets/readme/gallery-chaos.png" width="300" height="225" alt="Помощник Хаоса / Chaos helper"></a><br>Осложнения испытания Хаоса.<br>Trial of Chaos tribulations.</td>
 </tr></table>
 
@@ -178,6 +217,30 @@ npm start
 Игровые изображения и материалы принадлежат Grinding Gear Games.
 
 ## English
+
+Trade requests support per-item prices, tab-wide negotiable prices and tab-wide buyout prices. Requests without an amount display “Price not specified” and retain stash coordinates.
+
+Select two corners of the Sekhema map, adjust its frame with the mouse or numeric fields, and confirm to capture only that area on subsequent scans. Gold, purple and gray room frames and golden connections are detected automatically; results and the transfer button appear above the map; save settings to retain the selected area. Room detection uses local contrast normalization and texture suppression without changing the original capture.
+
+Sekhema settings can automatically open the planner when the map first appears. Log reading is required; the map title is checked locally on screen. The card opens once per visit without taking focus.
+
+The Sekhema card groups rooms into compact blocks with labelled icon actions. Its map preserves captured room positions, including staggered rows and gaps. Sekhema includes a searchable catalog of Afflictions, Boons, Pledges and rewards with Russian and English game descriptions. Effects are selected manually; room-tooltip text is not scanned yet. Before transferring the map, add, move or delete connections with room-center snapping and undo.
+
+Sekhema floor capture temporarily hides settings and shows a three-second countdown, then restores settings after capture. Large screenshot responses and service disconnections are handled more reliably.
+
+Incoming and outgoing trade requests automatically show the trade window when Do Not Disturb is off. DND disables automatic popups and sounds.
+
+Identical outgoing trade requests refresh the existing card timestamp instead of creating duplicate cards.
+
+Trade requests support Russian, English, German, French, Spanish, Portuguese, Korean, Japanese, Thai and Traditional/Simplified Chinese. Built-in replies follow the message language independently of the app language.
+
+The trade queue reads the game log; some Korean-client messages may be absent from it. Check in-game chat as well. Nickname characters alone are not a restriction.
+
+About shows a rounded overlay installation estimate based on EXE downloads across all GitHub releases.
+
+Third-party sources and licenses are grouped below updates in a collapsed About section.
+
+The running app version appears in the window title and beside the name in settings. Update notifications match settings in the app and the startup toast in game.
 
 Exile Compass (formerly MarketRitual) is a free Path of Exile 2 overlay for Windows x64 and x86. It includes in-game trading tools, a campaign guide and endgame tools.
 
@@ -238,7 +301,7 @@ Exile Compass (formerly MarketRitual) is a free Path of Exile 2 overlay for Wind
 - An automatic visit journal with time in each area and events from the game log.
 - Set dangerous waystone modifiers under Campaign and Farming. Price Check highlights matches above the waystone’s stats.
 - Select Corrupted in Price Check to search for corrupted items only.
-- Scan a Trial of the Sekhemas floor map after calibration. Review and edit the detected rooms and connections, then plan a route based on risk and rewards.
+- Automatically scan rooms and golden connections within the selected Trial of the Sekhemas map area; manual calibration remains available. Review and edit the detected rooms and connections, then plan a route based on risk and rewards.
 
 - The campaign guide shows the next story area and unconfirmed rewards in visited areas.
 - In Endgame, save Sekhemas relics and search their modifiers. Press Shift + F9 to see a supported Atlas map’s boss, schematic and average visit time.

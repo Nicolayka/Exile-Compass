@@ -484,17 +484,10 @@ fn start_backend(app: &tauri::AppHandle) -> Result<(), String> {
     std::thread::spawn(move || {
         let mut reader = BufReader::new(stdout);
         loop {
-            let mut line = Vec::new();
-            match Read::by_ref(&mut reader)
-                .take(4_000_001)
-                .read_until(b'\n', &mut line)
-            {
-                Ok(0) | Err(_) => break,
-                _ => {}
-            }
-            if line.len() > 4_000_000 {
-                break;
-            }
+            let line = match read_service_line(&mut reader) {
+                Ok(Some(line)) => line,
+                _ => break,
+            };
             let Ok(value) = serde_json::from_slice::<Value>(&line) else {
                 continue;
             };
@@ -574,6 +567,14 @@ fn start_backend(app: &tauri::AppHandle) -> Result<(), String> {
     });
     Ok(())
 }
+// Screenshot answers can exceed 4 MB; retain a bounded 8 MB frame limit.
+fn read_service_line<R: BufRead>(reader: &mut R) -> Result<Option<Vec<u8>>, String> {
+    let mut line = Vec::new();
+    let count = Read::by_ref(reader).take(8_000_001).read_until(b'\n', &mut line).map_err(|e| e.to_string())?;
+    if count == 0 { return Ok(None); }
+    if line.len() > 8_000_000 || !line.ends_with(b"\n") { return Err("Service frame exceeds limit or is incomplete".into()); }
+    Ok(Some(line))
+}
 fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--watch-game")) {
         let skip_current_game =
@@ -643,6 +644,9 @@ fn main() {
             }
         })
         .setup(|app| {
+            if let Some(window) = app.get_webview_window("settings") {
+                window.set_title(&format!("Exile Compass | v. {}", app.package_info().version))?;
+            }
             use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
             let settings = MenuItem::with_id(app, "settings", "Параметры", true, None::<&str>)?;
@@ -732,6 +736,21 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn screenshot_response_above_four_megabytes_is_supported() {
+        let answer=json!({"kind":"answer","result":"A".repeat(4_500_000)}).to_string()+"\n";
+        let mut reader=std::io::Cursor::new(answer.as_bytes());
+        let line=read_service_line(&mut reader).unwrap().unwrap();
+        let value:Value=serde_json::from_slice(&line).unwrap();
+        assert_eq!(value["result"].as_str().unwrap().len(),4_500_000);
+        assert!(read_service_line(&mut reader).unwrap().is_none());
+    }
+    #[test]
+    fn oversized_service_frames_remain_rejected() {
+        let mut reader=std::io::Cursor::new(vec![b'A';8_000_001]);
+        assert!(read_service_line(&mut reader).is_err());
+    }
+
     #[test]
     fn hit_regions_are_bounded() {
         assert!(Rect {

@@ -1,3 +1,4 @@
+import {normalizeTradeLanguage} from '../../platform/client-log/trade-languages';
 import { parseLeagues, type League } from './leagues';
 import { parseStatCatalog, type StatCatalog } from './stat-catalog';
 import { parseBaseCatalog, type BaseCatalog } from './base-catalog';
@@ -82,7 +83,7 @@ export function parseListings(payload: unknown, lang: Lang = 'ru'): TradeListing
           : { amount: num(price.amount) ?? 0, currency: str(price.currency) ?? '' },
       account: account.name ? {
         name: String(account.name),
-        ...(/^(ru|en)(?:[-_]|$)/iu.test(String(account.language ?? '')) ? { language: String(account.language).slice(0, 2).toLowerCase() as Lang } : {}),
+        ...(normalizeTradeLanguage(account.language) ? {language:normalizeTradeLanguage(account.language)} : {}),
         // Trade returns an object (league/AFK metadata) for an online account.
         online: account.online === true || (
           account.online !== null && typeof account.online === 'object' && !Array.isArray(account.online)

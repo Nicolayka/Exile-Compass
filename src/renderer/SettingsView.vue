@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DownloadCount from './DownloadCount.vue';
 import MechanicHelp from './MechanicHelp.vue';
 import type {TutorialTopic} from './tutorials';
 import NeverSinkNotice from './NeverSinkNotice.vue';
@@ -430,7 +431,7 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
 <template>
   <div ref="settingsRoot" class="settings settings-shell" :data-language="lang">
     <aside class="settings-sidebar">
-      <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" /><span>{{ t('app.title') }}</span><small>{{ acceleratorLabel(form.openSettingsHotkey) }}</small></div>
+      <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" /><span>{{ t('app.title') }} <span class="settings-brand-version">| v. {{ appVersion }}</span></span><small>{{ acceleratorLabel(form.openSettingsHotkey) }}</small></div>
       <nav class="settings-nav" role="tablist" aria-orientation="vertical" :aria-label="t('settings.title')">
         <button v-for="tab in settingsTabs" :id="'settings-tab-' + tab" :key="tab" role="tab" :aria-controls="'settings-panel-' + tab" :aria-selected="activeSidebar === tab" :tabindex="activeSidebar === tab ? 0 : -1" :class="{ active: activeSidebar === tab }" @click="activeTab = tab" @keydown="onTabKey($event, tab)">{{ t('settings.tab.' + tab) }}</button>
       </nav>
@@ -551,7 +552,7 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
             </div>
             <div v-show="subtabSelections.campaign === 'endgame'" class="campaign-settings-group" role="group" aria-labelledby="campaign-group-endgame">
               <h2 v-show="endgameTab === 'endgame'" id="campaign-group-endgame">{{ t('settings.campaignGroup.endgame') }}</h2>
-              <EndgameTools v-model="form.endgame" :section="endgameTab" :t="t" />
+              <EndgameTools v-model="form.endgame" :section="endgameTab" :language="campaignLanguage" :t="t" />
             </div>
           </section>
           <section v-else-if="activeTab === 'tools'" class="campaign-settings">
@@ -637,12 +638,13 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
               <dt>{{ t('about.developer') }}</dt><dd>Nicolayka</dd>
               <dt>{{ t('about.version') }}</dt><dd>{{ appVersion }}</dd>
               <dt>{{ t('about.license') }}</dt><dd>MIT</dd>
+              <dt>{{t('about.downloads')}}</dt><dd><DownloadCount :t="t" :language="lang" /></dd>
             </dl>
-            <h3>{{t('thirdParty.title')}}</h3><NeverSinkNotice :t="t" /><PathOfFilterNotice :t="t" />
             <h3>{{ t('about.community') }}</h3>
             <a href="https://discord.gg/9kdv7sntmn" @click.prevent="openSupport">Discord · discord.gg/9kdv7sntmn</a>
             <p v-if="supportError" class="status warn" role="alert">{{ supportError }}</p>
             <UpdateNotice :t="t" />
+            <details class="settings-group component-licenses"><summary>{{t('thirdParty.title')}}</summary><div class="settings-group-body"><NeverSinkNotice :t="t" /><PathOfFilterNotice :t="t" /></div></details>
           </section>
           <section v-else-if="activeTab === 'changelog'" class="settings-changelog">
             <article class="upcoming-changes"><h3>{{t('changelog.upcoming')}}</h3><ul><li v-for="entry in [...upcomingChanges[lang].added,...upcomingChanges[lang].changed]" :key="entry">{{entry}}</li></ul></article>
@@ -658,6 +660,7 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
           </section>
           <section v-else-if="activeTab === 'trading'">
             <h2>{{ t('settings.section.trading') }}</h2><p class="status">{{ t('settings.tradingHint') }}</p>
+            <p class="tool-description trade-log-warning">{{t('settings.tradingLogWarning')}}</p>
             <label class="check"><input v-model="form.doNotDisturb" type="checkbox" />{{ t('settings.dnd') }}</label>
             <label class="check"><input v-model="form.soundEnabled" type="checkbox" />{{ t('settings.tradeSound') }}</label>
             <label>{{ t('settings.soundPreset') }}<select v-model="form.soundPreset" @change="playNotificationSound(form.soundVolume, form.soundPreset)"><option v-for="preset in notificationSounds" :key="preset" :value="preset">{{ t('settings.soundPreset.' + preset) }}</option></select></label>

@@ -21,6 +21,13 @@ async function render(overrides: Partial<TradeState> = {}): Promise<string> {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('trade card rendering without desktop access', () => {
+  it('displays an unpriced request without a zero price or currency icon and merges repeats',async()=>{
+    const text='@От кого Buyer: Здравствуйте, хочу купить у вас Властный Сапфир взаимодействия в лиге Test (секция "Самоцветы"; позиция: 24 столбец, 2 ряд)';
+    const event=parseTradeRequest(text)!;expect(event).not.toBeNull();
+    const book=new OfferBook();book.ingest(event,'a',1000);book.ingest(event,'b',2000);
+    expect(book.snapshot().active).toHaveLength(1);expect(book.snapshot().active[0]?.repeats).toBe(2);
+    const html=await render({...book.snapshot(),logStatus:'reading'});expect(html).toContain('Цена не указана');expect(html).toContain('Самоцветы');expect(html).toContain('24');expect(html).not.toContain('currency-icon');
+  });
   it('explains why the queue is empty when log access is disabled', async () => {
     const html = await render();
     expect(html).toContain('Приём запросов выключен');

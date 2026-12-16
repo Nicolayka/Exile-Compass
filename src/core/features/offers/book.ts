@@ -1,14 +1,14 @@
 import type { ReceivedWhisperEvent, SentWhisperEvent, TradeRequestEvent } from '../../platform/client-log/trade-line';
 import { validReplyLanguage, type ReplyLanguageMode } from './reply-language';
 import type { ItemTooltip } from '../price-check/tooltip';
-import type { Lang } from '../../../shared/types';
+import type {TradeLanguage} from '../../platform/client-log/trade-languages';
 
 export type Offer = Omit<TradeRequestEvent, 'raw'> & {
   id: string; receivedAt: number; lastReceivedAt: number; repeats: number;
   status: 'pending' | 'sold' | 'dismissed' | 'overflow'; closedAt?: number;
   replyLanguage?: ReplyLanguageMode;
 };
-export type SentWhisper = Omit<SentWhisperEvent, 'text'> & { id: string; sentAt: number; tooltip?: ItemTooltip; sellerLanguage?: Lang };
+export type SentWhisper = Omit<SentWhisperEvent, 'text'> & { id: string; sentAt: number; tooltip?: ItemTooltip; sellerLanguage?: TradeLanguage };
 export type ReceivedWhisper = ReceivedWhisperEvent & { id: string; receivedAt: number };
 export type OfferSnapshot = { active: Offer[]; history: Offer[]; outgoing: SentWhisper[]; incomingMessages?: ReceivedWhisper[]; selectedId: string | null; overflow: number };
 
@@ -16,17 +16,17 @@ export type OfferSnapshot = { active: Offer[]; history: Offer[]; outgoing: SentW
 export class OfferBook {
   private active: Offer[] = [];
   private history: Offer[] = [];
-  private outgoing: (SentWhisper & { text: string; sourceKey: string })[] = [];
+  private outgoing: (SentWhisper & { text: string; sourceKey: string; sourceKeys: string[] })[] = [];
   private incomingMessages: ReceivedWhisper[] = [];
   private outgoingKeys = new Set<string>();
-  private listingPreviews = new Map<string, { tooltip?: ItemTooltip; language?: Lang }>();
+  private listingPreviews = new Map<string, { tooltip?: ItemTooltip; language?: TradeLanguage }>();
   private selectedId: string | null = null;
   private seen = new Set<string>();
   private nextId = 1;
   private overflow = 0;
   constructor(private readonly limit = 100, private readonly historyLimit = 200) {}
 
-  rememberListingPreview(whisper: string, tooltip: ItemTooltip, language?: Lang): void {
+  rememberListingPreview(whisper: string, tooltip: ItemTooltip, language?: TradeLanguage): void {
     const match = /^@([^\s]+)\s+([^\r\n]+)$/u.exec(whisper);
     if (!match || (!tooltip.lines.length && !language)) return;
     const key = this.previewKey(match[1]!, match[2]!);
@@ -42,7 +42,15 @@ export class OfferBook {
     this.outgoingKeys.add(sourceKey);
     if (this.outgoingKeys.size > 2000) this.outgoingKeys.delete(this.outgoingKeys.values().next().value!);
     const listing = this.listingPreviews.get(this.previewKey(event.recipient, event.text));
-    this.outgoing.unshift({ ...event, sourceKey, sentAt, id: `sent-${this.nextId++}`, tooltip: listing?.tooltip, sellerLanguage: listing?.language });
+    const key=this.previewKey(event.recipient,event.text);
+    const existing=this.outgoing.find(entry=>this.previewKey(entry.recipient,entry.text)===key);
+    if(existing){
+      existing.sourceKeys.push(sourceKey);
+      if(existing.sourceKeys.length>2000)existing.sourceKeys.shift();
+      if(sentAt>=existing.sentAt){existing.sentAt=sentAt;existing.sourceKey=sourceKey;existing.text=event.text;}
+      if(listing?.tooltip)existing.tooltip=listing.tooltip;
+      if(listing?.language)existing.sellerLanguage=listing.language;
+    } else this.outgoing.unshift({ ...event, sourceKey, sourceKeys:[sourceKey], sentAt, id: `sent-${this.nextId++}`, tooltip: listing?.tooltip, sellerLanguage: listing?.language });
     this.outgoing.sort((a, b) => b.sentAt - a.sentAt);
     this.outgoing.length = Math.min(this.outgoing.length, this.historyLimit);
     return true;
@@ -57,14 +65,14 @@ export class OfferBook {
     return this.active.find(entry => entry.id === id)?.buyer ?? this.history.find(entry => entry.id === id)?.buyer
       ?? this.outgoing.find(entry => entry.id === id)?.recipient ?? this.incomingMessages.find(entry => entry.id === id)?.sender;
   }
-  sentRequest(id: string): (SentWhisperEvent & { sellerLanguage?: Lang }) | undefined {
+  sentRequest(id: string): (SentWhisperEvent & { sellerLanguage?: TradeLanguage }) | undefined {
     const entry = this.outgoing.find(message => message.id === id);
-    return entry && { recipient: entry.recipient, text: entry.text, item: entry.item, amount: entry.amount, currency: entry.currency, sellerLanguage: entry.sellerLanguage };
+    return entry && { recipient: entry.recipient, text: entry.text, item: entry.item, amount: entry.amount, currency: entry.currency, priceUnspecified:entry.priceUnspecified, sellerLanguage: entry.sellerLanguage };
   }
   remove(id: string, rememberOutgoingDeletion: (key: string) => void): boolean {
     const outgoing = this.outgoing.findIndex(entry => entry.id === id);
     if (outgoing >= 0) {
-      rememberOutgoingDeletion(this.outgoing[outgoing]!.sourceKey);
+      for(const key of this.outgoing[outgoing]!.sourceKeys)rememberOutgoingDeletion(key);
       this.outgoing.splice(outgoing, 1);
       return true;
     }
@@ -123,5 +131,5 @@ export class OfferBook {
     if (this.selectedId === id) this.selectedId = this.active[0]?.id ?? null;
     return true;
   }
-  snapshot(): OfferSnapshot { return { active: this.active.map(offer => ({ ...offer })), history: this.history.map(offer => ({ ...offer })), outgoing: this.outgoing.map(({ sourceKey: _key, text: _text, ...message }) => message), incomingMessages: this.incomingMessages.map(message => ({ ...message })), selectedId: this.selectedId, overflow: this.overflow }; }
+  snapshot(): OfferSnapshot { return { active: this.active.map(offer => ({ ...offer })), history: this.history.map(offer => ({ ...offer })), outgoing: this.outgoing.map(({ sourceKey: _key, sourceKeys: _keys, text: _text, ...message }) => message), incomingMessages: this.incomingMessages.map(message => ({ ...message })), selectedId: this.selectedId, overflow: this.overflow }; }
 }

@@ -1,5 +1,5 @@
 import { parseClientLine } from './line';
-import type { Lang } from '../../../shared/types';
+import {localizedTrade,incomingWhisperPrefixes,outgoingWhisperPrefixes,type TradeLanguage} from './trade-languages';
 /**
  * Разбор строки входящего торгового запроса из лога клиента (F-20).
  *
@@ -18,6 +18,8 @@ export type TradeRequestEvent = {
   /** Название предмета так, как его видит покупатель, включая префикс качества. */
   item: string;
   amount: number;
+  /** Amount/currency are not supplied by this whisper; zero is not a quoted price. */
+  priceUnspecified?: true;
   currency: string;
   league: string;
   /** Имя секции тайника продавца — совпадает с listing.stash.name из API сайта торговли. */
@@ -26,10 +28,10 @@ export type TradeRequestEvent = {
   column: number;
   row: number;
   raw: string;
-  requestLanguage?: Lang | null;
+  requestLanguage?: TradeLanguage | null;
 };
 
-type TradePrice = Pick<TradeRequestEvent, 'item' | 'amount' | 'currency'>;
+type TradePrice = Pick<TradeRequestEvent, 'item' | 'amount' | 'currency' | 'requestLanguage' | 'priceUnspecified'>;
 export type SentWhisperEvent = TradePrice & { recipient: string; text: string };
 export type ReceivedWhisperEvent = TradePrice & { sender: string };
 
@@ -49,8 +51,7 @@ function parseWhisper(line: string, direction: 'sent' | 'received'): { player: s
   if (line.length > 8192) return null;
   const parsed = parseClientLine(line);
   if (parsed && parsed.level !== 'INFO') return null;
-  const pattern = direction === 'sent' ? /^@(?:Кому|To)\s+([^:\r\n]+):\s+([^\r\n]+)$/iu
-    : /^@(?:От кого|From)\s+([^:\r\n]+):\s+([^\r\n]+)$/iu;
+  const pattern = new RegExp('^@(?:'+(direction==='sent'?outgoingWhisperPrefixes:incomingWhisperPrefixes)+')\\s+([^:\\r\\n]+):\\s+([^\\r\\n]+)$','iu');
   const match = pattern.exec(parsed?.message ?? line);
   if (!match) return null;
   const player = match[1]!.trim().replace(/^<[^>]+>\s*/u, '');
@@ -58,61 +59,25 @@ function parseWhisper(line: string, direction: 'sent' | 'received'): { player: s
   return player && player.length <= 120 && !/[\r\n\t/@]/u.test(player) && text ? { player, text } : null;
 }
 
-const PATTERNS: Array<{ language: Lang; pattern: RegExp }> = [
-  { language: 'ru', pattern: /^.*?купить у вас\s+(.+?)\s+за\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+в лиге\s+(.+?)\s*\(секция\s+"([^"]+)"\s*;\s*позиция:\s*(\d+)\s+столбец,\s*(\d+)\s+ряд\)/i },
-  { language: 'en', pattern: /^(?:Hi|Hello),?\s+I would like to buy your\s+(.+?)\s+listed for\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+in\s+(.+?)\s*\(stash tab\s+"([^"]+)"\s*;\s*position:\s*left\s+(\d+),\s*top\s+(\d+)\)/i },
-];
-
-const TRADE_WITHOUT_COORDINATES = [
-  /^(?:Hi|Hello),?\s+I would like to buy your\s+(.+?)\s+listed for\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+in\s+.+$/iu,
-  /^(?:Здравствуйте|Привет),?\s+хочу купить у вас\s+(.+?)\s+за\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+в лиге\s+.+$/iu,
-];
-
-function priceFromMatch(match: RegExpExecArray): TradePrice | null {
-  const [, item, amount, currency] = match;
-  if (!item || item.length > 512 || !amount || !currency || currency.length > 40) return null;
-  const price = Number(amount.replace(',', '.'));
-  return Number.isFinite(price) && price > 0 ? { item: item.trim(), amount: price, currency } : null;
+function parseTradePrice(text:string):TradePrice|null {
+ const match=localizedTrade(text);if(!match)return null;
+ if(!match.amount&&!match.currency){
+  const location=match.location;
+  if(!location?.section||location.section.length>200||match.item.length>512||match.league.length>200||/\s(?:listed for|(?:not\s+)?priced at|за)\s/iu.test(match.item)||
+    ![Number(location.column),Number(location.row)].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=1000))return null;
+  return {item:match.item,amount:0,currency:'',priceUnspecified:true,requestLanguage:match.language};
+ }
+ const amount=Number(match.amount.replace(',','.'));
+ if(!Number.isFinite(amount)||amount<=0||match.item.length>512||match.currency.length>40)return null;
+ return {item:match.item,amount,currency:match.currency,requestLanguage:match.language};
 }
-
-function parseTradePrice(text: string): TradePrice | null {
-  for (const pattern of [...PATTERNS.map(entry => entry.pattern), ...TRADE_WITHOUT_COORDINATES]) {
-    const match = pattern.exec(text);
-    if (match) return priceFromMatch(match);
-  }
-  return null;
-}
-
-export function parseTradeRequest(line: string): TradeRequestEvent | null {
-  const incoming = parseWhisper(line, 'received');
-  if (!incoming) return null;
-  const buyer = incoming.player;
-  for (const { language, pattern } of PATTERNS) {
-    const match = pattern.exec(incoming.text);
-    if (!match) {
-      continue;
-    }
-
-    const [, , , , league, section, column, row] = match;
-    const price = priceFromMatch(match);
-    if (!price || !league || !section || section.length > 200 || league.length > 200) continue;
-    const col = Number(column);
-    const rowNumber = Number(row);
-    if (!Number.isSafeInteger(col) || !Number.isSafeInteger(rowNumber) || col < 1 || rowNumber < 1 || col > 1000 || rowNumber > 1000) continue;
-
-    return {
-      buyer,
-      ...price,
-      league: league.trim(),
-      section: section.trim(),
-      column: col,
-      row: rowNumber,
-      raw: line,
-      requestLanguage: language,
-    };
-  }
-
-  return null;
+export function parseTradeRequest(line:string):TradeRequestEvent|null {
+ const incoming=parseWhisper(line,'received');if(!incoming)return null;
+ const match=localizedTrade(incoming.text),price=parseTradePrice(incoming.text),location=match?.location;
+ if(!match||!price||!location||match.league.length>200||!location.section||location.section.length>200)return null;
+ const column=Number(location.column),row=Number(location.row);
+ if(!Number.isSafeInteger(column)||!Number.isSafeInteger(row)||column<1||row<1||column>1000||row>1000)return null;
+ return {buyer:incoming.player,...price,league:match.league,section:location.section.trim(),column,row,raw:line};
 }
 
 /**
@@ -120,5 +85,5 @@ export function parseTradeRequest(line: string): TradeRequestEvent | null {
  * шаблон дорогой, а сообщений в логе много.
  */
 export function looksLikeTradeRequest(line: string): boolean {
-  return /@(?:От кого|From)\s/i.test(line);
+  return new RegExp('@(?:'+incomingWhisperPrefixes+')\\s','iu').test(line);
 }

@@ -1,4 +1,4 @@
-﻿param([switch]$Check, [switch]$ReadAtlas)
+﻿param([switch]$Check, [switch]$ReadAtlas, [switch]$ReadTrialMap)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -97,7 +97,7 @@ while ($null -ne ($request = [Console]::ReadLine())) {
         try {
             $graphics.CopyFromScreen([int]$region.x, [int]$region.y, 0, 0, $bitmap.Size)
             if ([MarketRitualPauseWindow]::GetForegroundWindow() -ne $target) { [Console]::WriteLine('unknown'); continue }
-            if ($ReadAtlas) {
+            if ($ReadAtlas -or $ReadTrialMap) {
                 $lines = @(Read-GameText $bitmap)
                 if ([MarketRitualPauseWindow]::GetForegroundWindow() -ne $target) { [Console]::WriteLine('[]'); continue }
                 [Console]::WriteLine((ConvertTo-Json -InputObject $lines -Compress))

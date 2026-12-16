@@ -24,7 +24,7 @@ export function openSettingsWindow(bounds?: { x: number; y: number; width: numbe
     minWidth: 720,
     minHeight: 520,
     show: false,
-    title: 'Exile Compass — настройки',
+    title: `Exile Compass | v. ${app.getVersion()}`,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(app.getAppPath(), 'dist/main/preload.cjs'),

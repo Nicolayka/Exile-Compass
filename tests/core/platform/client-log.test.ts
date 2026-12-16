@@ -101,6 +101,10 @@ const REAL_LINE =
   '2026-12-13 00:31:08 23292281 3ef23181 [INFO Client 13712] @От кого Покупатель: Здравствуйте, хочу купить у вас Прохладный Гремящий скипетр за 999 exalted в лиге Conquerors of Wraeclast (секция "~price 10 exalted"; позиция: 1 столбец, 1 ряд)';
 
 describe('parseTradeRequest', () => {
+  it('accepts Korean and Chinese nicknames when the request exists in the log',()=>{
+    for(const buyer of ['한국상인','交易买家'])expect(parseTradeRequest(REAL_LINE.replace('Покупатель:',buyer+':'))).toMatchObject({buyer,amount:999,column:1,row:1});
+  });
+
   it('detects the request text independently of incoming chat prefix and nickname', () => {
     const english = 'Hi, I would like to buy your Iron Ring listed for 1.5 exalted in Standard (stash tab "Sale"; position: left 12, top 11)';
     for (const prefix of ['@От кого', '@From']) {

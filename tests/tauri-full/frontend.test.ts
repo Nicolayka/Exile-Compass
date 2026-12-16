@@ -44,3 +44,10 @@ it('unsubscribes saved search updates when their panel is closed', () => {
   native.callback!({ payload: { channel: IpcChannel.favoritesChanged, payload: [] } });
   expect(changed).toHaveBeenCalledOnce();
 });
+
+it('omits the optional map crop for the first scan instead of serializing undefined as null',async()=>{
+ native.invoke.mockClear();await window.marketRitual.captureTrialScreen!();
+ const full=JSON.parse(JSON.stringify(native.invoke.mock.calls[0]![1]));expect(full).toEqual({channel:IpcChannel.trialScreen,args:[]});
+ const area={left:.2,top:.1,width:.6,height:.8,aspect:2};native.invoke.mockClear();await window.marketRitual.captureTrialScreen!(area);
+ const cropped=JSON.parse(JSON.stringify(native.invoke.mock.calls[0]![1]));expect(cropped).toEqual({channel:IpcChannel.trialScreen,args:[area]});
+});

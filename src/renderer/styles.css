@@ -1155,3 +1155,29 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * {
 
 .comparison-body { flex: 1 1 auto; }
 .comparison-resize-grip { position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:2;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--muted) 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%); }
+
+.settings-brand-version { color:var(--muted);font-size:11px;font-weight:400;margin-left:4px; }
+
+/* Update cards follow settings sections; in-game updates share the startup toast surface. */
+.update-notice { display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px; }
+.update-notice--settings, .settings .about-app .update-notice--settings {
+ width:100%;margin:0 0 8px;padding:8px 10px;border:1px solid var(--control-border);border-radius:4px;background:var(--control-surface);box-shadow:none;
+}
+.update-notice > header { margin:0;padding:0 0 4px;border-bottom:1px solid var(--control-border);font-size:13px; }
+.update-notice > header strong { color:var(--control-text); }
+.update-notice > p { margin:0; }
+.update-notice .update-actions { display:flex;flex-wrap:wrap;gap:5px;margin:0; }
+.update-notice .update-actions > button, .about-app .update-notice .update-actions > button { min-height:26px;padding:3px 7px;font:400 12px/1.25 system-ui,'Segoe UI',sans-serif; }
+.update-notice--overlay { margin:0;padding:6px 10px;border:1px solid #816e4a;border-radius:4px;color:#e8dcc5;background:#171d23;box-shadow:none; }
+.update-notice--overlay > header { border:0;padding:0; }
+.update-notice--overlay > header strong { color:inherit; }
+.update-notice--overlay .tool-description { padding:0;border:0; }
+
+.about-app > .component-licenses { margin:0;border:1px solid var(--control-border);border-radius:4px; }
+.component-licenses > summary { padding:7px 9px;font-size:12px;cursor:pointer; }
+.component-licenses > .settings-group-body { padding:4px 9px; }
+.component-licenses > .settings-group-body > .settings-group { margin:0;border:0;border-radius:0; }
+.component-licenses > .settings-group-body > .settings-group + .settings-group { border-top:1px solid var(--control-border); }
+.component-licenses > .settings-group-body > .settings-group > summary { padding:6px 0;background:none!important; }
+
+.trade-log-warning { border-left-color:var(--warn);margin:4px 0 8px; }

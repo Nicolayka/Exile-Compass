@@ -24,11 +24,11 @@ onMounted(async () => {
 onBeforeUnmount(() => { alive = false; emit('visibility', false); if (props.overlay) void api.setInteractive(false); });
 </script>
 <template>
-  <section v-if="visible" class="update-notice" :class="{ card: compact, 'ornate-panel': true }" :aria-label="t('updates.title')" @mouseenter="overlay && api.setInteractive(true)" @mouseleave="overlay && api.setInteractive(false)">
-    <strong>{{ t(state?.status === 'available' ? 'updates.available' : 'updates.title', { version: state?.latestVersion ?? '' }) }}</strong>
-    <p v-if="state?.status === 'available'">{{ t('updates.hint') }}</p>
+  <section v-if="visible" class="update-notice" :class="overlay ? 'update-notice--overlay' : 'settings-group update-notice--settings'" :aria-label="t('updates.title')" @mouseenter="overlay && api.setInteractive(true)" @mouseleave="overlay && api.setInteractive(false)">
+    <header><strong>{{ t(state?.status === 'available' ? 'updates.available' : 'updates.title', { version: state?.latestVersion ?? '' }) }}</strong></header>
+    <p v-if="state?.status === 'available'" class="tool-description">{{ t('updates.hint') }}</p>
     <p v-else-if="!compact" class="status">{{ t(checking ? 'updates.checking' : state?.status === 'error' ? 'updates.error' : state?.status === 'unavailable' ? 'updates.unavailable' : state?.status === 'current' ? 'updates.current' : 'updates.idle') }}</p>
-    <div class="buttons">
+    <div class="buttons update-actions">
       <button v-if="state?.status === 'available'" @click="download">{{ t('updates.download') }}</button>
       <button v-if="!compact" :disabled="checking" @click="check">{{ t('updates.check') }}</button>
       <button v-else @click="dismissed = state?.latestVersion ?? ''">{{ t('updates.later') }}</button>

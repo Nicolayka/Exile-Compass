@@ -8,7 +8,7 @@ export async function captureTrialScreen(script: string, processId: number, boun
     '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script,
     '-GameProcessId', String(processId), '-Left', String(bounds.x), '-Top', String(bounds.y),
     '-Width', String(bounds.width), '-Height', String(bounds.height),
-  ], { windowsHide: true, timeout: 8000, maxBuffer: 3_000_000 });
+  ], { windowsHide: true, timeout: 15000, maxBuffer: 6_000_000 });
   const image = stdout.trim();
   if (!/^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(image)) throw new Error('No game image');
   return 'data:image/png;base64,' + image;

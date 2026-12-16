@@ -1,0 +1,5 @@
+import {expect,it} from 'vitest';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {publishDevService} from '../../scripts/dev-service-publish.mjs';
+it('publishes a complete service and leaves unchanged watch builds untouched',()=>{
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'exile-service-')),target=path.join(directory,'output/service.cjs'),staging=path.join(directory,'staging');
+ try{expect(publishDevService(target,'first',staging)).toBe(true);const before=fs.statSync(target).mtimeMs;expect(publishDevService(target,'first',staging)).toBe(false);expect(fs.statSync(target).mtimeMs).toBe(before);expect(publishDevService(target,'second',staging)).toBe(true);expect(fs.readFileSync(target,'utf8')).toBe('second');expect(fs.readdirSync(staging)).toEqual([]);}finally{for(const file of [target,...fs.readdirSync(staging).map(name=>path.join(staging,name))])if(fs.existsSync(file))fs.unlinkSync(file);fs.rmdirSync(staging);fs.rmdirSync(path.dirname(target));fs.rmdirSync(directory);}
+});

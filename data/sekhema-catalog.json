@@ -1,0 +1,1855 @@
+{
+  "updated": "2026-12-16",
+  "sources": [
+    "https://poe2db.tw/us/Trial_of_the_Sekhemas",
+    "https://poe2db.tw/ru/Trial_of_the_Sekhemas"
+  ],
+  "entries": [
+    {
+      "id": "boon:lustrous-lacquer",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Lustrous Lacquer",
+        "description": "You have 50% more Armour, Evasion and Energy Shield"
+      },
+      "ru": {
+        "name": "Сверкающий лак",
+        "description": "У вас на 50% больше брони, уклонения и энергетического щита"
+      }
+    },
+    {
+      "id": "boon:crystal-shard",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Crystal Shard",
+        "description": "The next Affliction you gain is converted into a random Minor Boon"
+      },
+      "ru": {
+        "name": "Хрустальный осколок",
+        "description": "Следующее полученное проклятие превратится в случайное малое благословение"
+      }
+    },
+    {
+      "id": "boon:sacred-mirror",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Sacred Mirror",
+        "description": "Keys you pick up are duplicated"
+      },
+      "ru": {
+        "name": "Священное зеркало",
+        "description": "Подобранные вами ключи дублируются"
+      }
+    },
+    {
+      "id": "boon:upward-path",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Upward Path",
+        "description": "Your Sacred Water found is increased by 10% on room completion\n(removed when you purchase something from the Merchant)"
+      },
+      "ru": {
+        "name": "Путь наверх",
+        "description": "Объём находимой вами святой воды увеличивается на 10% при завершении зала\n(пропадает при покупке чего-либо у торговца)"
+      }
+    },
+    {
+      "id": "boon:chipped-dice",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Chipped Dice",
+        "description": "The Merchant's Shop can be Rerolled"
+      },
+      "ru": {
+        "name": "Сколотые кости",
+        "description": "Ассортимент товаров торговца можно будет обновить"
+      }
+    },
+    {
+      "id": "boon:balbala-s-gift",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Balbala's Gift",
+        "description": "Your next purchase from the Merchant has no cost"
+      },
+      "ru": {
+        "name": "Дар Балбалы",
+        "description": "У вашей следующей покупки у торговца будет нулевая стоимость"
+      }
+    },
+    {
+      "id": "boon:black-pearl",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Black Pearl",
+        "description": "Traps deal 50% reduced Damage"
+      },
+      "ru": {
+        "name": "Чёрная жемчужина",
+        "description": "Урон ловушек уменьшается на 50%"
+      }
+    },
+    {
+      "id": "boon:silver-chalice",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Silver Chalice",
+        "description": "The next Minor Boon you gain is converted into a random Major Boon"
+      },
+      "ru": {
+        "name": "Серебряная чаша",
+        "description": "Следующее полученное малое благословение превратится в случайное сильное благословение"
+      }
+    },
+    {
+      "id": "boon:fountain-of-youth",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Fountain of Youth",
+        "description": "Restore {0} of your Honour when you venerate a Maraketh Shrine"
+      },
+      "ru": {
+        "name": "Фонтан молодости",
+        "description": "Восстанавливает {0} чести, когда вы оказываете почести у маракетского алтаря"
+      }
+    },
+    {
+      "id": "boon:holy-water",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Holy Water",
+        "description": "Gain a random Minor Boon when you venerate a Maraketh Shrine"
+      },
+      "ru": {
+        "name": "Святая вода",
+        "description": "Дарует случайное малое благословение, когда вы оказываете почести у маракетского алтаря"
+      }
+    },
+    {
+      "id": "boon:orbala-statuette",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Orbala Statuette",
+        "description": "You have 25% more Maximum Honour"
+      },
+      "ru": {
+        "name": "Статуэтка Орбалы",
+        "description": "У вас на 25% больший максимум чести"
+      }
+    },
+    {
+      "id": "boon:mirror-of-fortune",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Mirror of Fortune",
+        "description": "The next Key you pick up is duplicated"
+      },
+      "ru": {
+        "name": "Зеркало удачи",
+        "description": "Следующий подобранный вами ключ дублируется"
+      }
+    },
+    {
+      "id": "boon:adrenaline-vial",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Adrenaline Vial",
+        "description": "Restore {0} of your Honour on entering a Boss Room"
+      },
+      "ru": {
+        "name": "Флакон адреналина",
+        "description": "Восстанавливает {0} вашей чести при входе в зал с боссом"
+      }
+    },
+    {
+      "id": "boon:enchanted-urn",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Enchanted Urn",
+        "description": "30% increased Effect of your Non-Unique Relics"
+      },
+      "ru": {
+        "name": "Зачарованная урна",
+        "description": "30% усиление эффекта ваших не уникальных реликвий"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next non-Boss Monster you Hit is killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующий монстр, не являющийся боссом, будет мгновенно убит при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-1f1820d7",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 2 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 2 монстра, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-16b2745c",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 3 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 3 монстра, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-ffa0a62c",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 4 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 4 монстра, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-8b9ef50c",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 5 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 5 монстров, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-6e9990fa",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 6 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 6 монстров, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-07d779a7",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 7 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 7 монстров, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-4beebe78",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 8 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 8 монстров, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-72eb6c72",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 9 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 9 монстров, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:assassin-s-blade-variant-afb5c16e",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Assassin's Blade",
+        "description": "The next 10 non-Boss Monsters you Hit are killed Instantly"
+      },
+      "ru": {
+        "name": "Клинок убийцы",
+        "description": "Следующие 10 монстров, не являющихся боссами, будут мгновенно убиты при получении удара от вас"
+      }
+    },
+    {
+      "id": "boon:ornate-dagger",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Ornate Dagger",
+        "description": "You and your minions deal 50% more Damage"
+      },
+      "ru": {
+        "name": "Украшенный кинжал",
+        "description": "Вы и приспешники наносите на 50% больше урона"
+      }
+    },
+    {
+      "id": "boon:sanguine-vial",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Sanguine Vial",
+        "description": "Monsters have 30% less Maximum Life"
+      },
+      "ru": {
+        "name": "Кровавый флакон",
+        "description": "Монстры имеют на 30% меньше здоровья"
+      }
+    },
+    {
+      "id": "boon:wooden-effigy",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Wooden Effigy",
+        "description": "[UNUSED]"
+      },
+      "ru": {
+        "name": "Деревянное чучело",
+        "description": "Осквернённая отмычка"
+      }
+    },
+    {
+      "id": "boon:viscous-ichor",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Viscous Ichor",
+        "description": "Monsters have 15% reduced Action Speed"
+      },
+      "ru": {
+        "name": "Вязкий ихор",
+        "description": "15% снижение скорости действий монстров"
+      }
+    },
+    {
+      "id": "boon:lustrous-pearl",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Lustrous Pearl",
+        "description": "Traps are slower"
+      },
+      "ru": {
+        "name": "Блестящая жемчужина",
+        "description": "Ловушки действуют медленнее"
+      }
+    },
+    {
+      "id": "boon:all-seeing-eye",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "All-Seeing Eye",
+        "description": "The Trial Map is fully revealed"
+      },
+      "ru": {
+        "name": "Всевидящее око",
+        "description": "Карта Испытания полностью раскрыта"
+      }
+    },
+    {
+      "id": "boon:raincaller",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Raincaller",
+        "description": "Sacred Water found is doubled"
+      },
+      "ru": {
+        "name": "Призыватель дождя",
+        "description": "Найденная святая вода удваивается"
+      }
+    },
+    {
+      "id": "boon:diverted-river",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Diverted River",
+        "description": "Sacred Water found on this floor is doubled"
+      },
+      "ru": {
+        "name": "Отведённая река",
+        "description": "Найденная на этом этаже святая вода удваивается"
+      }
+    },
+    {
+      "id": "boon:moment-s-peace",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Moment's Peace",
+        "description": "You cannot be Damaged until you complete the next room"
+      },
+      "ru": {
+        "name": "Минутная передышка",
+        "description": "Вам нельзя нанести урон до завершения следующего зала"
+      }
+    },
+    {
+      "id": "boon:dekhara-s-necklace",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Dekhara's Necklace",
+        "description": "You cannot receive any more Minor Afflictions"
+      },
+      "ru": {
+        "name": "Ожерелье дехара",
+        "description": "Вы больше не можете получать малые проклятия"
+      }
+    },
+    {
+      "id": "boon:sekhema-s-cloak",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Sekhema's Cloak",
+        "description": "Upon reaching 0 Honour, revive once with full Honour"
+      },
+      "ru": {
+        "name": "Плащ Сехемы",
+        "description": "При достижении 0 чести вы единожды возрождаетесь с полной честью"
+      }
+    },
+    {
+      "id": "boon:orbala-s-leathers",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Orbala's Leathers",
+        "description": "Upon reaching 0 Honour, revive once with 50% less Honour"
+      },
+      "ru": {
+        "name": "Одеяния Орбалы",
+        "description": "При достижении 0 чести вы единожды возрождаетесь с на 50% меньшим количеством чести"
+      }
+    },
+    {
+      "id": "boon:glowing-orb",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Glowing Orb",
+        "description": "The next time you go below 20% of Maximum Life, restore all Life, Energy Shield and 50% of Honour"
+      },
+      "ru": {
+        "name": "Светящаяся сфера",
+        "description": "В следующий раз, когда ваше здоровье опустится ниже 20%, вы восстановите всё здоровье, энергетический щит и 50% чести"
+      }
+    },
+    {
+      "id": "boon:ahkeli-s-guard",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Ahkeli's Guard",
+        "description": "You cannot be Damaged for 1 second after taking Damage from an Enemy Hit"
+      },
+      "ru": {
+        "name": "Защита Ахкели",
+        "description": "Вам нельзя нанести урон в течение 1 секунды после получения урона от удара врага"
+      }
+    },
+    {
+      "id": "boon:earned-honour",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Earned Honour",
+        "description": "Restore {0} of your Honour on room completion"
+      },
+      "ru": {
+        "name": "Заслуженная честь",
+        "description": "Восстанавливает {0} вашей чести при завершении зала"
+      }
+    },
+    {
+      "id": "boon:garukhan-s-favour",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Garukhan's Favour",
+        "description": "Ignore the first Damage taken from an Enemy Hit in each room"
+      },
+      "ru": {
+        "name": "Милость Гарухан",
+        "description": "Игнорирует первое получение урона от удара врага в каждом зале"
+      }
+    },
+    {
+      "id": "boon:imperial-seal",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Imperial Seal",
+        "description": "Traps are Disabled"
+      },
+      "ru": {
+        "name": "Имперская печать",
+        "description": "Ловушки отключены"
+      }
+    },
+    {
+      "id": "boon:silver-tongue",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Silver Tongue",
+        "description": "50% reduced Merchant prices"
+      },
+      "ru": {
+        "name": "Серебряный язык",
+        "description": "50% снижение цен у торговца"
+      }
+    },
+    {
+      "id": "boon:scrying-crystal",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Scrying Crystal",
+        "description": "You can see an additional room ahead on the Trial Map"
+      },
+      "ru": {
+        "name": "Гадальный кристалл",
+        "description": "Вы можете увидеть дополнительную комнату впереди на карте Испытания"
+      }
+    },
+    {
+      "id": "boon:honoured-challenger",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Honoured Challenger",
+        "description": "50% increased Honour restored"
+      },
+      "ru": {
+        "name": "Почётный претендент",
+        "description": "50% увеличение восстановления чести"
+      }
+    },
+    {
+      "id": "boon:reparations",
+      "category": "boon",
+      "major": true,
+      "en": {
+        "name": "Reparations",
+        "description": "Gain 2 Sacred Water when you take Damage from an Enemy Hit"
+      },
+      "ru": {
+        "name": "Репарации",
+        "description": "Дарует 2 святой воды, когда вы получаете урон от удара врага"
+      }
+    },
+    {
+      "id": "boon:flooding-rivers",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Flooding Rivers",
+        "description": "50% more Sacred Water found"
+      },
+      "ru": {
+        "name": "Разлившиеся реки",
+        "description": "На 50% больше находимой святой воды"
+      }
+    },
+    {
+      "id": "boon:hare-foot",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Hare Foot",
+        "description": "40% increased Movement Speed"
+      },
+      "ru": {
+        "name": "Кроличья лапка",
+        "description": "40% повышение скорости передвижения"
+      }
+    },
+    {
+      "id": "boon:fright-mask",
+      "category": "boon",
+      "major": false,
+      "en": {
+        "name": "Fright Mask",
+        "description": "Monsters deal 20% less Damage"
+      },
+      "ru": {
+        "name": "Маска страха",
+        "description": "Монстры наносят на 20% меньше урона"
+      }
+    },
+    {
+      "id": "affliction:corrosive-concoction",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Corrosive Concoction",
+        "description": "You have no Armour, Evasion and Energy Shield"
+      },
+      "ru": {
+        "name": "Едкая смесь",
+        "description": "У вас отсутствуют броня, уклонение и энергетический щит"
+      }
+    },
+    {
+      "id": "affliction:shattered-shield",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Shattered Shield",
+        "description": "You have 50% less Energy Shield"
+      },
+      "ru": {
+        "name": "Расколотый щит",
+        "description": "У вас на 50% меньше энергетического щита"
+      }
+    },
+    {
+      "id": "affliction:sharpened-arrowhead",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Sharpened Arrowhead",
+        "description": "You have no Armour"
+      },
+      "ru": {
+        "name": "Заострённый наконечник",
+        "description": "У вас отсутствует броня"
+      }
+    },
+    {
+      "id": "affliction:iron-manacles",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Iron Manacles",
+        "description": "You have no Evasion"
+      },
+      "ru": {
+        "name": "Железные кандалы",
+        "description": "У вас отсутствует уклонение"
+      }
+    },
+    {
+      "id": "affliction:glass-shard",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Glass Shard",
+        "description": "The next Boon you gain is converted into a random Minor Affliction"
+      },
+      "ru": {
+        "name": "Осколок стекла",
+        "description": "Следующее полученное благословение превратится в случайное малое проклятие"
+      }
+    },
+    {
+      "id": "affliction:chiselled-stone",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Chiselled Stone",
+        "description": "Monsters Petrify on Hit"
+      },
+      "ru": {
+        "name": "Точёный камень",
+        "description": "Монстры накладывают окаменение при нанесении удара"
+      }
+    },
+    {
+      "id": "affliction:tradition-s-demand",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Tradition's Demand",
+        "description": "The Merchant only offers one choice"
+      },
+      "ru": {
+        "name": "Дань традиции",
+        "description": "Торговец предлагает к покупке только один товар"
+      }
+    },
+    {
+      "id": "affliction:orb-of-negation",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Orb of Negation",
+        "description": "Non-Unique Relics have no Effect"
+      },
+      "ru": {
+        "name": "Сфера отрицания",
+        "description": "Не уникальные реликвии не имеют эффекта"
+      }
+    },
+    {
+      "id": "affliction:worn-sandals",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Worn Sandals",
+        "description": "30% reduced Movement Speed if you've been Hit by an Enemy Recently"
+      },
+      "ru": {
+        "name": "Поношенные сандалии",
+        "description": "30% снижение скорости передвижения, если вы недавно получали удар от врага"
+      }
+    },
+    {
+      "id": "affliction:fiendish-wings",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Fiendish Wings",
+        "description": "Monsters' Action Speed cannot be slowed below base\nMonsters have 25% increased Attack, Cast and Movement Speed"
+      },
+      "ru": {
+        "name": "Дьявольские крылья",
+        "description": "Скорость действия монстров не может быть ниже базового значения\n25% повышение скорости атаки, сотворения чар и передвижения монстров"
+      }
+    },
+    {
+      "id": "affliction:weakened-flesh",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Weakened Flesh",
+        "description": "25% less Maximum Honour"
+      },
+      "ru": {
+        "name": "Ослабленная плоть",
+        "description": "На 25% меньший максимум чести"
+      }
+    },
+    {
+      "id": "affliction:rusted-mallet",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Rusted Mallet",
+        "description": "Monsters always Knockback\nMonsters have increased Knockback Distance"
+      },
+      "ru": {
+        "name": "Ржавый молот",
+        "description": "Монстры всегда отбрасывают\nУвеличение дистанции отбрасывания у монстров"
+      }
+    },
+    {
+      "id": "affliction:untouchable",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Untouchable",
+        "description": "You are Cursed with Enfeeble"
+      },
+      "ru": {
+        "name": "Неприкасаемый",
+        "description": "Вы прокляты Ослаблением"
+      }
+    },
+    {
+      "id": "affliction:chains-of-binding",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Chains of Binding",
+        "description": "Monsters inflict Binding Chains on Hit"
+      },
+      "ru": {
+        "name": "Связывающие цепи",
+        "description": "Монстры накладывают Связующие цепи при нанесении удара"
+      }
+    },
+    {
+      "id": "affliction:costly-aid",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Costly Aid",
+        "description": "Gain a random Minor Affliction when you venerate a Maraketh Shrine"
+      },
+      "ru": {
+        "name": "Дорогостоящая помощь",
+        "description": "Вы получаете случайное малое проклятие, когда вы оказываете почести у маракетского алтаря"
+      }
+    },
+    {
+      "id": "affliction:myriad-aspersions",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Myriad Aspersions",
+        "description": "When you gain an Affliction, gain an additional random Minor Affliction"
+      },
+      "ru": {
+        "name": "Море поношений",
+        "description": "Когда вы получаете проклятие, вы получаете дополнительное случайное малое проклятие"
+      }
+    },
+    {
+      "id": "affliction:season-of-famine",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Season of Famine",
+        "description": "The Merchant offers 50% fewer choices"
+      },
+      "ru": {
+        "name": "Голодный сезон",
+        "description": "Торговец предлагает на 50% меньше товаров"
+      }
+    },
+    {
+      "id": "affliction:forgotten-traditions",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Forgotten Traditions",
+        "description": "50% reduced Effect of your Non-Unique Relics"
+      },
+      "ru": {
+        "name": "Забытые традиции",
+        "description": "50% ослабление эффекта ваших не уникальных реликвий"
+      }
+    },
+    {
+      "id": "affliction:haemorrhage",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Haemorrhage",
+        "description": "You cannot restore Honour (removed after killing the next Boss)"
+      },
+      "ru": {
+        "name": "Кровотечение",
+        "description": "Вы не можете восстанавливать честь (пропадает после убийства следующего босса)"
+      }
+    },
+    {
+      "id": "affliction:deceptive-mirror",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Deceptive Mirror",
+        "description": "You are not always taken to the room you select"
+      },
+      "ru": {
+        "name": "Обманчивое зеркало",
+        "description": "Вы не всегда попадаете в тот зал, который выбрали"
+      }
+    },
+    {
+      "id": "affliction:dishonoured-tattoo",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Dishonoured Tattoo",
+        "description": "100% increased Damage Taken while on Low Life"
+      },
+      "ru": {
+        "name": "Татуировка позора",
+        "description": "100% увеличение получаемого урона при малом количестве здоровья"
+      }
+    },
+    {
+      "id": "affliction:unquenched-thirst",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Unquenched Thirst",
+        "description": "You cannot gain Sacred Water"
+      },
+      "ru": {
+        "name": "Неутолённая жажда",
+        "description": "Вы не можете получать святую воду"
+      }
+    },
+    {
+      "id": "affliction:tattered-blindfold",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Tattered Blindfold",
+        "description": "90% reduced Light Radius\nMinimap is hidden"
+      },
+      "ru": {
+        "name": "Плотная завеса",
+        "description": "90% уменьшение радиуса обзора\nМини-карта скрыта"
+      }
+    },
+    {
+      "id": "affliction:spiked-exit",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Spiked Exit",
+        "description": "Take {0} Physical Damage on Room Completion"
+      },
+      "ru": {
+        "name": "Шипастый выход",
+        "description": "Вы получаете {0} физического урона при завершении зала"
+      }
+    },
+    {
+      "id": "affliction:unassuming-brick",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Unassuming Brick",
+        "description": "You cannot gain any more Boons"
+      },
+      "ru": {
+        "name": "Невзрачный кирпич",
+        "description": "Вы больше не можете получать благословения"
+      }
+    },
+    {
+      "id": "affliction:orbala-s-leathers",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Orbala's Leathers",
+        "description": ""
+      },
+      "ru": {
+        "name": "Одеяния Орбалы",
+        "description": ""
+      }
+    },
+    {
+      "id": "affliction:ghastly-scythe",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Ghastly Scythe",
+        "description": "Losing Honour ends the Trial\n(removed after 1 room)"
+      },
+      "ru": {
+        "name": "Призрачная коса",
+        "description": "Потеря чести завершает Испытание\n(пропадает после 1 зала)"
+      }
+    },
+    {
+      "id": "affliction:ghastly-scythe-variant-d2941b0e",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Ghastly Scythe",
+        "description": "Losing Honour ends the Trial\n(removed after 2 rooms)"
+      },
+      "ru": {
+        "name": "Призрачная коса",
+        "description": "Потеря чести завершает Испытание\n(пропадает после 2 залов)"
+      }
+    },
+    {
+      "id": "affliction:ghastly-scythe-variant-644c2418",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Ghastly Scythe",
+        "description": "Losing Honour ends the Trial\n(removed after 3 rooms)"
+      },
+      "ru": {
+        "name": "Призрачная коса",
+        "description": "Потеря чести завершает Испытание\n(пропадает после 3 залов)"
+      }
+    },
+    {
+      "id": "affliction:purple-smoke",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Purple Smoke",
+        "description": "Afflictions are unknown on the Trial Map"
+      },
+      "ru": {
+        "name": "Фиолетовый дым",
+        "description": "Проклятия на карте Испытания неизвестны"
+      }
+    },
+    {
+      "id": "affliction:golden-smoke",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Golden Smoke",
+        "description": "Rewards are unknown on the Trial Map"
+      },
+      "ru": {
+        "name": "Золотой дым",
+        "description": "Награды на карте Испытания неизвестны"
+      }
+    },
+    {
+      "id": "affliction:red-smoke",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Red Smoke",
+        "description": "Room types are unknown on the Trial Map"
+      },
+      "ru": {
+        "name": "Красный дым",
+        "description": "Типы комнат на карте Испытания неизвестны"
+      }
+    },
+    {
+      "id": "affliction:veiled-sight",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Veiled Sight",
+        "description": "Rooms are unknown on the Trial Map"
+      },
+      "ru": {
+        "name": "Скрытый взгляд",
+        "description": "Комнаты на карте Испытания неизвестны"
+      }
+    },
+    {
+      "id": "affliction:winter-drought",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Winter Drought",
+        "description": "Lose all Sacred Water on floor completion"
+      },
+      "ru": {
+        "name": "Зимняя засуха",
+        "description": "Вы теряете всю святую воду при завершении этажа"
+      }
+    },
+    {
+      "id": "affliction:trade-tariff",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Trade Tariff",
+        "description": "50% increased Merchant prices"
+      },
+      "ru": {
+        "name": "Торговый тариф",
+        "description": "50% повышение цен у торговца"
+      }
+    },
+    {
+      "id": "affliction:black-smoke",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Black Smoke",
+        "description": "You can see one fewer room ahead on the Trial Map"
+      },
+      "ru": {
+        "name": "Чёрный дым",
+        "description": "Вы можете увидеть на одну комнату меньше впереди на карте Испытания"
+      }
+    },
+    {
+      "id": "affliction:suspected-sympathiser",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Suspected Sympathiser",
+        "description": "50% reduced Honour restored"
+      },
+      "ru": {
+        "name": "Подозрение в сторонничестве",
+        "description": "50% уменьшение восстановления чести"
+      }
+    },
+    {
+      "id": "affliction:branded-balbalakh",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Branded Balbalakh",
+        "description": "Cannot restore Honour"
+      },
+      "ru": {
+        "name": "Клеймённая балбалах",
+        "description": "Честь не восстанавливается"
+      }
+    },
+    {
+      "id": "affliction:hungry-fangs",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Hungry Fangs",
+        "description": "Monsters remove 5% of your Life, Mana and Energy Shield on Hit"
+      },
+      "ru": {
+        "name": "Голодные клыки",
+        "description": "Монстры отнимают 5% от вашего здоровья, маны и энергетического щита при нанесении удара"
+      }
+    },
+    {
+      "id": "affliction:spiked-shell",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Spiked Shell",
+        "description": "Monsters have 50% increased Maximum Life"
+      },
+      "ru": {
+        "name": "Шипастая раковина",
+        "description": "У монстров на 50% увеличенный максимум здоровья"
+      }
+    },
+    {
+      "id": "affliction:exhausted-wells",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Exhausted Wells",
+        "description": "Chests no longer grant Sacred Water"
+      },
+      "ru": {
+        "name": "Исчерпанные колодцы",
+        "description": "Из сундуков больше не выпадает святая вода"
+      }
+    },
+    {
+      "id": "affliction:death-toll",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Death Toll",
+        "description": "Take {0} Physical Damage after completing the next Room"
+      },
+      "ru": {
+        "name": "Список погибших",
+        "description": "Вы получаете {0} физического урона после завершения следующего зала"
+      }
+    },
+    {
+      "id": "affliction:death-toll-variant-40b68611",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Death Toll",
+        "description": "Take {0} Physical Damage after completing {1} Rooms"
+      },
+      "ru": {
+        "name": "Список погибших",
+        "description": "Вы получаете {0} физического урона после завершения {1} залов"
+      }
+    },
+    {
+      "id": "affliction:death-toll-variant-44697e57",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Death Toll",
+        "description": "Monsters no longer drop Sacred Water"
+      },
+      "ru": {
+        "name": "Список погибших",
+        "description": "Из монстров больше не выпадает святая вода"
+      }
+    },
+    {
+      "id": "affliction:gate-toll",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Gate Toll",
+        "description": "Lose 30 Sacred Water on room completion"
+      },
+      "ru": {
+        "name": "Плата за проход",
+        "description": "Вы теряете 30 святой воды при завершении зала"
+      }
+    },
+    {
+      "id": "affliction:leaking-waterskin",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Leaking Waterskin",
+        "description": "Lose 20 Sacred Water when you take Damage from an Enemy Hit"
+      },
+      "ru": {
+        "name": "Прохудившийся бурдюк",
+        "description": "Вы теряете 20 святой воды, когда получаете урон от удара врага"
+      }
+    },
+    {
+      "id": "affliction:rapid-quicksand",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Rapid Quicksand",
+        "description": "Traps are faster"
+      },
+      "ru": {
+        "name": "Быстрые зыбучие пески",
+        "description": "Ловушки действуют быстрее"
+      }
+    },
+    {
+      "id": "affliction:blunt-sword",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Blunt Sword",
+        "description": "You and your Minions deal 40% less Damage"
+      },
+      "ru": {
+        "name": "Тупой меч",
+        "description": "Вы и ваши приспешники наносите на 40% меньше урона"
+      }
+    },
+    {
+      "id": "affliction:low-rivers",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Low Rivers",
+        "description": "50% less Sacred Water found"
+      },
+      "ru": {
+        "name": "Маловодные реки",
+        "description": "На 50% меньше находимой святой воды"
+      }
+    },
+    {
+      "id": "affliction:dark-pit",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Dark Pit",
+        "description": "Traps deal 100% increased Damage"
+      },
+      "ru": {
+        "name": "Тёмная яма",
+        "description": "Урон ловушек увеличивается на 100%"
+      }
+    },
+    {
+      "id": "affliction:deadly-snare",
+      "category": "affliction",
+      "major": true,
+      "en": {
+        "name": "Deadly Snare",
+        "description": "Traps deal Triple Damage"
+      },
+      "ru": {
+        "name": "Смертельная ловушка",
+        "description": "Ловушки наносят утроенный урон"
+      }
+    },
+    {
+      "id": "affliction:honed-claws",
+      "category": "affliction",
+      "major": false,
+      "en": {
+        "name": "Honed Claws",
+        "description": "Monsters deal 30% more Damage"
+      },
+      "ru": {
+        "name": "Заточенные когти",
+        "description": "Монстры наносят на 30% больше урона"
+      }
+    },
+    {
+      "id": "pledge:pledge-to-the-guileful",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "Pledge to the Guileful",
+        "description": "Can Open 1 Reward Chest in each Room without using a Key\nTake {0} Physical Damage on opening a Key Chest without using a Key"
+      },
+      "ru": {
+        "name": "Обет вероломных",
+        "description": "Вы можете открыть 1 наградной сундук в каждом зале без ключа\nВы получаете {0} физического урона при открытии запертого сундука без ключа"
+      }
+    },
+    {
+      "id": "pledge:pledge-to-the-powerful",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "Pledge to the Powerful",
+        "description": "50% less Honour lost in Boss Rooms\n100% more Honour lost in non-Boss Rooms"
+      },
+      "ru": {
+        "name": "Обет могущественных",
+        "description": "На 50% меньшая потеря чести в залах с боссами\nНа 100% большая потеря чести в залах без боссов"
+      }
+    },
+    {
+      "id": "pledge:pledge-to-the-deserted",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "Pledge to the Deserted",
+        "description": "50% less Merchant prices\nMonsters do not drop Sacred Water"
+      },
+      "ru": {
+        "name": "Обет покинутых",
+        "description": "На 50% меньшие цены у торговца\nИз монстров не выпадает святая вода"
+      }
+    },
+    {
+      "id": "pledge:pledge-to-the-afflicted",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "Pledge to the Afflicted",
+        "description": "Gain a Key when you are Afflicted\n10% reduced Honour Restored"
+      },
+      "ru": {
+        "name": "Обет проклятых",
+        "description": "Вы получаете ключ, когда получаете проклятие\n10% уменьшение восстановления чести"
+      }
+    },
+    {
+      "id": "pledge:gainrandomminorboongainrandomminoraffliction",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "GainRandomMinorBoonGainRandomMinorAffliction",
+        "description": ""
+      },
+      "ru": {
+        "name": "GainRandomMinorBoonGainRandomMinorAffliction",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:gainspecmajorboongainthreerandomafflictions",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "GainSpecMajorBoonGainThreeRandomAfflictions",
+        "description": ""
+      },
+      "ru": {
+        "name": "GainSpecMajorBoonGainThreeRandomAfflictions",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:gainspecmajorboonloserandomminorboon",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "GainSpecMajorBoonLoseRandomMinorBoon",
+        "description": ""
+      },
+      "ru": {
+        "name": "GainSpecMajorBoonLoseRandomMinorBoon",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:gainspecminorboongainrandomminoraffliction",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "GainSpecMinorBoonGainRandomMinorAffliction",
+        "description": ""
+      },
+      "ru": {
+        "name": "GainSpecMinorBoonGainRandomMinorAffliction",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:gainspecminorboongainspecminoraffliction",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "GainSpecMinorBoonGainSpecMinorAffliction",
+        "description": ""
+      },
+      "ru": {
+        "name": "GainSpecMinorBoonGainSpecMinorAffliction",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:gainthreerandomminorboonsgainspecmajoraffliction",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "GainThreeRandomMinorBoonsGainSpecMajorAffliction",
+        "description": ""
+      },
+      "ru": {
+        "name": "GainThreeRandomMinorBoonsGainSpecMajorAffliction",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:loserandomminorafflictionloserandomminorboon",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "LoseRandomMinorAfflictionLoseRandomMinorBoon",
+        "description": ""
+      },
+      "ru": {
+        "name": "LoseRandomMinorAfflictionLoseRandomMinorBoon",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:losespecminorafflictiongainrandomminoraffliction",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "LoseSpecMinorAfflictionGainRandomMinorAffliction",
+        "description": ""
+      },
+      "ru": {
+        "name": "LoseSpecMinorAfflictionGainRandomMinorAffliction",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:losespecminorafflictionlosespecificminorboon",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "LoseSpecMinorAfflictionLoseSpecificMinorBoon",
+        "description": ""
+      },
+      "ru": {
+        "name": "LoseSpecMinorAfflictionLoseSpecificMinorBoon",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:takedamageminorboonspecific",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "TakeDamageMinorBoonSpecific",
+        "description": ""
+      },
+      "ru": {
+        "name": "TakeDamageMinorBoonSpecific",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:takedamagemajorboonspecific",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "TakeDamageMajorBoonSpecific",
+        "description": ""
+      },
+      "ru": {
+        "name": "TakeDamageMajorBoonSpecific",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:takedamageminorboonrandom",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "TakeDamageMinorBoonRandom",
+        "description": ""
+      },
+      "ru": {
+        "name": "TakeDamageMinorBoonRandom",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:takedamagemajorboonrandom",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "TakeDamageMajorBoonRandom",
+        "description": ""
+      },
+      "ru": {
+        "name": "TakeDamageMajorBoonRandom",
+        "description": ""
+      }
+    },
+    {
+      "id": "pledge:gainwaterloseminorboon",
+      "category": "pledge",
+      "major": false,
+      "en": {
+        "name": "GainWaterLoseMinorBoon",
+        "description": ""
+      },
+      "ru": {
+        "name": "GainWaterLoseMinorBoon",
+        "description": ""
+      }
+    },
+    {
+      "id": "room:hourglass-trial",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Hourglass Trial",
+        "description": ""
+      },
+      "ru": {
+        "name": "Испытание песочных часов",
+        "description": ""
+      }
+    },
+    {
+      "id": "room:ritual-trial",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Ritual Trial",
+        "description": ""
+      },
+      "ru": {
+        "name": "Испытание ритуала",
+        "description": ""
+      }
+    },
+    {
+      "id": "room:chalice-trial",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Chalice Trial",
+        "description": ""
+      },
+      "ru": {
+        "name": "Испытание чаши",
+        "description": ""
+      }
+    },
+    {
+      "id": "room:escape-trial",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Escape Trial",
+        "description": ""
+      },
+      "ru": {
+        "name": "Испытание побега",
+        "description": ""
+      }
+    },
+    {
+      "id": "room:gauntlet-trial",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Gauntlet Trial",
+        "description": ""
+      },
+      "ru": {
+        "name": "Испытание рукавицы",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:fountain-6",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Large Sacred Water Fountain",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует большой фонтан со святой водой",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:fountain-7",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Sacred Water Fountain",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует фонтан со святой водой",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:pledge-to-kochai-8",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Pledge which can be accepted to change the Trial's Parameters",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует обет, который можно принять для изменения условий Испытания",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:honour-halani-9",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Shrine to restore Honour and gain Sacred Water",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует алтарь для восстановления чести и получения святой воды",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:honour-ahkeli-10",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Shrine that greatly restores Honour and burdens you with an Affliction",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует алтарь, восстанавливающий много чести и накладывающий на вас проклятие",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:honour-orbala-11",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Shrine that restores Honour and grants you a Boon",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует алтарь, восстанавливающий честь и дарующий благословение",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:honour-galai-12",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Shrine that bestows the fickle Blessings of the Wind",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует алтарь, одаряющий непостоянными благословениями ветра",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:honour-tabana-13",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Shrine to restore Honour",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует алтарь для восстановления чести",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:merchant-14",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Contains Merchant",
+        "description": ""
+      },
+      "ru": {
+        "name": "Содержит торговца",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:bronze-key-15",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards Bronze Key",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует бронзовый ключ",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:silver-key-16",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards Silver Key",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует серебряный ключ",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:gold-key-17",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards Gold Key",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует золотой ключ",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:bronze-cache-18",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Bronze Cache. Requires a Bronze Key to Open",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует бронзовый тайник. Для открытия нужен бронзовый ключ",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:silver-cache-19",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Silver Cache. Requires a Silver Key to Open",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует серебряный тайник. Для открытия нужен серебряный ключ",
+        "description": ""
+      }
+    },
+    {
+      "id": "reward:golden-cache-20",
+      "category": "reward",
+      "major": false,
+      "en": {
+        "name": "Awards a Gold Cache. Requires a Gold Key to Open",
+        "description": ""
+      },
+      "ru": {
+        "name": "Дарует золотой тайник. Для открытия нужен золотой ключ",
+        "description": ""
+      }
+    },
+    {
+      "id": "room:test-of-strength",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Test of Strength",
+        "description": "Contains Rattlecage, the Earthbreaker"
+      },
+      "ru": {
+        "name": "Испытание силы",
+        "description": "Можно встретить Громокоста, Сотрясателя земли"
+      }
+    },
+    {
+      "id": "room:test-of-will",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Test of Will",
+        "description": "Contains the Terracotta Sentinels"
+      },
+      "ru": {
+        "name": "Испытание воли",
+        "description": "Можно встретить терракотовых стражей"
+      }
+    },
+    {
+      "id": "room:test-of-cunning",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Test of Cunning",
+        "description": "Contains Ashar, the Sand Mother"
+      },
+      "ru": {
+        "name": "Испытание хитрости",
+        "description": "Можно встретить Ашар, Матерь песка"
+      }
+    },
+    {
+      "id": "room:test-of-time",
+      "category": "room",
+      "major": false,
+      "en": {
+        "name": "Test of Time",
+        "description": "Contains Zarokh, the Temporal"
+      },
+      "ru": {
+        "name": "Испытание времени",
+        "description": "Можно встретить Зарока, Вечного"
+      }
+    }
+  ]
+}

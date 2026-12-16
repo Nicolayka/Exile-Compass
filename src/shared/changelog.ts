@@ -5,9 +5,68 @@ type Changes = { added: string[]; changed: string[] };
 type ReleaseNotes = { version: string } & Record<Lang, Changes>;
 
 /** Changes in development; do not rewrite the notes of published releases. */
-export const upcomingChanges: Record<Lang, Changes> = { ru: {added: [], changed: []}, en: {added: [], changed: []} };
+export const upcomingChanges: Record<Lang, Changes> = { ru: { added: [], changed: [] }, en: { added: [], changed: [] } };
 
 export const changelog: ReleaseNotes[] = [
+{
+  "version": "0.1.6",
+  "ru": {
+    "added": [
+      "Добавлена настройка автопоказа планировщика при первом появлении карты Сехем, с локальным распознаванием заголовка и без переключения фокуса.",
+      "Добавлены каталог наград, проклятий, благословений и обетов Сехем с игровыми описаниями и выбором нескольких эффектов вместо числовых оценок.",
+      "Добавлена правка переходов на снимке Сехем: добавление, перенос конца, удаление, привязка к комнатам и отмена до переноса в план.",
+      "Добавлена сохраняемая область карты Сехем: выбор двумя углами, корректируемая рамка и подтверждение, передача только карты, автоматическое распознавание комнат и переходов без обязательной калибровки.",
+      "Добавлены торговые запросы и стандартные ответы на немецком, французском, испанском, португальском, корейском, японском, тайском и двух вариантах китайского.",
+      "Добавлено предупреждение о торговых запросах, отсутствующих в журнале корейского клиента, в «Запросы и ответы».",
+      "Добавлен общий счётчик скачиваний EXE всех версий на GitHub в «О приложении»."
+    ],
+    "changed": [
+      "Исправлено распознавание запросов без цены: сохранены координаты, добавлена пометка «Цена не указана»; проверены отдельная цена вещи, общая договорная цена и цена на выкуп.",
+      "Сохранено расположение комнат Сехем со снимка: карточка маршрута повторяет игровые ряды, промежутки и пустые места, независимо от правки связей.",
+      "Уплотнена карточка маршрута Сехем: отдельные блоки комнат, значки действий с подсказками и описания на всю ширину; поиск эффектов очищается при смене категории.",
+      "Добавлены локальное выравнивание контраста Сехем с подавлением текстуры, проверка ободков по 48 точкам, тёмной середины на исходном снимке и согласованности переходов; исходный снимок не меняется.",
+      "Уточнено распознавание переходов Сехем: исходное разрешение, непрерывность золотой линии и отсечение диагоналей через несколько рядов.",
+      "Исправлен запуск распознавания сразу после трёх точек калибровки Сехем; результат и кнопка переноса показаны над картой.",
+      "Исправлена передача выбранной области Сехем при немедленном повторном снимке после подтверждения рамки.",
+      "Исправлено первое сканирование Сехем без выбранной области в Tauri; убраны дублирующие заголовки вкладок эндгейма.",
+      "Исправлены обработка крупных снимков и обрыва канала Tauri; устранена повторная публикация одинаковой dev-сборки.",
+      "Исправлено сканирование этажа Сехем: отсчёт 3 с, скрытие настроек на время снимка, отмена и возврат окна.",
+      "Уточнён автопоказ торговли: входящие и исходящие запросы, включая повторные входящие, поднимают окно при выключенном «Не беспокоить».",
+      "Повторные одинаковые исходящие торговые запросы обновляют время существующей карточки без дублирования.",
+      "Компоненты и лицензии объединены в свёрнутый блок под обновлениями в «О приложении».",
+      "Разделено оформление уведомления обновления: блок настроек в приложении и компактное уведомление в стиле запуска поверх игры.",
+      "Добавлена версия приложения рядом с названием в заголовке окна и боковом меню настроек."
+    ]
+  },
+  "en": {
+    "added": [
+      "Added optional planner auto-opening when the Sekhema map first appears, using local title recognition without taking focus.",
+      "Added a Sekhema rewards, Afflictions, Boons and Pledges catalog with game descriptions and multiple selections instead of numerical scores.",
+      "Added Sekhema screenshot connection editing: add, move endpoints, delete, snap to rooms and undo before transferring to the plan.",
+      "Added a saved Sekhema map crop: two-corner selection, adjustable frame and confirmation, map-only transfer and automatic room and connection detection without required calibration.",
+      "Added trade requests and built-in replies in German, French, Spanish, Portuguese, Korean, Japanese, Thai and both Chinese variants.",
+      "Added a Requests and replies warning about Korean-client trade requests missing from the game log.",
+      "Added total GitHub release EXE downloads across all versions in About."
+    ],
+    "changed": [
+      "Fixed unpriced trade requests with retained stash coordinates and a Price not specified label; verified per-item, tab-wide negotiable and buyout prices.",
+      "Preserved captured Sekhema room positions: the route card retains in-game rows, spacing and gaps independently of connection edits.",
+      "Refined the Sekhema route card with compact room blocks, labelled icon actions and full-width descriptions; effect search clears when changing category.",
+      "Added local Sekhema contrast normalization, texture suppression, 48-point room-rim verification, original-image dark-interior checks and corridor consistency checks without modifying the capture.",
+      "Improved Sekhema connections with original-resolution pixels, gold-line continuity and rejection of diagonals spanning multiple rows.",
+      "Fixed room detection immediately after Sekhema calibration; results and the transfer button are shown above the map.",
+      "Fixed the Sekhema crop passed to the immediate recapture after frame confirmation.",
+      "Fixed the first Sekhema scan without a saved crop in Tauri; removed duplicate endgame tab headings.",
+      "Fixed large screenshot responses and disconnected Tauri pipes; unchanged dev builds no longer republish the service.",
+      "Fixed Sekhema floor capture with a visible countdown, temporary settings hiding, cancellation and window restoration.",
+      "Incoming and outgoing trade notifications, including repeat incoming requests, raise the trade window when DND is off.",
+      "Identical outgoing trade requests refresh the existing card timestamp instead of creating duplicates.",
+      "Grouped components and licenses into one collapsed section below updates in About.",
+      "Separated update notification styles: a settings section in the app and a startup-style toast in game.",
+      "Added the running app version beside its name in the window title and settings sidebar."
+    ]
+  }
+},
   {version: '0.1.5', ...{
  ru:{added:[
   'Добавлены недавно редактированные фильтры с датой изменения и быстрым открытием, включая сохранения в других папках.',

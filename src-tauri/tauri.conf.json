@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Exile Compass",
   "mainBinaryName": "ExileCompass",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "identifier": "io.github.nicolayka.marketritual",
   "build": {
     "beforeBuildCommand": "npm run tauri:full:prepare",

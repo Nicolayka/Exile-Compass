@@ -15,7 +15,7 @@ function setup(state:UpdateState,compact=true) {
 }
 it('offers a newer version and opens releases only after the user clicks',async()=>{
   const {api}=setup({status:'available',currentVersion:'0.1.0',latestVersion:'0.2.0'});await flushPromises();
-  expect(view!.text()).toContain('updates.available0.2.0');expect(api.openUpdate).not.toHaveBeenCalled();
+  expect(view!.get('section').classes()).toEqual(expect.arrayContaining(['settings-group','update-notice--settings']));expect(view!.get('header strong').text()).toContain('updates.available0.2.0');expect(view!.get('.tool-description').text()).toBe('updates.hint');expect(view!.text()).toContain('updates.available0.2.0');expect(api.openUpdate).not.toHaveBeenCalled();
   await view!.findAll('button')[0]!.trigger('click');expect(api.openUpdate).toHaveBeenCalledOnce();
   await view!.findAll('button')[1]!.trigger('click');expect(view!.find('section').exists()).toBe(false);
 });
@@ -29,7 +29,7 @@ it('supports checking manually from About',async()=>{
 });
 it('releases overlay mouse interaction when the notification is dismissed',async()=>{
   const {api}=setup({status:'available',currentVersion:'0.1.0',latestVersion:'0.2.0'});
-  await view!.setProps({overlay:true}); await flushPromises();
+  await view!.setProps({overlay:true}); await flushPromises();expect(view!.get('section').classes()).toContain('update-notice--overlay');expect(view!.get('section').classes()).not.toContain('settings-group');
   await view!.get('section').trigger('mouseenter'); expect(api.setInteractive).toHaveBeenLastCalledWith(true);
   await view!.findAll('button')[1]!.trigger('click');await flushPromises();
   expect(api.setInteractive).toHaveBeenLastCalledWith(false);

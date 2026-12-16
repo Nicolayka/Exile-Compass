@@ -1,9 +1,11 @@
+import type {TradeLanguage} from '../../platform/client-log/trade-languages';
+import {localizedReplies} from './localized-replies';
 import type { Lang } from '../../../shared/types';
 
 export type QuickReplyTemplate = {
   id: string;
   accelerator: string;
-  text: Record<Lang, string>;
+  text: Record<Lang, string> & Partial<Record<TradeLanguage,string>>;
 };
 export const editableReplies = ['thanks', 'wait', 'no', 'sold', 'fixed'] as const;
 export type EditableReply = typeof editableReplies[number];
@@ -53,8 +55,8 @@ export function renderTemplate(template: string, vars: Record<string, string>): 
   );
 }
 
-export function replyText(template: QuickReplyTemplate, lang: Lang, vars: Record<string, string>): string {
-  return renderTemplate(template.text[lang] ?? template.text.ru, vars);
+export function replyText(template: QuickReplyTemplate, lang: TradeLanguage, vars: Record<string, string>): string {
+  return renderTemplate(template.text[lang] ?? localizedReplies[lang]?.[template.id] ?? template.text.en, vars);
 }
 
 /**
@@ -64,10 +66,10 @@ export function replyText(template: QuickReplyTemplate, lang: Lang, vars: Record
  */
 export function prepareReply(
   template: QuickReplyTemplate,
-  lang: Lang,
+  lang: TradeLanguage,
   vars: Record<string, string>,
 ): { text: string; unresolved: string[] } {
-  const source = template.text[lang] ?? template.text.ru;
+  const source = template.text[lang] ?? localizedReplies[lang]?.[template.id] ?? template.text.en;
   const unresolved = [...source.matchAll(/\{(\w+)\}/g)]
     .map((match) => match[1])
     .filter((name): name is string => name !== undefined && !Object.prototype.hasOwnProperty.call(vars, name));

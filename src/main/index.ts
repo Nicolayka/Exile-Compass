@@ -1,3 +1,8 @@
+import {optionalTrialCaptureArea,trialCaptureBounds,type TrialCaptureArea} from '../core/features/trial-capture-area';
+import {trialCaptureSession} from './trial-capture-session';
+import {SekhemaAutoOpen} from '../core/features/sekhema-auto-open';
+import {incomingWhisperPrefixes,outgoingWhisperPrefixes} from '../core/platform/client-log/trade-languages';
+import {GitHubDownloadCounter} from '../core/features/updates/github-downloads';
 import {neverSinkRepository} from '../core/features/neversink-notice';
 import { validNotificationSound } from '../shared/notification-sound';
 import currencyCatalog from '../../data/currencies.json';
@@ -94,6 +99,7 @@ import { buildSnapshot, findGamePaths } from './snapshot';
 import { ProfileStorage } from './profile-storage';
 import { Diagnostics, SettingsStore } from './stores';
 
+const downloadCounter = new GitHubDownloadCounter((url,init)=>fetch(url,init));
 const releaseChecker = new GitHubReleaseChecker(app.getVersion(), (url, init) => fetch(url, init));
 let updateStartup: ReturnType<typeof setTimeout> | null = null;
 let updateTimer: ReturnType<typeof setInterval> | null = null;
@@ -335,6 +341,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  trialMapReader.stop();
   farmPauseReader.stop();
   farm?.finish(Date.now());
   if (updateStartup) clearTimeout(updateStartup);
@@ -399,6 +406,30 @@ function scanCampaignRewardHistory(): void {
 let farm: FarmJournal | undefined;
 let farmEnabled = false;
 const farmPauseReader = new FarmPauseReader(path.join(app.getAppPath(), 'assets', 'farm-pause-reader.ps1'));
+const trialMapReader = new FarmPauseReader(path.join(app.getAppPath(), 'assets', 'farm-pause-reader.ps1'),'trial-map');
+const trialAutoOpen = new SekhemaAutoOpen();
+let lastTrialMapProbeAt = 0, trialMapProbePending = false;
+function pollTrialAutoOpen():void {
+  const settings=settingsStore.load(),area=areaProgress.area;
+  const waiting=trialAutoOpen.update(Boolean(settings.gameFiles.readLog&&settings.endgame.trialAutoOpen),area?.id,area?.pid);
+  if(!waiting){trialMapReader.stop();return;}
+  if(trialMapProbePending||Date.now()-lastTrialMapProbeAt<1500||frameEditor||!overlay)return;
+  const game=createGameWindowReader()();
+  if(!game.foreground||!game.bounds||game.processId!==area?.pid){trialAutoOpen.sample(null,Date.now());trialMapReader.stop();return;}
+  const epoch=trialAutoOpen.epoch;
+  lastTrialMapProbeAt=Date.now();trialMapProbePending=true;
+  void trialMapReader.read(game.processId!,game.bounds).then(visible=>{
+    const current=settingsStore.load(),window=createGameWindowReader()();
+    trialAutoOpen.update(Boolean(current.gameFiles.readLog&&current.endgame.trialAutoOpen),areaProgress.area?.id,areaProgress.area?.pid);
+    if(epoch!==trialAutoOpen.epoch)return;
+    if(!window.foreground||window.processId!==game.processId||frameEditor){trialAutoOpen.sample(null,Date.now());return;}
+    if(trialAutoOpen.sample(visible,Date.now())){
+      overlay?.send(IpcChannel.trialPlan,current.endgame.trialRooms);
+      overlay?.setVisible(true);
+      trialMapReader.stop();
+    }
+  }).catch(()=>{trialAutoOpen.sample(null,Date.now());}).finally(()=>{trialMapProbePending=false;});
+}
 let lastPauseProbeAt = 0;
 let pauseProbePending = false;
 let previousPauseSample: { visit: object; paused: boolean; at: number } | null = null;
@@ -561,7 +592,7 @@ function configureTradeLog(): void {
 }
 
 function recordSentWhisper(raw: string): boolean {
-  if (!/@(?:Кому|To)\s/iu.test(raw)) return false;
+  if (!new RegExp('@(?:'+outgoingWhisperPrefixes+')\\s','iu').test(raw)) return false;
   const line = parseClientLine(raw);
   if (line?.level !== 'INFO') return false;
   const message = parseSentWhisper(line.message);
@@ -600,7 +631,7 @@ function pollTradeLog(): void {
     if (!line) continue;
     const event = parseTradeRequest(line.message);
     if (!event) {
-      if (line.level === 'INFO' && /^@(?:От кого|From)\s/iu.test(line.message)) {
+      if (line.level === 'INFO' && new RegExp('^@(?:'+incomingWhisperPrefixes+')\\s','iu').test(line.message)) {
         const message = parseReceivedWhisper(line.message);
         const receivedAt = clientLineEpochMs(line);
         if (message && Number.isFinite(receivedAt) && offers.recordIncoming(message, raw, receivedAt)) { changed = true; newRequestDirection = 'incoming'; }
@@ -611,10 +642,11 @@ function pollTradeLog(): void {
     const result = offers.ingest(event, raw, Number.isFinite(sentAt) ? sentAt : Date.now());
     if (!result) continue;
     changed = true;
-    if (!result.repeated) { newRequestDirection = 'incoming'; newId = result.offer.id; }
+    newRequestDirection = 'incoming'; newId = result.offer.id;
   }
   if (farmChanged) sendFarm();
   pollFarmPause();
+  pollTrialAutoOpen();
   if (guideChanged || rewardChanged) showAreaGuide(previousArea === areaProgress.area);
   if (changed || previousStatus !== tradeLog.status) broadcastOffers(newRequestDirection, newId);
 }
@@ -1182,6 +1214,7 @@ function registerIpc(): void {
     } catch { return { ok: false, code: 'error' }; }
     finally { context.busy = false; }
   });
+  ipcMain.handle(IpcChannel.releaseDownloads, event => { if (!isSettingsSender(event.sender)) throw new Error('Settings window required'); return downloadCounter.check(); });
   ipcMain.handle(IpcChannel.updatesGet, event => { if (!updateSender(event.sender)) throw new Error('Application window required'); return releaseChecker.snapshot(); });
   ipcMain.handle(IpcChannel.updatesCheck, event => { if (!updateSender(event.sender)) throw new Error('Application window required'); return checkAppUpdates(true); });
   ipcMain.handle(IpcChannel.changelogSeen, event => {
@@ -1356,7 +1389,7 @@ function registerIpc(): void {
       return { ok: false as const, code };
     };
     if (!authorized()) return failure('disabled');
-    if (relicCapturePending) return failure('busy');
+    if (relicCapturePending || trialCapturePending) return failure('busy');
     relicCapturePending = true;
     try {
       if (fromCraft && isSettingsSender(sender)) hideSettingsWindow();
@@ -1401,7 +1434,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.companionSale,(event,id:string,price?:{amount:number;currency:string})=>{
     if(!companionSender(event.sender)||typeof id!=='string'||(price&&(!Number.isFinite(price.amount)||price.amount<0||price.amount>1e12||!currencyCatalog.entries.some(c=>c.id===price.currency))))return false;
     const offer=offers.get(id)??offers.snapshot().history.find(o=>o.id===id);if(!offer)return false;
-    const s=companionStore.load();const category=baseCatalogs.get(offer.requestLanguage??activeLang()).groups?.find(g=>g.types.some(type=>offer.item.endsWith(type)))?.id??'other';
+    const s=companionStore.load();const category=baseCatalogs.get(offer.requestLanguage==='ru'?'ru':offer.requestLanguage==='en'?'en':activeLang()).groups?.find(g=>g.types.some(type=>offer.item.endsWith(type)))?.id??'other';
     if(addConfirmedSale(s,offer,randomUUID(),Date.now(),category,price))saveCompanion(s);if(offers.get(id)){offers.close(id,'sold',Date.now());broadcastOffers();}return true;
   });
   ipcMain.handle(IpcChannel.companionTransfer,async(event,target:string,text:unknown)=>{
@@ -1510,17 +1543,27 @@ function registerIpc(): void {
     overlay?.setVisible(true);
   });
   let trialCapturePending = false;
-  ipcMain.handle(IpcChannel.trialScreen, async event => {
+  ipcMain.handle(IpcChannel.trialScreen, async (event,rawArea?:unknown) => {
+    let area:TrialCaptureArea|undefined;
+    try{area=optionalTrialCaptureArea(rawArea);}catch{return null;}
     if (!isSettingsSender(event.sender) || process.platform !== 'win32' || trialCapturePending) return null;
+    if(relicCapturePending)return null;
     trialCapturePending = true;
+    const generation=toolCaptureGeneration;
     try {
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      const game = createGameWindowReader()();
-      if (!game.foreground || !game.bounds || !game.processId) return null;
-      const root = app.getAppPath().replace(/\.asar$/i, '.asar.unpacked');
-      return await captureTrialScreen(path.join(root, 'assets', 'trial-screen.ps1'), game.processId, game.bounds);
-    } catch { return null; }
-    finally { trialCapturePending = false; }
+      return await trialCaptureSession({
+        hideSettings:hideSettingsForStashFrame,
+        showOverlay:visible=>{overlay?.setInputFocus(false);overlay?.setVisible(visible);},
+        progress:state=>overlay?.send(IpcChannel.captureProgress,state),
+        authorized:()=>generation===toolCaptureGeneration&&isSettingsSender(event.sender),
+        capture:async()=>{
+          const game=createGameWindowReader()();
+          if(!game.foreground||!game.bounds||!game.processId)throw Error('Game must be foreground');
+          const root=app.getAppPath().replace(/\.asar$/i,'.asar.unpacked');
+          return captureTrialScreen(path.join(root,'assets','trial-screen.ps1'),game.processId,trialCaptureBounds(game.bounds,area));
+        },
+      });
+    } finally { trialCapturePending=false; }
   });
   ipcMain.handle(IpcChannel.settingsGet, () => settingsView());
   ipcMain.handle(IpcChannel.campaignRewards, event => {

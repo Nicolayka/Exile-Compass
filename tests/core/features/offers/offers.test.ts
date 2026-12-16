@@ -54,8 +54,8 @@ it('records sent Russian and English whispers independently of incoming offers',
   const enText = 'Hi, I would like to buy your Iron Ring listed for 2 divine in Standard (stash tab "Trade"; position: left 13, top 6)';
   const ru = parseSentWhisper('2026/12/14 13:15:00 12000 abc [INFO Client 42] @Кому <Guild> Продавец: ' + ruText)!;
   const en = parseSentWhisper('@To Seller: ' + enText)!;
-  expect(ru).toEqual({ recipient: 'Продавец', text: ruText, item: 'Кольцо', amount: 2, currency: 'divine' });
-  expect(en).toEqual({ recipient: 'Seller', text: enText, item: 'Iron Ring', amount: 2, currency: 'divine' });
+  expect(ru).toEqual({ recipient: 'Продавец', text: ruText, requestLanguage:'ru', item: 'Кольцо', amount: 2, currency: 'divine' });
+  expect(en).toEqual({ recipient: 'Seller', text: enText, requestLanguage:'en', item: 'Iron Ring', amount: 2, currency: 'divine' });
   expect(parseSentWhisper('@To Seller: Hello: is this available?')).toBeNull();
   expect(parseSentWhisper(message)).toBeNull();
   expect(parseTradeRequest('@To Seller: Hi, I would like to buy your Iron Ring')).toBeNull();
@@ -83,7 +83,7 @@ it('retains an incoming trade request without coordinates and skips conversation
   expect(book.recordIncoming(reply, 'reply', 1)).toBe(false);
   const state = book.snapshot();
   expect(state.active).toEqual([]);
-  expect(state.incomingMessages).toEqual([{ sender: 'Buyer', item: 'Iron Ring', amount: 2, currency: 'divine', id: 'received-1', receivedAt: 1 }]);
+  expect(state.incomingMessages).toEqual([{ sender: 'Buyer', item: 'Iron Ring', amount: 2, currency: 'divine', requestLanguage:'en', id: 'received-1', receivedAt: 1 }]);
   expect(book.playerFor('received-1')).toBe('Buyer');
   const unexpectedDeletion = () => { throw new Error('Incoming requests must not create outgoing deletion keys'); };
   expect(book.remove('received-1', unexpectedDeletion)).toBe(true);
@@ -208,4 +208,24 @@ describe('explicit offer actions', () => {
     await pending;
     expect(book.snapshot().history).toHaveLength(1);
   });
+});
+
+it('refreshes an identical outgoing request without duplicating its card and deletes all grouped log keys',()=>{
+ const book=new OfferBook();
+ const text='Hi, I would like to buy your Iron Ring listed for 2 divine in Standard (stash tab "Sale"; position: left 1, top 2)';
+ const request=parseSentWhisper('@To Seller: '+text)!;
+ book.recordOutgoing(request,'first',100);const id=book.snapshot().outgoing[0]!.id;
+ book.recordOutgoing({...request,recipient:'Other'},'other',150);
+ expect(book.recordOutgoing(request,'repeat',200)).toBe(true);
+ expect(book.snapshot().outgoing).toHaveLength(2);
+ expect(book.snapshot().outgoing[0]).toMatchObject({id,sentAt:200,recipient:'Seller'});
+ expect(book.snapshot().outgoing[0]).not.toHaveProperty('sourceKeys');
+ expect(book.recordOutgoing(request,'repeat',200)).toBe(false);
+ book.recordOutgoing(request,'older',90);expect(book.snapshot().outgoing[0]!.sentAt).toBe(200);
+ const deleted:string[]=[];book.remove(id,key=>deleted.push(key));expect(deleted).toEqual(['first','repeat','older']);
+});
+it('keeps outgoing requests with another price or stash address separate',()=>{
+ const book=new OfferBook();const text='Hi, I would like to buy your Iron Ring listed for 2 divine in Standard (stash tab "Sale"; position: left 1, top 2)';
+ for(const [i,t] of [text,text.replace('2 divine','3 divine'),text.replace('left 1','left 2')].entries())book.recordOutgoing(parseSentWhisper('@To Seller: '+t)!,String(i),i);
+ expect(book.snapshot().outgoing).toHaveLength(3);
 });

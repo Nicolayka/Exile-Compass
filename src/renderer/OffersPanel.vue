@@ -22,9 +22,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; highlight: [target: { id: string; tab: string } | null]; move: [position: Point]; togglePin: [] }>();
 const api = window.marketRitual;
-const saleDraft=ref<{id:string;amount:number;currency:string}|null>(null);
-function recordSale(id:string){const offer=props.trade.active.find(o=>o.id===id)??props.trade.history.find(o=>o.id===id);if(offer)saleDraft.value={id,amount:offer.amount,currency:offer.currency};}
-async function confirmSale(){if(!saleDraft.value)return;try{const draft=saleDraft.value;const ok=await api.confirmSale?.(draft.id,{amount:draft.amount,currency:draft.currency});feedback.value=props.t(ok?'sales.recorded':'offers.actionError');if(ok)saleDraft.value=null;}catch{feedback.value=props.t('offers.actionError');}}
+const saleDraft=ref<{id:string;amount:number|null;currency:string}|null>(null);
+function recordSale(id:string){const offer=props.trade.active.find(o=>o.id===id)??props.trade.history.find(o=>o.id===id);if(offer)saleDraft.value={id,amount:offer.priceUnspecified?null:offer.amount,currency:offer.currency||'exalted'};}
+async function confirmSale(){if(!saleDraft.value||saleDraft.value.amount===null||!Number.isFinite(saleDraft.value.amount)||saleDraft.value.amount<0)return;try{const draft=saleDraft.value;const ok=await api.confirmSale?.(draft.id,{amount:draft.amount!,currency:draft.currency});feedback.value=props.t(ok?'sales.recorded':'offers.actionError');if(ok)saleDraft.value=null;}catch{feedback.value=props.t('offers.actionError');}}
 
 
 const root = ref<HTMLElement | null>(null);
@@ -94,7 +94,7 @@ function timeLabel(at: number): string {
 }
 function conflicts(offer: Offer): number { return props.trade.active.filter(other => other.id !== offer.id && other.league === offer.league && other.section === offer.section && other.column === offer.column && other.row === offer.row).length; }
 function autoReplyLabel(offer: Offer): string {
-  return props.t(offer.requestLanguage ? 'offers.reply.autoDetected' : 'offers.reply.autoFallback', { language: props.t(offer.requestLanguage === 'ru' ? 'offers.reply.ru' : 'offers.reply.en') });
+  return props.t(offer.requestLanguage ? 'offers.reply.autoDetected' : 'offers.reply.autoFallback', { language: props.t('offers.reply.'+(offer.requestLanguage??'en')) });
 }
 async function changeReplyLanguage(offer: Offer, language: ReplyLanguageMode): Promise<void> {
   if (busy.value || (offer.replyLanguage ?? 'auto') === language) return;
@@ -224,7 +224,7 @@ onBeforeUnmount(() => { endDrag(); disarm(); if (timer) clearInterval(timer); ob
       <template v-for="entry in visibleFeed" :key="entry.id">
       <article v-if="entry.kind === 'offer'" class="offer" :class="{ selected: entry.id === trade.selectedId, fresh: entry.id === trade.newOfferId && trade.notify }" @click="act(entry.id, 'select')">
         <div class="offer-heading">
-          <strong><OfferItemName :item="entry.offer.item" :player="entry.offer.buyer" :tooltip="itemPreviews?.[entry.id]" :viewport="viewport" :language="language" /> · <span class="offer-price">{{ priceFormat.format(entry.offer.amount) }} <CurrencyIcon :currency="entry.offer.currency" :language="language" /></span></strong>
+          <strong><OfferItemName :item="entry.offer.item" :player="entry.offer.buyer" :tooltip="itemPreviews?.[entry.id]" :viewport="viewport" :language="language" /> · <span class="offer-price"><span v-if="entry.offer.priceUnspecified" class="muted">{{t('offers.priceUnspecified')}}</span><template v-else>{{ priceFormat.format(entry.offer.amount) }} <CurrencyIcon :currency="entry.offer.currency" :language="language" /></template></span></strong>
           <span class="muted offer-time" :title="sentDateTime.format(entry.at)">{{ timeLabel(entry.at) }} <template v-if="entry.offer.repeats > 1">· ×{{ entry.offer.repeats }}</template></span>
           <div class="offer-actions">
             <button class="trade-icon" type="button" :disabled="busy !== null" :title="t('offers.ignorePlayer')" :aria-label="t('offers.ignorePlayer')" @click.stop="playerAction(entry.id, 'ignore')">🚫</button>
@@ -259,7 +259,7 @@ onBeforeUnmount(() => { endDrag(); disarm(); if (timer) clearInterval(timer); ob
       </article>
       <article v-else class="offer offer-message">
         <div class="offer-heading">
-          <strong><OfferItemName :item="entry.item" :player="entry.player" :tooltip="entry.kind === 'sent' ? entry.tooltip : undefined" :viewport="viewport" :language="language" /> · <span class="offer-price">{{ priceFormat.format(entry.amount) }} <CurrencyIcon :currency="entry.currency" :language="language" /></span></strong>
+          <strong><OfferItemName :item="entry.item" :player="entry.player" :tooltip="entry.kind === 'sent' ? entry.tooltip : undefined" :viewport="viewport" :language="language" /> · <span class="offer-price"><span v-if="entry.priceUnspecified" class="muted">{{t('offers.priceUnspecified')}}</span><template v-else>{{ priceFormat.format(entry.amount) }} <CurrencyIcon :currency="entry.currency" :language="language" /></template></span></strong>
           <span class="muted offer-time" :title="sentDateTime.format(entry.at)">{{ timeLabel(entry.at) }}</span>
         </div>
         <p v-if="entry.kind === 'received'" class="status">{{ t('offers.unknownLocation') }}</p>
@@ -282,7 +282,7 @@ onBeforeUnmount(() => { endDrag(); disarm(); if (timer) clearInterval(timer); ob
       <p v-if="!trade.history.length" class="status offer-empty">{{ t('offers.historyEmpty') }}</p>
       <article v-for="offer in trade.history" :key="offer.id" class="offer">
         <div class="offer-heading">
-          <strong><OfferItemName :item="offer.item" :player="offer.buyer" :tooltip="itemPreviews?.[offer.id]" :viewport="viewport" :language="language" /> · <span class="offer-price">{{ priceFormat.format(offer.amount) }} <CurrencyIcon :currency="offer.currency" :language="language" /></span></strong>
+          <strong><OfferItemName :item="offer.item" :player="offer.buyer" :tooltip="itemPreviews?.[offer.id]" :viewport="viewport" :language="language" /> · <span class="offer-price"><span v-if="offer.priceUnspecified" class="muted">{{t('offers.priceUnspecified')}}</span><template v-else>{{ priceFormat.format(offer.amount) }} <CurrencyIcon :currency="offer.currency" :language="language" /></template></span></strong>
           <span :title="t('offers.status.' + offer.status)" :aria-label="t('offers.status.' + offer.status)">{{ offer.status === 'sold' ? '✓' : offer.status === 'overflow' ? '!' : '×' }}</span>
           <span class="muted offer-time" :title="sentDateTime.format(offer.lastReceivedAt)">{{ timeLabel(offer.lastReceivedAt) }}</span>
         </div>
@@ -292,7 +292,7 @@ onBeforeUnmount(() => { endDrag(); disarm(); if (timer) clearInterval(timer); ob
         </div>
       </article>
     </div>
-    <div v-if="saleDraft" class="sale-confirm ornate-panel"><p>{{t('sales.confirmPrompt')}}</p><div class="row"><input v-model.number="saleDraft.amount" type="number" min="0" :aria-label="t('sales.amount')"/><select v-model="saleDraft.currency" :aria-label="t('price.currencies')"><option v-for="currency in currencies.entries" :key="currency.id" :value="currency.id">{{currency[language]}}</option></select></div><div class="companion-actions"><button :disabled="!Number.isFinite(saleDraft.amount)||saleDraft.amount<0" @click="confirmSale">{{t('sales.confirm')}}</button><button @click="saleDraft=null">{{t('capture.cancel')}}</button></div></div>
+    <div v-if="saleDraft" class="sale-confirm ornate-panel"><p>{{t('sales.confirmPrompt')}}</p><div class="row"><input v-model.number="saleDraft.amount" type="number" min="0" :aria-label="t('sales.amount')"/><select v-model="saleDraft.currency" :aria-label="t('price.currencies')"><option v-for="currency in currencies.entries" :key="currency.id" :value="currency.id">{{currency[language]}}</option></select></div><div class="companion-actions"><button :disabled="saleDraft.amount===null||!Number.isFinite(saleDraft.amount)||saleDraft.amount<0" @click="confirmSale">{{t('sales.confirm')}}</button><button @click="saleDraft=null">{{t('capture.cancel')}}</button></div></div>
     <p v-if="feedback" class="status" role="status">{{ feedback }}</p>
     <p v-if="copiedText" class="reply-preview">{{ copiedText }}</p>
   </section>

@@ -50,6 +50,9 @@ it('hides the trade queue and reopens only for a new notification outside DND', 
   expect(view.get('[data-trade-tab="outgoing"]').attributes('aria-pressed')).toBe('true');
   expect((view.get('.offers-panel').element as HTMLElement).style.left).toBe('66px');
   expect(view.get('.offers-panel .panel-pin').attributes('aria-pressed')).toBe('true');
+  await view.get('.offers-header .close').trigger('click');
+  publish!({...sent,revision:5,newRequestDirection:'incoming',doNotDisturb:true});await view.vm.$nextTick();expect(view.find('.offers-panel').exists()).toBe(false);
+  publish!({...sent,revision:6,newRequestDirection:'incoming',doNotDisturb:false});await view.vm.$nextTick();expect(view.find('.offers-panel').exists()).toBe(true);
 });
 
 it('keeps the area card visible and immovable until unpinned', async () => {
