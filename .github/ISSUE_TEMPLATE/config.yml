@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discord
+    url: https://discord.gg/9kdv7sntmn
+    about: Community and quick questions / Общение и быстрые вопросы.
+  - name: Campaign map contribution guide / Как прислать образцы карт
+    url: https://github.com/Nicolayka/Exile-Compass/issues/1
+    about: Instructions and collected samples / Инструкция и собранные материалы.

@@ -1,0 +1,21 @@
+name: Question / Вопрос
+description: Ask how to use Exile Compass / Задать вопрос об использовании.
+title: "[Question] "
+labels: [question]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Exile Compass version / Версия приложения
+  - type: textarea
+    id: question
+    attributes:
+      label: Question / Вопрос
+      description: Что хотите сделать и что непонятно? / What are you trying to do, and what is unclear?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context / Подробности
+      description: Укажите раздел приложения. При необходимости прикрепите снимок. / Name the module and attach a screenshot if useful.

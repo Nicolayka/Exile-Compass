@@ -1,0 +1,26 @@
+name: Feature request / Предложение
+description: Suggest a feature or improvement / Предложить функцию или улучшение.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Предложения можно писать на русском или английском. / Suggestions are welcome in Russian or English.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need / Какую задачу нужно решить
+      description: Опишите ситуацию из игры. / Describe the in-game situation.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed behaviour / Как это должно работать
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples and alternatives / Примеры и другие варианты
+      description: Можно добавить рисунок, снимок или ссылку. / You can add a sketch, screenshot or link.

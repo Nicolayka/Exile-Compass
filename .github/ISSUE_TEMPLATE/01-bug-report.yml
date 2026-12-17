@@ -1,0 +1,66 @@
+name: Bug report / Ошибка
+description: Report a problem with Exile Compass / Сообщить об ошибке.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Опишите проблему на русском или английском. Проверьте, нет ли похожего обращения.
+        Describe the problem in Russian or English and check for an existing report.
+  - type: input
+    id: version
+    attributes:
+      label: Exile Compass version / Версия приложения
+      description: Указана в заголовке окна или в «О приложении». / See the window title or About.
+      placeholder: "0.1.6"
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module / Раздел
+      options:
+        - General and startup / Общее и запуск
+        - Trade requests / Торговые запросы
+        - Price check and search / Прайс-чек и поиск
+        - Item comparison / Сравнение предметов
+        - Campaign and maps / Кампания и карты
+        - Endgame / Эндгейм
+        - Loot filter / Фильтр добычи
+        - Other / Другое
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Как повторить
+      placeholder: |
+        1. Открыл... / Opened...
+        2. Нажал... / Clicked...
+        3. Получил... / Observed...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result / Что должно происходить
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result / Что происходит
+      description: Можно прикрепить снимок или короткое видео. / You can attach a screenshot or short video.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment / Окружение
+      placeholder: "Windows 11 x64, EXE, 1920×1080, game RU"
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional details / Дополнительно
+      description: Только относящийся к ошибке фрагмент. Не прикладывайте токены, личные настройки или полный Client.txt. / Share relevant excerpts only, without tokens, personal settings or the full Client.txt.

@@ -1,0 +1,64 @@
+name: Campaign map samples / Образцы карт
+description: Share campaign minimaps or layouts / Прислать миникарты или схемы кампании.
+title: "[Map samples] Act — Area / Акт — Локация"
+labels: [map-samples, campaign, help wanted]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за помощь со схемами кампании! Одна генерация локации — одно обращение.
+        Thank you for contributing campaign layouts! Use one issue per area generation.
+        [Общая инструкция / Contribution guide](https://github.com/Nicolayka/Exile-Compass/issues/1)
+  - type: dropdown
+    id: act
+    attributes:
+      label: Act / Акт
+      options:
+        - Act 1 / Акт 1
+        - Act 2 / Акт 2
+        - Act 3 / Акт 3
+        - Act 4 / Акт 4
+        - Interlude / Интерлюдия
+        - Other / Другое
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Area name / Название локации
+      description: Как написано в игре, на языке клиента. / Use the exact name shown by your game client.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Game and overlay versions / Версии игры и оверлея
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Language and display / Язык и экран
+      placeholder: "RU, 1920×1080, minimap scale / масштаб миникарты"
+  - type: dropdown
+    id: exploration
+    attributes:
+      label: Exploration / Исследование локации
+      options:
+        - Complete / Полностью исследована
+        - Partial / Исследована частично
+        - Unknown / Неизвестно
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Map materials / Материалы карты
+      description: Прикрепите JSON-схему или ZIP со снимками PNG одной генерации; можно дать ссылку. Не прикладывайте полный Client.txt, личные настройки или всю папку игры. / Attach a JSON layout or a ZIP of PNG samples from one generation, or provide a link. Exclude logs and personal settings.
+    validations:
+      required: true
+  - type: textarea
+    id: markers
+    attributes:
+      label: Verified markers / Проверенные метки
+      description: Переходы, контрольные точки, боссы, алтари. Укажите, что проверено в игре и чего не хватает. / Exits, checkpoints, bosses and altars. Say which markers were verified in game and what is missing.
