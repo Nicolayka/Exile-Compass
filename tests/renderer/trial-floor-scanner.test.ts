@@ -36,7 +36,9 @@ it('snaps edited connections, moves endpoints, deletes, undoes and transfers the
  await clickRoom(1);await clickRoom(5);expect(w.find('[data-link="1-5"]').exists()).toBe(false);
  const before=w.findAll('.trial-link-hit').length;
  await w.get('[data-room="1"]').trigger('pointerdown',{button:0,...point(1)});window.dispatchEvent(new PointerEvent('pointerup',{clientX:-500,clientY:-500,pointerId:7}));await w.vm.$nextTick();expect(w.findAll('.trial-link-hit')).toHaveLength(before);
- await button('endgame.scan.apply').trigger('click');const result=w.emitted('apply')![0]![0] as import('../../src/core/features/endgame').TrialRoom[];expect(result.find(r=>r.id===4)?.from).toBe('2, 3');w.unmount();
+ await button('endgame.scan.apply').trigger('click');const result=w.emitted('apply')![0]![0] as import('../../src/core/features/endgame').TrialRoom[];expect(result.find(r=>r.id===4)?.from).toBe('2, 3');
+ for(const room of result){expect(room.projection!.x).toBeCloseTo(.1+room.position!.x/frame.width*.8);expect(room.projection!.y).toBeCloseTo(.1+room.position!.y/frame.height*.8);expect(room.projection!.aspect).toBe(2);expect(room.projection!.radius).toBeGreaterThan(0);}
+ w.unmount();
 });
 
 it('sends only the configured normalized crop and allows selecting a different area',async()=>{

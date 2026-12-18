@@ -5,6 +5,17 @@ const titles=new Set(['испытаниесилы','испытаниеволи',
 export function isSekhemaMapText(lines: readonly string[]): boolean {
   return lines.some(line=>titles.has(line.toLowerCase().replace(/[^\p{L}]/gu,'')));
 }
+/** Fail closed; two positive readings avoid drawing over an unrelated screen. */
+export class SekhemaMapVisibility {
+  private positiveAt: number | undefined;
+  visible = false;
+  sample(value: boolean | null, now: number): boolean {
+    if (value !== true) { this.positiveAt = undefined; this.visible = false; }
+    else if (this.positiveAt !== undefined && now - this.positiveAt >= 500 && now - this.positiveAt <= 6000) this.visible = true;
+    else if (!this.visible) this.positiveAt = now;
+    return this.visible;
+  }
+}
 /** One notification per continuous Sekhema visit, not per map reopening. */
 export class SekhemaAutoOpen {
   private pid: number | undefined;

@@ -1,10 +1,11 @@
 import type { SelectedStat } from '../market-api/stat-catalog';
 import { valuesForStatText } from '../market-api/stat-values';
+import type { ItemTooltip } from './tooltip';
 export type ComparisonAffix = 'prefix' | 'suffix' | 'implicit';
 type AffixDetails = { affix?: ComparisonAffix; tier?: number };
 export type ComparisonMetric = { id: string; label: string; values: number[] | null; template?: string; text?: string; allowTextMatch?: boolean } & AffixDetails;
 export type ComparisonModifier = { id?: string; kind: string; text: string } & AffixDetails;
-export type ComparisonItem = { title: string[]; rarity: string; metrics: ComparisonMetric[]; modifiers?: ComparisonModifier[] };
+export type ComparisonItem = { title: string[]; rarity: string; metrics: ComparisonMetric[]; modifiers?: ComparisonModifier[]; tooltip?: ItemTooltip };
 export type ComparisonEntry = { id: string; item: ComparisonItem; seller?: string | null; whisperText?: string };
 export type ComparisonRow = {
   id: string; label: string; own: number[] | null; found: number[] | null; delta: number[] | null;

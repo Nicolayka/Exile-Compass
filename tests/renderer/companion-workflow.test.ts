@@ -23,12 +23,13 @@ it('renders every quick-menu module in both languages and formats internal short
     const i18n=new I18n({ru,en},language);
     const w=mount(QuickMenu,{props:{t:(key,vars)=>i18n.t(key,vars)}});
     await flushPromises();
-    const labels=w.findAll('.quick-grid button span').map(node=>node.text());
+    const labels:string[]=[],text:string[]=[];
+    for(const tab of w.findAll('.quick-tabs button')){await tab.trigger('click');labels.push(...w.findAll('.quick-grid button span').map(node=>node.text()));text.push(w.text());}
     expect(labels).toContain(language==='ru'?'Поиск предметов':'Item search');
     expect(labels.every(label=>!label.includes('.'))).toBe(true);
-    expect(w.text()).not.toContain('CommandOrControl');
-    expect(w.text()).toContain('Ctrl + F8');
-    expect(w.text()).toContain('Ctrl + R');
+    expect(text.join(' ')).not.toContain('CommandOrControl');
+    expect(text.join(' ')).toContain('Ctrl + F8');
+    expect(text.join(' ')).toContain('Ctrl + R');
     w.unmount();
   }
 });

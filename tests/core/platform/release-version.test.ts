@@ -6,7 +6,7 @@ import tauri from '../../../src-tauri/tauri.conf.json';
 import { changelog } from '../../../src/shared/changelog';
 
 it('keeps the application, native binary and newest release notes on the same version',()=>{
-  expect(pkg.version).toBe('0.1.6');
+  expect(pkg.version).toBe('0.1.7');
   expect(lock.version).toBe(pkg.version);
   expect(lock.packages[''].version).toBe(pkg.version);
   expect(tauri.version).toBe(pkg.version);

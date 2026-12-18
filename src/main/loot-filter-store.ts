@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {migrateFilterBases} from '../core/features/filter-compatibility';
 import {licensedFilterExport} from '../core/features/filter-export-notice';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
@@ -15,6 +16,8 @@ export function saveLootFilter(directory: string, text: string, assets: LootFilt
   if (!path.isAbsolute(directory) || typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > 2_000_000 ||
       text.includes('\0') || !/^\s*(?:Show|Hide|Minimal|Import)\b/mu.test(text)) throw new Error('Invalid filter');
   const filename=filterFileName(suffix);
+  text=migrateFilterBases(text).text;
+  if(Buffer.byteLength(text,'utf8')>2_000_000)throw new Error('Invalid filter');
   const root = fs.realpathSync(directory);
   if (!Array.isArray(assets) || assets.length > 32) throw new Error('Invalid filter sounds');
   let total = 0;

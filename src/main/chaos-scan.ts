@@ -1,0 +1,2 @@
+import {trialCaptureSession} from './trial-capture-session';
+export async function scanChaosOptions(ports:Omit<Parameters<typeof trialCaptureSession>[0],'capture'>&{capture:()=>Promise<string[]>}):Promise<string[]>{const result=await trialCaptureSession({...ports,capture:async()=>JSON.stringify(await ports.capture())});if(!result)return[];const lines:unknown=JSON.parse(result);return Array.isArray(lines)?lines.filter((line):line is string=>typeof line==='string'):[];}

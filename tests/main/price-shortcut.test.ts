@@ -98,3 +98,11 @@ describe('price shortcut native adapter with mocked keyboard events', () => {
     expect(hook.off).toHaveBeenCalledTimes(3);
   });
 });
+
+it('shares the hook with manual map capture and ignores held-key repeats',()=>{
+ osShortcut.register.mockReturnValue(true);const price=new PriceShortcut(vi.fn(),()=>true),capture=vi.fn(),map=new PriceShortcut(capture,()=>true,()=>{},true);
+ price.configure('Shift+E');map.configure('Ctrl+F6');expect(hook.start).toHaveBeenCalledOnce();expect(osShortcut.register).toHaveBeenCalledTimes(1);
+ const down=hook.on.mock.calls.filter(args=>args[0]==='keydown').at(-1)![1],up=hook.on.mock.calls.filter(args=>args[0]==='keyup').at(-1)![1];
+ down({keycode:keyCodes.Ctrl![0]});down({keycode:keyCodes.F6![0]});down({keycode:keyCodes.F6![0]});expect(capture).toHaveBeenCalledOnce();
+ price.stop();expect(hook.stop).not.toHaveBeenCalled();up({keycode:keyCodes.F6![0]});down({keycode:keyCodes.F6![0]});expect(capture).toHaveBeenCalledTimes(2);map.stop();expect(hook.stop).toHaveBeenCalledOnce();
+});

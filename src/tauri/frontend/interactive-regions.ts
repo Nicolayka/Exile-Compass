@@ -1,0 +1,3 @@
+export type InteractiveRegion={x:number;y:number;width:number;height:number};
+/** Explicit regions cover non-card tools; quiet pinned drawings must remain click-through. */
+export function interactiveRegions(root:ParentNode=document):InteractiveRegion[]{return Array.from(root.querySelectorAll<HTMLElement>('.card, .stash-grid-handle, .item-tooltip, .info-popover, .price-variant-options, [data-interactive-region="true"]')).filter(element=>{const style=getComputedStyle(element);return style.display!=='none'&&style.visibility!=='hidden'&&style.pointerEvents!=='none';}).map(element=>{const r=element.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height};}).filter(r=>r.width>0&&r.height>0);}

@@ -7,6 +7,25 @@ import type { AreaGuideView, OverlayApi, PriceCheckView, TradeState } from '../.
 import {settingsModel, gameSnapshot, emptyTrade} from './settings-fixtures';
 let view:VueWrapper|null=null;
 afterEach(()=>{view?.unmount();view=null;vi.useRealTimers();});
+it('projects a scanned Sekhema plan and removes the drawing when its planner closes', async () => {
+  let publish: ((rooms: import('../../src/core/features/endgame').TrialRoom[]) => void) | undefined;
+  let visibility: ((visible:boolean)=>void) | undefined;
+  const snapshot = gameSnapshot(); snapshot.windowState.foreground = true;
+  const api = new Proxy({ settings: async () => settingsModel(), snapshot: async () => snapshot, offers: async () => emptyTrade(), onTrialPlan: (callback: typeof publish) => { publish = callback; },onTrialMapVisibility:(callback:typeof visibility)=>{visibility=callback;return()=>{};} }, { get: (target, key) => key in target ? target[key as keyof typeof target] : String(key).startsWith('on') ? () => () => {} : vi.fn().mockResolvedValue(undefined) });
+  window.marketRitual = api as unknown as OverlayApi;
+  view = mount(App); await flushPromises();
+  publish!([{id:1,from:'0',name:'',risk:0,reward:0,blocked:false,projection:{x:.5,y:.5,aspect:window.innerWidth/window.innerHeight}}]);
+  await view.vm.$nextTick();
+  await view.get('.trial-projection-controls button').trigger('click');
+  expect(view.find('.trial-projection').exists()).toBe(false);
+  visibility!(true);await view.vm.$nextTick();
+  expect(view.find('.trial-projection').exists()).toBe(true);
+  visibility!(false);await view.vm.$nextTick();
+  expect(view.find('.trial-projection').exists()).toBe(false);
+  visibility!(true);await view.vm.$nextTick();
+  await view.get('[data-overlay-panel="trial"] > header > button:last-child').trigger('click');
+  expect(view.find('.trial-projection').exists()).toBe(false);
+});
 
 it('hides the trade queue and reopens only for a new notification outside DND', async () => {
   let publish: ((state: TradeState) => void) | undefined;
@@ -126,7 +145,7 @@ describe('listing comparison lifecycle',()=>{
     publish!(price);
     await flushPromises();
     await view.get('.listing-compare').trigger('click');
-    expect(view.get('.comparison-titles .status').text()).toContain('Seller#1234');
+    expect(view.get('.comparison-column-header .status').text()).toContain('Seller#1234');
     publish!({ ...price, searchVersion: 2, page: 1, listings: [] });
     await flushPromises();
     await view.get('.comparison-write').trigger('click');
@@ -177,7 +196,7 @@ describe('listing comparison lifecycle',()=>{
     for (const button of view.findAll('.listing-compare').slice(0, 4)) await button.trigger('click');
     let comparison = view.get('.item-comparison');
     expect(view.find('.market-panel .item-comparison').exists()).toBe(false);
-    expect(comparison.findAll('.comparison-titles > div')).toHaveLength(5);
+    expect(comparison.findAll('.comparison-column-header')).toHaveLength(5);
     expect(comparison.text()).toContain('Equipped');
     expect(comparison.text()).toContain('+13');
     expect(view.findAll('.listing-compare')[4]!.attributes('disabled')).toBeDefined();
@@ -223,3 +242,15 @@ describe('listing comparison lifecycle',()=>{
     expect(view.find('.item-comparison').exists()).toBe(false);
   });
 });
+
+it('shows the native overlay when the campaign map is its only visible content',async()=>{
+ vi.useFakeTimers();let publish:((value:import('../../src/core/features/campaign-mosaic').CampaignMosaic|null)=>void)|undefined;const setContentVisible=vi.fn();const snapshot=gameSnapshot();snapshot.windowState.foreground=true;snapshot.windowState.showFrame=false;
+ const api=new Proxy({settings:async()=>settingsModel(),snapshot:async()=>snapshot,offers:async()=>emptyTrade(),setContentVisible,onCampaignMosaic:(callback:typeof publish)=>{publish=callback;}},{get:(target,key)=>Reflect.get(target,key)??(String(key).startsWith('on')?()=>{}:async()=>undefined)});window.marketRitual=api as unknown as OverlayApi;view=mount(App);await flushPromises();if(view.find('.offers-header .close').exists())await view.get('.offers-header .close').trigger('click');await vi.advanceTimersByTimeAsync(6000);await flushPromises();expect(setContentVisible).toHaveBeenLastCalledWith(false);
+ publish!({areaId:'g1_2',instanceKey:'seed',frames:1,status:'first',selected:1,fragments:[{id:1,frames:1,path:'M1 1h1 ',viewBox:'0 0 20 20',points:2}]});await flushPromises();expect(view.get('.campaign-map').isVisible()).toBe(true);expect(setContentVisible).toHaveBeenLastCalledWith(true);publish!(null);await flushPromises();expect(setContentVisible).toHaveBeenLastCalledWith(false);
+});
+
+it('opens the latest saved campaign map from the module shortcut when the guide location is unknown',async()=>{let shortcut:((action:string)=>void)|undefined;const mosaic={areaId:'g1_2',instanceKey:'seed',sourceSampleId:'one',frames:1,status:'first' as const,selected:1,fragments:[{id:1,frames:1,path:'M1 1h1 ',viewBox:'0 0 20 20',points:1}]};const read=vi.fn().mockResolvedValue(mosaic),api=new Proxy({settings:async()=>settingsModel(),snapshot:async()=>gameSnapshot(),offers:async()=>emptyTrade(),onModuleShortcut:(callback:typeof shortcut)=>{shortcut=callback;},listCampaignMaps:async()=>[{id:'sample:one',areaId:'g1_2',kind:'sample'}],readCampaignMap:read},{get:(target,key)=>Reflect.get(target,key)??(String(key).startsWith('on')?()=>{}:async()=>undefined)});window.marketRitual=api as unknown as OverlayApi;view=mount(App);await flushPromises();shortcut!('campaignMap');await flushPromises();expect(read).toHaveBeenCalledWith('sample:one');expect(view.get('.campaign-map').text()).toContain('Вырубка');expect(view.get('.campaign-map').classes()).not.toContain('pinned');expect(view.get('.campaign-map').attributes('data-interactive-region')).toBe('true');expect(view.get('.campaign-map select').element).toHaveProperty('value','sample:one');});
+
+it('shows a temple projection from its event, reports visible content and restores the planner when closed',async()=>{let publish:((value:any)=>void)|undefined;let openModule:((action:any)=>void)|undefined;const setContentVisible=vi.fn();const s=gameSnapshot();s.windowState.foreground=true;const api=new Proxy({settings:async()=>settingsModel(),snapshot:async()=>s,offers:async()=>emptyTrade(),companion:async()=>({version:1,history:[],gear:{},targets:[],budget:{amount:10,currency:'exalted'},layouts:[],sales:[]}),setContentVisible,onModuleShortcut:(cb:typeof openModule)=>{openModule=cb;return()=>{};},onTempleProjection:(cb:typeof publish)=>{publish=cb;return()=>{};}},{get:(target,key)=>Reflect.get(target,key)??(String(key).startsWith('on')?()=>{}:async()=>undefined)});window.marketRitual=api as unknown as OverlayApi;view=mount(App);await flushPromises();openModule!('temple');await flushPromises();expect(view.find('.temple-helper').exists()).toBe(true);const cell=view.get('[data-temple-cell="76"]');await cell.trigger('click');publish!({plan:{version:1,cells:[{id:76,room:'path',tier:1,note:''}],links:[],goal:null,scan:{axes:{origin:{x:.1,y:.1},right:{x:.9,y:.1},bottom:{x:.1,y:.9}},samples:[]}}});await flushPromises();expect(view.find('.temple-projection').exists()).toBe(true);expect((view.get('.utility-window').element as HTMLElement).style.display).toBe('none');expect(setContentVisible).toHaveBeenLastCalledWith(true);await view.get('.temple-projection-controls button:last-child').trigger('click');await flushPromises();expect(view.find('.temple-projection').exists()).toBe(false);expect((view.get('.utility-window').element as HTMLElement).style.display).not.toBe('none');expect(view.findAll('.temple-board .occupied')).toHaveLength(1);});
+
+it('opens a handed-off crafting item in the shared resizable window with a separate scrolling body',async()=>{let handoff:((value:any)=>void)|undefined;const s=gameSnapshot();s.windowState.foreground=true;s.panels.crafting={x:22,y:33,size:{width:340,height:90}};const api=new Proxy({settings:async()=>settingsModel(),snapshot:async()=>s,offers:async()=>emptyTrade(),onItemTransfer:(callback:typeof handoff)=>{handoff=callback;}},{get:(target,key)=>Reflect.get(target,key)??(String(key).startsWith('on')?()=>{}:async()=>undefined)});window.marketRitual=api as unknown as OverlayApi;view=mount(App);await flushPromises();handoff!({target:'crafting',text:'Item Class: Boots\nRarity: Rare\nDoom Road\nWrapped Sandals\n--------\nItem Level: 80\n--------\n{ Prefix "Healthy" (Tier: 3) }\n+50 to maximum Life'});await flushPromises();const panel=view.get('.crafting-window');expect(panel.classes()).toContain('utility-window');expect(panel.classes()).not.toContain('chaos-overlay');expect(panel.get('.utility-body').text()).toContain('Doom Road');expect(panel.get('header').text()).toContain('Помощник крафта');expect(panel.attributes('data-overlay-active')).toBe('true');await panel.get('header button.close').trigger('click');await flushPromises();expect(view.find('.crafting-window').exists()).toBe(false);});

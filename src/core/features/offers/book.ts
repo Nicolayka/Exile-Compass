@@ -1,5 +1,5 @@
 import type { ReceivedWhisperEvent, SentWhisperEvent, TradeRequestEvent } from '../../platform/client-log/trade-line';
-import { validReplyLanguage, type ReplyLanguageMode } from './reply-language';
+import { detectConversationLanguage, validReplyLanguage, type ReplyLanguageMode } from './reply-language';
 import type { ItemTooltip } from '../price-check/tooltip';
 import type {TradeLanguage} from '../../platform/client-log/trade-languages';
 
@@ -7,9 +7,12 @@ export type Offer = Omit<TradeRequestEvent, 'raw'> & {
   id: string; receivedAt: number; lastReceivedAt: number; repeats: number;
   status: 'pending' | 'sold' | 'dismissed' | 'overflow'; closedAt?: number;
   replyLanguage?: ReplyLanguageMode;
+  detectedReplyLanguage?:TradeLanguage; languageDetectedAt?:number;
+  conversation?: TradeMessage[];
 };
-export type SentWhisper = Omit<SentWhisperEvent, 'text'> & { id: string; sentAt: number; tooltip?: ItemTooltip; sellerLanguage?: TradeLanguage };
-export type ReceivedWhisper = ReceivedWhisperEvent & { id: string; receivedAt: number };
+export type TradeMessage = { id: string; direction: 'received' | 'sent'; text: string; at: number };
+export type SentWhisper = Omit<SentWhisperEvent, 'text'> & { id: string; sentAt: number; conversation?: TradeMessage[]; tooltip?: ItemTooltip; sellerLanguage?: TradeLanguage;replyLanguage?:ReplyLanguageMode;detectedReplyLanguage?:TradeLanguage;languageDetectedAt?:number };
+export type ReceivedWhisper = ReceivedWhisperEvent & { id: string; receivedAt: number; conversation?: TradeMessage[] };
 export type OfferSnapshot = { active: Offer[]; history: Offer[]; outgoing: SentWhisper[]; incomingMessages?: ReceivedWhisper[]; selectedId: string | null; overflow: number };
 
 /** Session-only queue. Raw log lines are not retained in cards or sent to the renderer. */
@@ -24,6 +27,7 @@ export class OfferBook {
   private seen = new Set<string>();
   private nextId = 1;
   private overflow = 0;
+  private conversationKeys = new Set<string>();
   constructor(private readonly limit = 100, private readonly historyLimit = 200) {}
 
   rememberListingPreview(whisper: string, tooltip: ItemTooltip, language?: TradeLanguage): void {
@@ -65,9 +69,9 @@ export class OfferBook {
     return this.active.find(entry => entry.id === id)?.buyer ?? this.history.find(entry => entry.id === id)?.buyer
       ?? this.outgoing.find(entry => entry.id === id)?.recipient ?? this.incomingMessages.find(entry => entry.id === id)?.sender;
   }
-  sentRequest(id: string): (SentWhisperEvent & { sellerLanguage?: TradeLanguage }) | undefined {
+  sentRequest(id: string): (SentWhisperEvent & { sellerLanguage?: TradeLanguage;replyLanguage?:ReplyLanguageMode;detectedReplyLanguage?:TradeLanguage }) | undefined {
     const entry = this.outgoing.find(message => message.id === id);
-    return entry && { recipient: entry.recipient, text: entry.text, item: entry.item, amount: entry.amount, currency: entry.currency, priceUnspecified:entry.priceUnspecified, sellerLanguage: entry.sellerLanguage };
+    return entry && { recipient: entry.recipient, text: entry.text, item: entry.item, amount: entry.amount, currency: entry.currency, priceUnspecified:entry.priceUnspecified, sellerLanguage: entry.sellerLanguage,replyLanguage:entry.replyLanguage,detectedReplyLanguage:entry.detectedReplyLanguage };
   }
   remove(id: string, rememberOutgoingDeletion: (key: string) => void): boolean {
     const outgoing = this.outgoing.findIndex(entry => entry.id === id);
@@ -117,9 +121,37 @@ export class OfferBook {
   }
   get(id: string): Offer | null { const offer = this.active.find(offer => offer.id === id); return offer ? { ...offer } : null; }
   setReplyLanguage(id: string, language: ReplyLanguageMode): boolean {
-    const offer = this.active.find(entry => entry.id === id);
+    const offer = this.active.find(entry => entry.id === id)??this.outgoing.find(entry=>entry.id===id);
     if (!offer || !validReplyLanguage(language)) return false;
     offer.replyLanguage = language;
+    return true;
+  }
+  observePeerMessage(player:string,text:string,at:number):boolean {
+    const language=detectConversationLanguage(text);if(!language||!Number.isFinite(at))return false;
+    let changed=false;const key=player.toLocaleLowerCase();
+    const records=[...this.active.filter(o=>o.buyer.toLocaleLowerCase()===key&&at>=o.lastReceivedAt),...this.outgoing.filter(o=>o.recipient.toLocaleLowerCase()===key&&at>=o.sentAt)];
+    for(const entry of records){if(at<(entry.languageDetectedAt??0))continue;if(entry.detectedReplyLanguage!==language)changed=true;entry.detectedReplyLanguage=language;entry.languageDetectedAt=at;}
+    return changed;
+  }
+  /** Ordinary whispers belong only to the most recent open request for that peer. */
+  recordConversation(player: string, text: string, direction: TradeMessage['direction'], sourceKey: string, at: number): boolean {
+    if (!Number.isFinite(at) || !text.trim() || this.conversationKeys.has(sourceKey)) return false;
+    const key = player.trim().normalize('NFC').toLowerCase();
+    const candidates = [
+      ...this.active.map(entry => ({ entry, player: entry.buyer, at: entry.lastReceivedAt })),
+      ...this.outgoing.map(entry => ({ entry, player: entry.recipient, at: entry.sentAt })),
+      ...this.incomingMessages.map(entry => ({ entry, player: entry.sender, at: entry.receivedAt })),
+    ].filter(candidate => candidate.player.normalize('NFC').toLowerCase() === key && at >= candidate.at)
+      .sort((a, b) => b.at - a.at || Number(b.entry.id.split('-').at(-1)) - Number(a.entry.id.split('-').at(-1)));
+    const target = candidates[0]?.entry;
+    if (!target) return false;
+    this.conversationKeys.add(sourceKey);
+    if (this.conversationKeys.size > 2000) this.conversationKeys.delete(this.conversationKeys.values().next().value!);
+    const messages = target.conversation ??= [];
+    messages.push({ id: `message-${this.nextId++}`, direction, text: text.trim().slice(0, 2048), at });
+    messages.sort((a, b) => a.at - b.at);
+    if (messages.length > 30) messages.splice(0, messages.length - 30);
+    if (direction === 'received') this.observePeerMessage(player, text, at);
     return true;
   }
   close(id: string, status: 'sold' | 'dismissed' | 'overflow', at: number): boolean {
@@ -131,5 +163,8 @@ export class OfferBook {
     if (this.selectedId === id) this.selectedId = this.active[0]?.id ?? null;
     return true;
   }
-  snapshot(): OfferSnapshot { return { active: this.active.map(offer => ({ ...offer })), history: this.history.map(offer => ({ ...offer })), outgoing: this.outgoing.map(({ sourceKey: _key, sourceKeys: _keys, text: _text, ...message }) => message), incomingMessages: this.incomingMessages.map(message => ({ ...message })), selectedId: this.selectedId, overflow: this.overflow }; }
+  snapshot(): OfferSnapshot {
+    const copy = <T extends { conversation?: TradeMessage[] }>(entry: T): T => ({ ...entry, ...(entry.conversation ? { conversation: entry.conversation.map(message => ({ ...message })) } : {}) });
+    return { active: this.active.map(copy), history: this.history.map(copy), outgoing: this.outgoing.map(({ sourceKey: _key, sourceKeys: _keys, text: _text, ...message }) => copy(message)), incomingMessages: this.incomingMessages.map(copy), selectedId: this.selectedId, overflow: this.overflow };
+  }
 }

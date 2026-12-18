@@ -1,0 +1,7 @@
+import fs from 'node:fs';import path from 'node:path';import {randomUUID} from 'node:crypto';import {validCampaignMapDocument,campaignMapDocument,documentMosaic,type CampaignMapDocument} from '../core/features/campaign-map-document';
+export class CampaignMapLibrary{
+ constructor(private root:()=>string){}
+ save(document:CampaignMapDocument,id:string=randomUUID()){if(!/^[a-f0-9-]{36}$/u.test(id)||!validCampaignMapDocument(document))throw Error('Invalid map document');document=campaignMapDocument(documentMosaic(document,id));const body=JSON.stringify(document,null,2);if(Buffer.byteLength(body)>8000000)throw Error('Map too large');fs.mkdirSync(this.root(),{recursive:true});const file=path.join(this.root(),id+'.json'),temp=file+'.tmp';fs.writeFileSync(temp,body);fs.renameSync(temp,file);return{id,document};}
+ read(id:string){if(!/^[a-f0-9-]{36}$/u.test(id))throw Error('Invalid map ID');const file=path.join(this.root(),id+'.json');if(fs.statSync(file).size>8000000)throw Error('Map too large');const document=JSON.parse(fs.readFileSync(file,'utf8'));if(!validCampaignMapDocument(document))throw Error('Invalid map document');return document as CampaignMapDocument;}
+ list(){try{return fs.readdirSync(this.root()).filter(n=>/^[a-f0-9-]{36}\.json$/u.test(n)).map(n=>{const id=n.slice(0,-5),d=this.read(id);return{id,areaId:d.areaId};});}catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return[];throw error;}}
+}

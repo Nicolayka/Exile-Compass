@@ -15,7 +15,7 @@ it('copies a legacy profile to the game directory once and preserves both the so
   const legacy = path.join(root, 'AppData');
   const game = path.join(root, 'Path of Exile 2');
   const profile = new ProfileStorage(legacy);
-  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'recent-filters.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json', 'runtime/node.exe']) {
+  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'recent-filters.json', 'campaign-rewards.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json', 'campaign-map-samples/sample.png', 'campaign-map-samples/sample.json', 'runtime/node.exe']) {
     const target = path.join(legacy, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, file);
@@ -23,7 +23,7 @@ it('copies a legacy profile to the game directory once and preserves both the so
   profile.activate(game);
   expect(profile.directory).toBe(path.join(game,'ExileCompass'));
   expect(profile.rememberedInstall()).toBe(game);
-  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'recent-filters.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json']) {
+  for (const file of ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'recent-filters.json', 'campaign-rewards.json', 'logs/latest.log', 'logs/tauri-service.log', 'catalogs/item-bases.ru.json', 'campaign-map-samples/sample.png', 'campaign-map-samples/sample.json']) {
     expect(fs.readFileSync(profile.file(file), 'utf8')).toBe(file);
     expect(fs.readFileSync(path.join(legacy, file), 'utf8')).toBe(file);
   }
@@ -80,4 +80,10 @@ it('keeps the active profile and leaves the locator absent when the destination 
   expect(() => profile.activate(blocked)).toThrow();
   expect(profile.directory).toBe(profile.fallback);
   expect(profile.rememberedInstall()).toBeNull();
+});
+
+it('migrates nested sample instances and keeps colliding generations separate',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'profile-samples-'));temporary.push(root);const source=path.join(root,'Source'),game=path.join(root,'Game'),target=path.join(game,'ExileCompass');
+ const name='g1_2 - Clearfell';for(const [base,identity,value] of [[source,'old-instance','old'],[target,'new-instance','new']]){const dir=path.join(base!,'campaign-map-samples',name);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'instance.json'),identity!);fs.writeFileSync(path.join(dir,'sample.png'),value!);}
+ const profile=new ProfileStorage(source);profile.activate(game);expect(fs.readFileSync(profile.file('campaign-map-samples',name,'sample.png'),'utf8')).toBe('new');expect(fs.readFileSync(profile.file('campaign-map-samples',name+' (2)','sample.png'),'utf8')).toBe('old');profile.activate(game,source);expect(fs.readdirSync(profile.file('campaign-map-samples')).sort()).toEqual([name,name+' (2)']);
 });

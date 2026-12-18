@@ -8,7 +8,10 @@ export type PagedTradeClient = {
 export async function searchByRarity(client: PagedTradeClient, body: SearchBody, item: ParsedItem, direction: 'asc'|'desc', cancelled?: () => boolean): Promise<PriceSearchResult> {
   const rarity = normalizeRarity(item.rarity);
   if (!['normal','magic','rare','unique'].includes(rarity)) return client.search(body);
-  const kinds = rarity === 'unique' ? ['unique'] : ['normal','magic','rare','unique'];
+  const typeFilters = body.query.filters?.type_filters as { filters?: { rarity?: { option?: string } } } | undefined;
+  const requested = typeFilters?.filters?.rarity?.option;
+  const kinds = requested && ['normal', 'magic', 'rare', 'unique'].includes(requested)
+    ? [requested] : rarity === 'unique' ? ['unique'] : ['normal','magic','rare','unique'];
   if (direction === 'desc') kinds.reverse();
   const result: PriceSearchResult = { id:'rarity',result:[],total:0,queryById:{} };
   for (const kind of kinds) {

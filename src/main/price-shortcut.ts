@@ -3,6 +3,7 @@ import { uIOhook, type UiohookKeyboardEvent } from 'uiohook-napi';
 import { KeyPairDetector, parseKeyPair, type KeyPair } from '../core/platform/hotkeys/key-pair';
 
 const modifiers = new Map([['Ctrl', 'CommandOrControl'], ['Alt', 'Alt'], ['Shift', 'Shift'], ['Meta', 'Super']]);
+let hookUsers=0;
 
 function nativeAccelerator(pair: KeyPair): string | null {
   const modifier = pair.find(key => modifiers.has(key));
@@ -22,7 +23,7 @@ export class PriceShortcut {
   private nativeSuspended = 0;
   private pointerAt = 0;
   get lastPointerDownAt(): number { return this.pointerAt; }
-  constructor(private readonly onTrigger: () => void, private readonly isGameFocused: () => boolean, private readonly onGameClick: () => void = () => {}) {}
+  constructor(private readonly onTrigger: () => void, private readonly isGameFocused: () => boolean, private readonly onGameClick: () => void = () => {},private readonly observeOnly=false) {}
   private onMouseDown = (): void => { this.pointerAt = Date.now(); if (!this.suspended && this.isGameFocused()) this.onGameClick(); };
   private onDown = (event: UiohookKeyboardEvent): void => {
     if (this.suspended || this.registered) return;
@@ -35,14 +36,14 @@ export class PriceShortcut {
     if (!pair) return false;
     if (!this.running) {
       uIOhook.on('mousedown', this.onMouseDown); uIOhook.on('keydown', this.onDown); uIOhook.on('keyup', this.onUp);
-      try { uIOhook.start(); this.running = true; }
+      try { if(!hookUsers)uIOhook.start();hookUsers++;this.running = true; }
       catch {
         uIOhook.off('mousedown', this.onMouseDown); uIOhook.off('keydown', this.onDown); uIOhook.off('keyup', this.onUp);
         return false;
       }
     }
     this.detector = new KeyPairDetector(pair);
-    this.accelerator = nativeAccelerator(pair);
+    this.accelerator = this.observeOnly?null:nativeAccelerator(pair);
     this.syncFocus(this.isGameFocused());
     return true;
   }
@@ -87,7 +88,7 @@ export class PriceShortcut {
     this.detector = null;
     if (!this.running) return;
     uIOhook.off('mousedown', this.onMouseDown); uIOhook.off('keydown', this.onDown); uIOhook.off('keyup', this.onUp);
-    uIOhook.stop(); this.running = false;
+    hookUsers=Math.max(0,hookUsers-1);if(!hookUsers)uIOhook.stop(); this.running = false;
   }
   get active(): boolean { return this.running; }
 }

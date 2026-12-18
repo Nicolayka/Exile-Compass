@@ -91,3 +91,17 @@ describe('comparison from copied and already fetched items',()=>{
     expect(listings[0]!.item.comparison!.modifiers!.some(mod=>mod.id==='explicit.stat_1050105434')).toBe(true);
   });
 });
+
+it('retains the complete captured description for previews without splitting additive defence totals',()=>{
+ const raw=fs.readFileSync('tests/fixtures/aggregate-es-ru.txt','utf8')+'\n--------\nНепоисковое описание предмета.';
+ const result=copied(raw),lines=result.tooltip!.lines;
+ expect(lines.some(line=>line.text==='Непоисковое описание предмета.')).toBe(true);
+ expect(lines.filter(line=>line.text==='51% увеличение энергетического щита')).toHaveLength(1);
+ expect(lines.some(line=>line.text.includes('17(14-20)'))).toBe(false);
+ expect(lines.find(line=>line.text.startsWith('Энергетический щит:'))?.segments?.some(s=>s.tone==='augmented')).toBe(true);
+ expect(result.tooltip?.frameType).toBe('Rare');
+});
+it('previews all supplied listing modifier sources locally, including string-based modifiers',()=>{
+ const item=listingComparison({name:'Name',typeLine:'Base',rarity:'Rare',explicitMods:['+10 to maximum Life'],craftedMods:['+5 to Strength'],fracturedMods:[{description:'+12 to Intelligence'}],desecratedMods:['+8 to Dexterity'],enchantMods:['Test enchant']},'en');
+ expect(item.tooltip?.frameType).toBe('Rare');expect(item.tooltip?.lines.filter(l=>l.kind==='mod').map(l=>l.text)).toEqual(['+10 to maximum Life','+5 to Strength','+12 to Intelligence','+8 to Dexterity','Test enchant']);
+});

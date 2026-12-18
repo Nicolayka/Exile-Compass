@@ -1,6 +1,6 @@
 {
   "source": "https://poe2db.tw/ru/",
-  "retrievedOn": "2026-12-15",
+  "retrievedOn": "2026-12-18",
   "entries": [
     {
       "en": "Aberrant Sledge",
@@ -447,10 +447,6 @@
       "ru": "Древняя руна осколков"
     },
     {
-      "en": "Ancient Rune of Witchcraft",
-      "ru": "Древняя руна ведьмовства"
-    },
-    {
       "en": "Ancient Rune of the Horde",
       "ru": "Древняя руна орды"
     },
@@ -459,8 +455,16 @@
       "ru": "Древняя руна Титана"
     },
     {
+      "en": "Ancient Rune of Witchcraft",
+      "ru": "Древняя руна ведьмовства"
+    },
+    {
       "en": "Ancient Visor",
       "ru": "Древний забранный шлем"
+    },
+    {
+      "en": "Anemic Flask",
+      "ru": "Бледный флакон"
     },
     {
       "en": "Anima Quarterstaff",
@@ -987,16 +991,16 @@
       "ru": "Извержение клинков"
     },
     {
+      "en": "Blade of Night",
+      "ru": "Клинок ночи"
+    },
+    {
       "en": "Blade Plunge",
       "ru": "Прокол земли"
     },
     {
       "en": "Blade Vortex",
       "ru": "Вихрь клинков"
-    },
-    {
-      "en": "Blade of Night",
-      "ru": "Клинок ночи"
     },
     {
       "en": "Bladed Quarterstaff",
@@ -2075,6 +2079,10 @@
       "ru": "Капюшон агента"
     },
     {
+      "en": "Covetous Blade",
+      "ru": "Алчный клинок"
+    },
+    {
       "en": "Cowardly Fate",
       "ru": "Трусливый конец"
     },
@@ -2143,20 +2151,8 @@
       "ru": "Алый амулет"
     },
     {
-      "en": "Crimson Copper",
-      "ru": "Алая медь"
-    },
-    {
       "en": "Crimson Iron",
       "ru": "Алое железо"
-    },
-    {
-      "en": "Crimson Leather",
-      "ru": "Алая кожа"
-    },
-    {
-      "en": "Crimson Silver",
-      "ru": "Алое серебро"
     },
     {
       "en": "Crone Knife",
@@ -3459,6 +3455,10 @@
       "ru": "Восприимчивость к огню"
     },
     {
+      "en": "Fire Inhibitor",
+      "ru": "Ингибитор огня"
+    },
+    {
       "en": "Fire Mastery",
       "ru": "Мастерство огня"
     },
@@ -3779,12 +3779,12 @@
       "ru": "Яростный рассекатель"
     },
     {
-      "en": "Fury Talisman",
-      "ru": "Неистовый талисман"
-    },
-    {
       "en": "Fury of the Mountain",
       "ru": "Ярость горы"
+    },
+    {
+      "en": "Fury Talisman",
+      "ru": "Неистовый талисман"
     },
     {
       "en": "Gallant Helm",
@@ -4275,6 +4275,10 @@
       "ru": "Большой меч"
     },
     {
+      "en": "Greatwolf's Bane",
+      "ru": "Greatwolf's Bane"
+    },
+    {
       "en": "Greatwood II",
       "ru": "Могучее дерево II"
     },
@@ -4691,6 +4695,10 @@
       "ru": "Обморожение"
     },
     {
+      "en": "Hyrri's Draw",
+      "ru": "Натяг Хайрри"
+    },
+    {
       "en": "Ice Bite I",
       "ru": "Укус льда I"
     },
@@ -4779,14 +4787,6 @@
       "ru": "Идол Сирриуса"
     },
     {
-      "en": "Idol of Thruldana",
-      "ru": "Идол Трулданы"
-    },
-    {
-      "en": "Idol of Yeena",
-      "ru": "Идол Йины"
-    },
-    {
       "en": "Idol of the Martyr",
       "ru": "Идол жертвы"
     },
@@ -4797,6 +4797,14 @@
     {
       "en": "Idol of the Sycophant",
       "ru": "Идол прислужника"
+    },
+    {
+      "en": "Idol of Thruldana",
+      "ru": "Идол Трулданы"
+    },
+    {
+      "en": "Idol of Yeena",
+      "ru": "Идол Йины"
     },
     {
       "en": "Ignite I",
@@ -5339,6 +5347,10 @@
       "ru": "Наследие Эго Адонии"
     },
     {
+      "en": "Legacy of Aegis Aurora",
+      "ru": "Наследие Эгиды Авроры"
+    },
+    {
       "en": "Legacy of Alkem Eira",
       "ru": "Наследие Альким Эира"
     },
@@ -5353,6 +5365,10 @@
     {
       "en": "Legacy of Blackbraid",
       "ru": "Наследие Чёрного плетения"
+    },
+    {
+      "en": "Legacy of Bluetongue",
+      "ru": "Наследие Синего языка"
     },
     {
       "en": "Legacy of Brain Rattler",
@@ -5435,6 +5451,10 @@
       "ru": "Наследие Шишака Эриана"
     },
     {
+      "en": "Legacy of Ervig's Cane",
+      "ru": "Наследие Трости Эрвига"
+    },
+    {
       "en": "Legacy of Eyes of the Runefather",
       "ru": "Наследие Глаз Рунного отца"
     },
@@ -5453,6 +5473,10 @@
     {
       "en": "Legacy of Gatecrasher",
       "ru": "Наследие Незваного гостя"
+    },
+    {
+      "en": "Legacy of Greentusk",
+      "ru": "Наследие Зелёного бивня"
     },
     {
       "en": "Legacy of Greymake",
@@ -5529,6 +5553,10 @@
     {
       "en": "Legacy of Serle's Grit",
       "ru": "Наследие Выдержки Серли"
+    },
+    {
+      "en": "Legacy of Seske's Spoon",
+      "ru": "Наследие Ложки Сеске"
     },
     {
       "en": "Legacy of Shiversting",
@@ -5811,6 +5839,10 @@
       "ru": "Восприимчивость к молнии"
     },
     {
+      "en": "Lightning Inhibitor",
+      "ru": "Ингибитор молнии"
+    },
+    {
       "en": "Lightning Mastery",
       "ru": "Мастерство молнии"
     },
@@ -5949,6 +5981,10 @@
     {
       "en": "Lunar Quarterstaff",
       "ru": "Боевой посох полнолуния"
+    },
+    {
+      "en": "Lundara's Gale",
+      "ru": "Порыв Лундары"
     },
     {
       "en": "Luxurious Robe",
@@ -6171,6 +6207,10 @@
       "ru": "Присмотр Медведя"
     },
     {
+      "en": "Meginord's Pride",
+      "ru": "Гордость Мегинорда"
+    },
+    {
       "en": "Mercenary Greathelm",
       "ru": "Большой шлем наёмника"
     },
@@ -6283,6 +6323,10 @@
       "ru": "Моргенштерн"
     },
     {
+      "en": "Mórrigan's Insight",
+      "ru": "Проницательность Морриган"
+    },
+    {
       "en": "Mortar Cannon",
       "ru": "Мортира"
     },
@@ -6333,10 +6377,6 @@
     {
       "en": "Mysticism II",
       "ru": "Мистицизм II"
-    },
-    {
-      "en": "Mórrigan's Insight",
-      "ru": "Проницательность Морриган"
     },
     {
       "en": "Narrow Hood",
@@ -6457,10 +6497,6 @@
     {
       "en": "Omen Crest Shield",
       "ru": "Гербовый щит знамения"
-    },
-    {
-      "en": "Omen Sceptre",
-      "ru": "Скипетр предвестия"
     },
     {
       "en": "Omen of Abyssal Echoes",
@@ -6615,10 +6651,6 @@
       "ru": "Предзнаменование некромантии левши"
     },
     {
-      "en": "Omen of Whittling",
-      "ru": "Предзнаменование оттачивания"
-    },
-    {
       "en": "Omen of the Ancients",
       "ru": "Предзнаменование древних"
     },
@@ -6641,6 +6673,14 @@
     {
       "en": "Omen of the Sovereign",
       "ru": "Предзнаменование правителя"
+    },
+    {
+      "en": "Omen of Whittling",
+      "ru": "Предзнаменование оттачивания"
+    },
+    {
+      "en": "Omen Sceptre",
+      "ru": "Скипетр предвестия"
     },
     {
       "en": "Ominous Gloves",
@@ -7643,12 +7683,12 @@
       "ru": "Гремящий скипетр"
     },
     {
-      "en": "Raven's Reflection",
-      "ru": "Отражение Ворона"
-    },
-    {
       "en": "Raven-Touched Shard",
       "ru": "Осколок Ворона"
+    },
+    {
+      "en": "Raven's Reflection",
+      "ru": "Отражение Ворона"
     },
     {
       "en": "Ravenous Staff",
@@ -8127,14 +8167,6 @@
       "ru": "Руна славы"
     },
     {
-      "en": "Rune of Vital Flame",
-      "ru": "Руна живого пламени"
-    },
-    {
-      "en": "Rune of Vitality",
-      "ru": "Руна живучести"
-    },
-    {
       "en": "Rune of the Blossom",
       "ru": "Руна цветения"
     },
@@ -8145,6 +8177,14 @@
     {
       "en": "Rune of the Prism",
       "ru": "Руна призмы"
+    },
+    {
+      "en": "Rune of Vital Flame",
+      "ru": "Руна живого пламени"
+    },
+    {
+      "en": "Rune of Vitality",
+      "ru": "Руна живучести"
     },
     {
       "en": "Runed Focus",
@@ -8167,12 +8207,20 @@
       "ru": "Руннокованое одеяние приверженца"
     },
     {
+      "en": "Runeforged Adorned Coat",
+      "ru": "Руннокованая украшенная куртка"
+    },
+    {
       "en": "Runeforged Adorned Gloves",
       "ru": "Руннокованые украшенные перчатки"
     },
     {
       "en": "Runeforged Adorned Wraps",
       "ru": "Руннокованые украшенные обмотки"
+    },
+    {
+      "en": "Runeforged Aegis Buckler",
+      "ru": "Руннокованый баклер эгиды"
     },
     {
       "en": "Runeforged Aged Cuffs",
@@ -8231,6 +8279,10 @@
       "ru": "Руннокованая корона архонта"
     },
     {
+      "en": "Runeforged Array Buckler",
+      "ru": "Руннокованый колющий баклер"
+    },
+    {
       "en": "Runeforged Arrayed Focus",
       "ru": "Руннокованый узорный фокус"
     },
@@ -8239,8 +8291,16 @@
       "ru": "Руннокованое одеяние аскета"
     },
     {
+      "en": "Runeforged Assassin Garb",
+      "ru": "Руннокованое облачение убийцы"
+    },
+    {
       "en": "Runeforged Attuned Focus",
       "ru": "Руннокованый гармоничный фокус"
+    },
+    {
+      "en": "Runeforged Aureate Targe",
+      "ru": "Руннокованый золочёный тарджет"
     },
     {
       "en": "Runeforged Austere Garb",
@@ -8927,6 +8987,10 @@
       "ru": "Руннокованые великолепные наручи"
     },
     {
+      "en": "Runeforged Grand Targe",
+      "ru": "Руннокованый великолепный тарджет"
+    },
+    {
       "en": "Runeforged Grasping Mail",
       "ru": "Руннокованая цепкая кольчуга"
     },
@@ -9345,6 +9409,10 @@
     {
       "en": "Runeforged Ornate Plate",
       "ru": "Руннокованый украшенный доспех"
+    },
+    {
+      "en": "Runeforged Overclad Armour",
+      "ru": "Руннокованый доспех рубаки"
     },
     {
       "en": "Runeforged Padded Leggings",
@@ -10259,6 +10327,10 @@
       "ru": "Рунномастерские бронзовые поножи"
     },
     {
+      "en": "Runemastered Buckled Wraps",
+      "ru": "Рунномастерские обмотки с пряжками"
+    },
+    {
       "en": "Runemastered Burnished Gauntlets",
       "ru": "Рунномастерские полированные перчатки"
     },
@@ -10875,6 +10947,10 @@
       "ru": "Рунномастерский жилет наездника"
     },
     {
+      "en": "Runemastered Studded Boots",
+      "ru": "Рунномастерские клёпаные сапоги"
+    },
+    {
       "en": "Runemastered Studded Greatclub",
       "ru": "Рунномастерская шипастая палица"
     },
@@ -10921,6 +10997,10 @@
     {
       "en": "Runemastered Torment Club",
       "ru": "Рунномастерская булава мучений"
+    },
+    {
+      "en": "Runemastered Torment Jacket",
+      "ru": "Рунномастерский плащ мучителя"
     },
     {
       "en": "Runemastered Torn Gloves",
@@ -11163,6 +11243,10 @@
       "ru": "Алтарный меч"
     },
     {
+      "en": "Sand and Death",
+      "ru": "Песок и смерть"
+    },
+    {
       "en": "Sand Scour",
       "ru": "Песчаное очищение"
     },
@@ -11185,6 +11269,18 @@
     {
       "en": "Sandsworn Tiara",
       "ru": "Тиара хранителя песков"
+    },
+    {
+      "en": "Sanguar Oil",
+      "ru": "Алое серебро"
+    },
+    {
+      "en": "Sanguar Resin",
+      "ru": "Алая медь"
+    },
+    {
+      "en": "Sanguar Thread",
+      "ru": "Алая кожа"
     },
     {
       "en": "Sanguine Iron",
@@ -11395,6 +11491,22 @@
       "ru": "Колчан зазубренных стрел"
     },
     {
+      "en": "Sevira's Devotion",
+      "ru": "Преданность Севиры"
+    },
+    {
+      "en": "Sevira's First Signet",
+      "ru": "Первая печатка Севиры"
+    },
+    {
+      "en": "Sevira's Malice",
+      "ru": "Злоба Севиры"
+    },
+    {
+      "en": "Sevira's Second Signet",
+      "ru": "Вторая печатка Севиры"
+    },
+    {
       "en": "Sevira's Third Signet",
       "ru": "Третья печатка Севиры"
     },
@@ -11463,6 +11575,10 @@
       "ru": "Шок"
     },
     {
+      "en": "Shock and Awe",
+      "ru": "Шок и трепет"
+    },
+    {
       "en": "Shock Conduction I",
       "ru": "Проводник шока I"
     },
@@ -11473,10 +11589,6 @@
     {
       "en": "Shock Siphon",
       "ru": "Вбирание шока"
-    },
-    {
-      "en": "Shock and Awe",
-      "ru": "Шок и трепет"
     },
     {
       "en": "Shockburst Shards",
@@ -11561,6 +11673,10 @@
     {
       "en": "Signet Wombgift",
       "ru": "Опечатанный дар утробы"
+    },
+    {
+      "en": "Silas' Hunger",
+      "ru": "Голод Сайласа"
     },
     {
       "en": "Silk Robe",
@@ -11809,6 +11925,10 @@
     {
       "en": "Solemn Maul",
       "ru": "Клятвенная дубина"
+    },
+    {
+      "en": "Solerai's Spite",
+      "ru": "Гневность Солераи"
     },
     {
       "en": "Solid Mask",
@@ -13391,6 +13511,10 @@
       "ru": "Укус гадюки"
     },
     {
+      "en": "Viridi's Lead",
+      "ru": "Лидерство Вириди"
+    },
+    {
       "en": "Visceral Quiver",
       "ru": "Колчан жестоких стрел"
     },
@@ -13849,6 +13973,10 @@
     {
       "en": "Wingbeat Talisman",
       "ru": "Крылатый талисман"
+    },
+    {
+      "en": "Winged Dagger",
+      "ru": "Крылатый кинжал"
     },
     {
       "en": "Winged Spear",

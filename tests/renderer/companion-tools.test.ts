@@ -12,13 +12,13 @@ it('compares up to five captured items, rejects a different class and allows rem
  const w=mount(InventoryComparison,{props:{language:'en',t}});
  const add=()=>w.findAll('button').find(b=>b.text().startsWith('inventory.add'))!;
  await add().trigger('click');await flushPromises();
- expect(w.findAll('.comparison-titles>div')).toHaveLength(1);
- text=item('Boots');await add().trigger('click');await flushPromises();expect(w.text()).toContain('inventory.typeMismatch');expect(w.findAll('.comparison-titles>div')).toHaveLength(1);
+ expect(w.findAll('.comparison-column-header')).toHaveLength(1);
+ text=item('Boots');await add().trigger('click');await flushPromises();expect(w.text()).toContain('inventory.typeMismatch');expect(w.findAll('.comparison-column-header')).toHaveLength(1);
  text=item('Helmets',20);for(let i=0;i<4;i++){await add().trigger('click');await flushPromises();}
- expect(w.findAll('.comparison-titles>div')).toHaveLength(5);expect(add().attributes('disabled')).toBeDefined();
+ expect(w.findAll('.comparison-column-header')).toHaveLength(5);expect(add().attributes('disabled')).toBeDefined();
  expect(w.findAll('.comparison-write')).toHaveLength(0);
  expect(w.findAll('.comparison-delta').some(e=>e.text()==='+10')).toBe(true);
- await w.findAll('.comparison-remove')[0]!.trigger('click');expect(w.findAll('.comparison-titles>div')).toHaveLength(4);expect(add().attributes('disabled')).toBeUndefined();w.unmount();
+ await w.findAll('.comparison-remove')[0]!.trigger('click');expect(w.findAll('.comparison-column-header')).toHaveLength(4);expect(add().attributes('disabled')).toBeUndefined();w.unmount();
 });
 it('shows a countdown and cancels a pending capture when closed',async()=>{
  vi.useFakeTimers();let resolve!:(r:{ok:true;text:string})=>void;const cancel=vi.fn();window.marketRitual={captureCraftItem:()=>new Promise(r=>resolve=r),cancelToolCapture:cancel,setMarketInputFocus:vi.fn(),setPanelPosition:vi.fn()} as unknown as OverlayApi;

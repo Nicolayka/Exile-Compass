@@ -15,7 +15,7 @@ it('groups campaign areas by act and searches both the campaign and all Atlas ma
     expect(groups.slice(0, 6).map(group => group.get('summary').text())).toEqual(
       [1, 2, 3, 4, 5, 6].map(act => 'campaignRewards.act' + JSON.stringify({ act })),
     );
-    expect(new Set(groups[6]!.findAll('.atlas-options button').map(item => item.text())).size).toBe(128);
+    expect(new Set(groups[6]!.findAll('.atlas-options button').map(item => item.text())).size).toBe(138);
     await panel.get('input[type="search"]').setValue('Крипта');
     expect(panel.findAll('.atlas-options button').map(item => item.text())).toEqual(['Blighted Crypt', 'Crypt']);
     await panel.findAll('.atlas-options button').find(button => button.text() === 'Crypt')!.trigger('click');

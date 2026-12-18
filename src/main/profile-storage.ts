@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-const profileFiles = ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'companion.json', 'recent-filters.json'];
-const profileFolders = ['catalogs', 'logs'];
+const profileFiles = ['settings.json', 'saved-searches.json', 'search-tools.json', 'farm-journal.json', 'companion.json', 'recent-filters.json', 'campaign-sample-storage.json', 'campaign-rewards.json'];
+const profileFolders = ['catalogs', 'logs', 'campaign-map-samples', 'campaign-layouts'];
 
 /** Keep only the profile locator in the Windows app-data directory. */
 export class ProfileStorage {
@@ -57,7 +57,13 @@ export class ProfileStorage {
       const from=path.join(source,folder);
       if(!fs.existsSync(from))continue;
       for(const entry of fs.readdirSync(from,{withFileTypes:true})){
-        if(entry.isFile()&&/\.(json|log)$/u.test(entry.name))this.copyMissing(path.join(from,entry.name),path.join(target,folder,entry.name));
+        if(entry.isFile()&&(/\.(json|log)$/u.test(entry.name)||(folder==='campaign-map-samples'&&/\.png$/u.test(entry.name))))this.copyMissing(path.join(from,entry.name),path.join(target,folder,entry.name));
+        if(folder==='campaign-map-samples'&&entry.isDirectory()&&!entry.name.startsWith('.')){
+          const sourceDir=path.join(from,entry.name);let targetDir=path.join(target,folder,entry.name);
+          const identity=(dir:string)=>{try{return fs.readFileSync(path.join(dir,'instance.json'),'utf8');}catch{return null;}};
+          const sourceIdentity=identity(sourceDir);if(sourceIdentity)for(let n=1;fs.existsSync(targetDir)&&identity(targetDir)!==sourceIdentity;n++)targetDir=path.join(target,folder,entry.name+' ('+(n+1)+')');
+          for(const child of fs.readdirSync(sourceDir,{withFileTypes:true}))if(child.isFile()&&/\.(json|png)$/u.test(child.name))this.copyMissing(path.join(sourceDir,child.name),path.join(targetDir,child.name));
+        }
       }
     }
   }

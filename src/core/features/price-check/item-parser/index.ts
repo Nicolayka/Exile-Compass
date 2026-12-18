@@ -241,6 +241,7 @@ export function normalizeRarity(rarity: string): string {
     Magic: 'magic',
     Unique: 'unique',
     Currency: 'currency',
+    Quest: 'quest', 'Quest Item':'quest', 'Предмет задания':'quest', 'Вещи для заданий':'quest',
     Gem: 'gem',
   };
   return map[rarity] ?? rarity.toLowerCase();

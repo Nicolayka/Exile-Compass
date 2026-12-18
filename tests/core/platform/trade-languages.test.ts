@@ -46,7 +46,7 @@ it.each(cases)('recognizes %s messages independently of client prefix and item l
  expect(parseTradeRequest('@От кого <Guild> Buyer: '+text)).toMatchObject(expected);
  const sent=parseSentWhisper('@Кому Seller: '+text)!;expect(sent).toMatchObject({item:'Iron Ring',amount:2,currency:'divine',text,requestLanguage:language});
  expect(parseReceivedWhisper('@From Buyer: '+text)).toMatchObject({sender:'Buyer',requestLanguage:language});
- expect(sellerReplyLanguage(sent)).toBe(language);expect(offerReplyLanguage(expected)).toBe(language);
+ expect(sellerReplyLanguage(sent)).toBe('en');expect(offerReplyLanguage(expected)).toBe('en');
  const reply=tradeReply('Buyer',expected,'thanks',language,[],'5m');expect(reply).toMatch(/^@Buyer /u);if(language!=='en')expect(reply).not.toContain('Thanks for the trade!');
  expect(parseTradeRequest('@From Buyer: '+text+'\n/exit')).toBeNull();
 });

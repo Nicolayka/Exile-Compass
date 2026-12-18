@@ -26,6 +26,7 @@ export type TradeState = OfferSnapshot & {
   revision: number;
   logStatus: 'disabled' | 'waiting' | 'reading' | 'error';
   doNotDisturb: boolean;
+  showTradeConversation?: boolean;
   sound: NotificationAudio;
   notify: boolean;
   newOfferId?: string;
@@ -98,7 +99,7 @@ export type PriceCheckView = {
   appliedStats?: number;
   searchVersion?: number;
   totalMatches?: number | null;
-  state: 'copy-error' | 'disabled' | 'ok' | 'empty' | 'not-item' | 'no-results' | 'rate' | 'error';
+  state: 'quest-item' | 'copy-error' | 'disabled' | 'ok' | 'empty' | 'not-item' | 'no-results' | 'rate' | 'error';
   ranAt: number;
   /** Точка появления панели в координатах окна оверлея — там, где был курсор при вызове. */
   at?: { x: number; y: number };
@@ -146,6 +147,7 @@ export const IpcChannel = {
   priceWhisper: 'price-check:whisper',
   leagues: 'trade:leagues',
   supportOpen: 'app:support-open',
+  campaignContributionOpen:'campaign:contribution-open',
   stashFramePreview: 'stash-frame:preview',
   stashFrameEdit: 'stash-frame:edit',
   stashFrameChanged: 'stash-frame:changed',
@@ -180,10 +182,14 @@ export const IpcChannel = {
   filterPreset: 'filter:preset',
   filterSourceOpen: 'filter:source-open',
   trialPlan: 'trial:plan',
+  trialMapWatch: 'trial:map-watch',
+  trialMapVisibility: 'trial:map-visibility',
   trialShow: 'trial:show',
   atlasCard: 'game:atlas-card',
   areaGuideChanged: 'game:area-guide',
   farmChanged: 'game:farm',
+  farmAction: 'farm:action',
+  farmExport: 'farm:export',
   relicCapture: 'relic:capture',
   ritualCapture: 'ritual:capture',
   ritualPrice: 'ritual:price',
@@ -204,8 +210,35 @@ export const IpcChannel = {
   craftCapture: 'craft:capture',
   moduleShortcut: 'overlay:module-shortcut',
   trialScreen: 'trial:screen',
+  templeProject:'temple:project',
+  templeExport:'temple:export',
+  campaignSampleInfo: 'campaign:samples-info',
+  campaignMosaicSave: 'campaign:mosaic-save',
+  campaignMosaicShow: 'campaign:mosaic-show',
+  campaignMosaicChanged: 'campaign:mosaic-changed',
+  campaignSampleArm: 'campaign:sample-arm',
+  campaignSampleResult: 'campaign:sample-result',
+  campaignMapList: 'campaign:map-list',
+  campaignMapRead: 'campaign:map-read',
+  campaignOffsetsGet: 'campaign:offsets-get',
+  campaignOffsetsSave: 'campaign:offsets-save',
+  campaignLayoutSave: 'campaign:layout-save',
+  campaignLayoutList: 'campaign:layout-list',
+  campaignLayoutRead: 'campaign:layout-read',
+  campaignLayoutShow: 'campaign:layout-show',
+  campaignLayoutExport: 'campaign:layout-export',
+  campaignMarkersGet: 'campaign:markers-get',
+  campaignMarkersSave: 'campaign:markers-save',
+  campaignMosaicRestore: 'campaign:mosaic-restore',
+  campaignSampleDirectory: 'campaign:sample-directory',
+  campaignSampleReplay: 'campaign:sample-replay',
+  campaignCollectStart: 'campaign:collect-start',
+  campaignCollectStop: 'campaign:collect-stop',
+  campaignCollectFrame: 'campaign:collect-frame',
+  campaignSampleCapture: 'campaign:sample-capture',
   settingsGet: 'settings:get',
   campaignRewards: 'settings:campaign-rewards',
+  campaignRewardConfirm: 'settings:campaign-reward-confirm',
   settingsUpdate: 'settings:update',
   uiLanguageSet: 'settings:language',
   gameFilesSet: 'settings:game-files',
@@ -238,6 +271,7 @@ export type AreaGuideView = {
 
 export type SettingsView = {
   moduleHotkeys?: ModuleHotkeys;
+  overlayTheme?: 'ornate' | 'simple';
   windowOpacity?: number;
   endgame?: import('../core/features/endgame').EndgameSettings;
   replyTexts?: import('../core/features/offers/quick-replies').ReplyTexts;
@@ -250,6 +284,7 @@ export type SettingsView = {
   gameAutostartAvailable?: boolean;
   stashTabs: StashTabProfile[];
   doNotDisturb: boolean;
+  showTradeConversation?: boolean;
   sound: NotificationAudio;
   windowCorrection: WindowCorrection;
   showWindowFrame: boolean;
@@ -263,6 +298,7 @@ export type SettingsView = {
   gameWindow: { x: number; y: number; width: number; height: number } | null;
   anchor: { originX: number; originY: number; cellWidth: number; cellHeight: number } | null;
   priceCheckEnabled: boolean;
+  showQuestHints?: boolean;
   openSettingsHotkey?: string;
   openMarketHotkey?: string;
   priceCheckHotkey: string;
@@ -274,6 +310,7 @@ export type SettingsView = {
 
 export type SettingsPatch = Partial<{
   moduleHotkeys: ModuleHotkeys;
+  overlayTheme: 'ornate' | 'simple';
   windowOpacity: number;
   endgame: import('../core/features/endgame').EndgameSettings;
   replyTexts: import('../core/features/offers/quick-replies').ReplyTexts;
@@ -283,6 +320,7 @@ export type SettingsPatch = Partial<{
   launchWithGame: boolean;
   stashTabs: StashTabProfile[];
   doNotDisturb: boolean;
+  showTradeConversation: boolean;
   sound: NotificationAudio;
   windowCorrection: WindowCorrection;
   showWindowFrame: boolean;
@@ -295,6 +333,7 @@ export type SettingsPatch = Partial<{
   gameWindow: { x: number; y: number; width: number; height: number } | null;
   anchor: { originX: number; originY: number; cellWidth: number; cellHeight: number } | null;
   priceCheckEnabled: boolean;
+  showQuestHints?: boolean;
   openSettingsHotkey?: string;
   openMarketHotkey?: string;
   priceCheckHotkey: string;
@@ -310,6 +349,7 @@ export type BaseCatalogView = { locale: Lang; count: number; updatedAt: number; 
 
 export type OverlayApi = {
   onModuleShortcut?: (handler: (action: ModuleAction) => void) => (() => void);
+  confirmCampaignReward?: (id:string,received:boolean,context:string)=>Promise<import('../core/features/campaign-rewards').CampaignRewardStatus>;
   campaignRewards: () => Promise<import('../core/features/campaign-rewards').CampaignRewardStatus>;
   searchTools: () => Promise<SearchTools>;
   changeSearchTools: (action: SearchToolsAction) => Promise<SearchTools>;
@@ -327,6 +367,7 @@ export type OverlayApi = {
   onUpdateAvailable: (handler: (state: UpdateState) => void) => void;
   browsePrice: (id: string, version: number, options: { page?: number; sort?: import('../core/features/market-api/query').PriceSort; order?: import('../core/features/market-api/query').PriceOrder }) => Promise<{ ok: boolean; code: string }>;
   openSupport: () => Promise<void>;
+  openCampaignContribution?:(target:import('./community').CampaignContributionTarget)=>Promise<void>;
   leagues: (lang: Lang, refresh?: boolean) => Promise<{ entries: import('../core/features/market-api/leagues').League[]; detected: string | null; stale: boolean }>;
   whisperPrice: (checkId: string, version: number, listingId: string) => Promise<import('../core/features/price-check/whisper').WhisperResult>;
   setPricePanelBounds: (id: string, rect: Rect | null) => Promise<void>;
@@ -363,7 +404,7 @@ export type OverlayApi = {
   snapshot: () => Promise<GameSnapshot>;
   settings: () => Promise<SettingsView>;
   updateSettings: (patch: SettingsPatch) => Promise<SettingsView>;
-  onCaptureProgress?: (handler:(state:{kind?:'trial';phase:'countdown'|'reading'|'done'|'error'|'cancelled';seconds?:number;error?:CaptureError})=>void) => void;
+  onCaptureProgress?: (handler:(state:{kind?:'trial'|'campaign'|'chaos'|'temple';phase:'countdown'|'reading'|'done'|'error'|'cancelled';seconds?:number;error?:CaptureError})=>void) => void;
   openModule?: (action:import('../core/platform/hotkeys/modules').ModuleAction|'market'|'settings') => Promise<void>;
   takeFilterItem?: () => Promise<string|null>;
   onCompanionChanged?: (handler:()=>void) => (()=>void);
@@ -378,11 +419,38 @@ export type OverlayApi = {
   captureRitual?: () => Promise<{ok:true;text:string;tribute:number|null}|{ok:false;code:CaptureError}>;
   priceRitual?: (text:string) => Promise<import('../core/features/ritual').RitualQuote>;
   saveEmotions?: (owned:Record<string,number>) => Promise<void>;
-  showUtility?: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales' | 'stashSearch' | 'expedition') => Promise<void>;
-  onUtility?: (handler: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales' | 'stashSearch' | 'expedition') => void) => void;
+  showUtility?: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales' | 'stashSearch' | 'expedition' | 'temple') => Promise<void>;
+  onUtility?: (handler: (name: 'inventory' | 'instilling' | 'ritual' | 'quick' | 'history' | 'gear' | 'layouts' | 'sales' | 'stashSearch' | 'expedition' | 'temple') => void) => void;
   cancelToolCapture?: () => Promise<void>;
   captureCraftItem?: () => Promise<{ ok: true; text: string } | { ok: false; code: CaptureError }>;
-  captureTrialScreen?: (area?:import('../core/features/trial-capture-area').TrialCaptureArea) => Promise<string | null>;
+  projectTemple?: (plan:import('../core/features/temple').TemplePlan,candidate?:import('../core/features/temple').TempleRoomId)=>Promise<void>;
+  onTempleProjection?: (handler:(value:{plan:import('../core/features/temple').TemplePlan;candidate?:import('../core/features/temple').TempleRoomId})=>void)=>(()=>void);
+  exportTemple?: (document:import('../core/features/temple-document').TempleDocument)=>Promise<string|null>;
+  captureTrialScreen?: (area?:import('../core/features/trial-capture-area').TrialCaptureArea, kind?:'temple') => Promise<string | null>;
+  campaignSampleInfo?: () => Promise<{folder:string;count:number;latest?:string;area?:import('../core/features/trial-capture-area').TrialCaptureArea}>;
+  saveCampaignMosaic?: (sampleId:string,mosaic:import('../core/features/campaign-mosaic').CampaignMosaic) => Promise<string>;
+  showCampaignMosaic?: (sampleId:string) => Promise<void>;
+  listCampaignMaps?: ()=>Promise<{id:string;areaId:string;kind:'sample'|'layout'}[]>;
+  readCampaignMap?: (id:string)=>Promise<import('../core/features/campaign-mosaic').CampaignMosaic>;
+  getCampaignOffsets?: (sampleId:string)=>Promise<import('../core/features/campaign-map-document').FragmentOffsets>;
+  saveCampaignOffsets?: (sampleId:string,offsets:import('../core/features/campaign-map-document').FragmentOffsets)=>Promise<import('../core/features/campaign-map-document').FragmentOffsets>;
+  saveCampaignLayout?: (document:import('../core/features/campaign-map-document').CampaignMapDocument,id?:string)=>Promise<{id:string;document:import('../core/features/campaign-map-document').CampaignMapDocument}>;
+  listCampaignLayouts?: ()=>Promise<{id:string;areaId:string}[]>;
+  readCampaignLayout?: (id:string)=>Promise<import('../core/features/campaign-map-document').CampaignMapDocument>;
+  showCampaignLayout?: (id:string)=>Promise<void>;
+  exportCampaignLayout?: (document:import('../core/features/campaign-map-document').CampaignMapDocument)=>Promise<string|null>;
+  getCampaignMarkers?: (sampleId:string)=>Promise<import('../core/features/campaign-markers').CampaignMarker[]>;
+  saveCampaignMarkers?: (sampleId:string,markers:import('../core/features/campaign-markers').CampaignMarker[])=>Promise<import('../core/features/campaign-markers').CampaignMarker[]>;
+  restoreCampaignMosaic?: (sampleId:string,colors:{boundary:number[];frontier:number[]})=>Promise<import('../core/features/campaign-mosaic').MosaicState|null>;
+  chooseCampaignSampleDirectory?: (reset:boolean)=>Promise<Awaited<ReturnType<NonNullable<OverlayApi['campaignSampleInfo']>>>|null>;
+  readCampaignSample?: (sampleId:string) => ReturnType<NonNullable<OverlayApi['captureCampaignSample']>>;
+  startCampaignCollection?: (request:{areaId:string;area:import('../core/features/trial-capture-area').TrialCaptureArea;save:true;note:string;colors:{boundary:number[];frontier:number[]}}) => Promise<boolean>;
+  stopCampaignCollection?: () => Promise<void>;
+  collectCampaignFrame?: () => ReturnType<NonNullable<OverlayApi['captureCampaignSample']>>;
+  onCampaignMosaic?: (handler:(mosaic:import('../core/features/campaign-mosaic').CampaignMosaic|null)=>void) => (()=>void);
+  armCampaignSample?: (request:{areaId:string;area:import('../core/features/trial-capture-area').TrialCaptureArea;save:true;note:string}|null) => Promise<boolean>;
+  onCampaignSampleResult?: (handler:(result:Awaited<ReturnType<NonNullable<OverlayApi['captureCampaignSample']>>>)=>void) => (()=>void);
+  captureCampaignSample?: (request:{areaId:string;area?:import('../core/features/trial-capture-area').TrialCaptureArea;save:boolean;note:string}) => Promise<{image:string;sample?:{file:string;meta:import('../main/campaign-samples').CampaignSampleMeta}}|{error:string}|null>;
   pickGameDir: () => Promise<GameSnapshot>;
   openSettingsWindow: () => Promise<void>;
   setPanelPosition: (name: string, x: number, y: number, size?: Size) => Promise<void>;
@@ -397,6 +465,8 @@ export type OverlayApi = {
   onVisibility: (handler: (visible: boolean) => void) => void;
   onGameWindowUpdate: (handler: (state: GameWindowView) => void) => void;
   onFarm: (handler: (view: import('../core/features/farm-journal').FarmView | null) => void) => void;
+  farmAction?: (action:import('../core/features/farm-journal').FarmAction)=>Promise<boolean>;
+  exportFarm?: ()=>Promise<boolean>;
   setAtlasInputFocus?: (focused: boolean) => Promise<void>;
   showChaos?: () => Promise<void>;
   scanChaos?: () => Promise<string[]>;
@@ -409,6 +479,8 @@ export type OverlayApi = {
   openFilterSource?: (provider?: 'neversink'|'path-of-filter') => Promise<void>;
   filterPreset?: (id: import('../core/features/filter-presets').FilterPresetId) => Promise<import('../core/features/filter-presets').FilterPreset>;
   showTrialPlan?: (rooms: import('../core/features/endgame').TrialRoom[]) => Promise<void>;
+  watchTrialMap?: (enabled:boolean)=>Promise<void>;
+  onTrialMapVisibility?: (handler:(visible:boolean)=>void)=>(()=>void);
   onTrialPlan?: (handler: (rooms: import('../core/features/endgame').TrialRoom[]) => void) => void;
   onAtlasCard?: (handler: (view: import('../core/features/atlas-guide').AtlasCard | null) => void) => void;
   onAreaGuide: (handler: (view: AreaGuideView | null) => void) => void;

@@ -4,8 +4,8 @@ import MechanicHelp from './MechanicHelp.vue';
 import type {TutorialTopic} from './tutorials';
 import NeverSinkNotice from './NeverSinkNotice.vue';
 import PathOfFilterNotice from './PathOfFilterNotice.vue';
-import { notificationSounds, type NotificationSound } from '../shared/notification-sound';
-import { playNotificationSound, stopNotificationSound } from './notification-audio';
+import { notificationSounds, type NotificationSound,type NotificationSoundAsset } from '../shared/notification-sound';
+import { playNotificationSound, notificationSoundBuffer, stopNotificationSound } from './notification-audio';
 import { acceleratorLabel } from '../core/platform/hotkeys';
 import InstillingCalculator from './InstillingCalculator.vue';
 import CraftingHelper from './CraftingHelper.vue';
@@ -20,6 +20,7 @@ import UpdateNotice from './UpdateNotice.vue';
 import FavoriteSearches from './FavoriteSearches.vue';
 import SearchToolsManager from './SearchToolsManager.vue';
 import CampaignRewards from './CampaignRewards.vue';
+import CampaignSamples from './CampaignSamples.vue';
 import { defaultReplyTexts, editableReplies, validReplyTexts } from '../core/features/offers/quick-replies';
 import { computed, watch, onMounted, onBeforeUnmount, reactive, ref, nextTick } from 'vue';
 import GameInfo from './GameInfo.vue';
@@ -68,8 +69,17 @@ const campaignLabel = (key: string, vars?: Record<string, string | number>) => c
 const activeTab = ref<SettingsTab | 'price' | 'market'>('general');
 const settingsRoot = ref<HTMLElement | null>(null);
 const generalTab = ref('application');
+const shortcutSearch = ref('');
+const shortcutMatches = (label: string, value: string) => {
+  const normalize = (text: string) => text.toLocaleLowerCase().replace(/commandorcontrol|control/gu, 'ctrl').replace(/[+\s]+/gu, ' ').trim();
+  const haystack = normalize(label + ' ' + acceleratorLabel(value));
+  return normalize(shortcutSearch.value).split(' ').every(word => haystack.includes(word));
+};
+const orderedShortcutActions = ['quick','layouts',...moduleActions.filter(a=>a!=='quick'&&a!=='layouts')] as typeof moduleActions;
+const filteredShortcutActions = computed(() => orderedShortcutActions.filter(action => shortcutMatches(t('settings.module.' + action), form.moduleHotkeys[action])));
+const hasShortcutMatches = computed(() => filteredShortcutActions.value.length > 0 || shortcutMatches(t('settings.settingsHotkey'), form.openSettingsHotkey) || shortcutMatches(t('settings.priceHotkey'), form.priceCheckHotkey) || shortcutMatches(t('marketSearch.hotkey'), form.openMarketHotkey));
 const endgameTab = ref('endgame');
-const endgameTabs = ['endgame', 'sekhema', 'chaos', 'ritual', 'expedition'];
+const endgameTabs = ['endgame', 'sekhema', 'chaos', 'ritual', 'expedition', 'temple'];
 const generalTabs = ['application', 'game', 'hotkeys'];
 const subtabSelections = reactive<Record<string, string>>({ price: 'search', campaign: 'campaign', tools: 'crafting', trading: 'requests' });
 const subtabGroups: Record<string, string[]> = { general: generalTabs, price: ['search', 'character', 'currencies', 'saved', 'data'], campaign: ['campaign', 'farm', 'endgame'], tools: ['crafting', 'instilling', 'filter', 'gear', 'stashSearch'], trading: ['requests', 'price', 'market', 'inventory', 'history', 'sales', 'stash'] };
@@ -141,8 +151,15 @@ function previewLanguage(): void {
   lang.value = i18n.language;
 }
 
+let notificationUploadGeneration=0,notificationAlive=true;
+onBeforeUnmount(()=>{notificationAlive=false;notificationUploadGeneration++;});
+function removeNotification(){notificationUploadGeneration++;stopNotificationSound();form.soundCustom=undefined;form.soundPreset='classic';}
+const notificationInput=ref<HTMLInputElement>(),notificationError=ref('');
+function previewNotification(){if(form.soundPreset==='custom')void playNotificationSound(form.soundVolume,form.soundPreset,form.soundCustom);else void playNotificationSound(form.soundVolume,form.soundPreset);}
+async function importNotification(event:Event){const input=event.target as HTMLInputElement,file=input.files?.[0];input.value='';if(!file)return;const generation=++notificationUploadGeneration;notificationError.value='';const extension=/\.(mp3|wav|ogg)$/iu.exec(file.name)?.[1]?.toLowerCase();if(!extension||!file.size||file.size>1000000||file.name.length>120){notificationError.value='settings.soundInvalid';return;}try{const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);const asset={name:file.name,data:'data:audio/'+(extension==='mp3'?'mpeg':extension)+';base64,'+btoa(binary)};await notificationSoundBuffer(asset);if(!notificationAlive||generation!==notificationUploadGeneration)return;form.soundCustom=asset;form.soundPreset='custom';previewNotification();}catch{if(notificationAlive&&generation===notificationUploadGeneration)notificationError.value='settings.soundInvalid';}}
 const form = reactive({
   areaGuide: { ...defaultAreaGuide },
+  overlayTheme: 'ornate' as 'ornate' | 'simple',
   windowOpacity: 90,
   farm: { ...defaultFarmSettings },
   endgame: defaultEndgame(),
@@ -152,6 +169,7 @@ const form = reactive({
   readLog: false,
   readConfig: false,
   priceCheckEnabled: true,
+  showQuestHints: true,
   characterLevel: '' as number | string, characterStrength: '' as number | string, characterDexterity: '' as number | string, characterIntelligence: '' as number | string,
   launchWithGame: false,
   leagueMode: 'auto' as 'auto' | 'manual',
@@ -174,10 +192,12 @@ const form = reactive({
   showWindowFrame: false,
   stashTabs: [] as StashTabProfile[],
   doNotDisturb: false,
+  showTradeConversation: true,
   replyTexts: structuredClone(defaultReplyTexts),
   soundEnabled: true,
   soundVolume: 0.6,
   soundPreset: 'classic' as NotificationSound,
+  soundCustom: undefined as NotificationSoundAsset|undefined,
   anchorOriginX: 0.6,
   anchorOriginY: 0.25,
   anchorCellW: 0.025,
@@ -227,11 +247,13 @@ function apply(model: SettingsModel): void {
   form.manualInstallDir = model.manualInstallDir ?? '';
   form.readLog = model.gameFiles.readLog;
   form.areaGuide = { ...defaultAreaGuide, ...model.areaGuide };
+  form.overlayTheme = model.overlayTheme ?? 'ornate';
   form.windowOpacity = model.windowOpacity ?? 90;
   form.farm = { ...defaultFarmSettings, ...model.farm };
   form.endgame = model.endgame ?? defaultEndgame();
   form.readConfig = model.gameFiles.readConfig;
   form.priceCheckEnabled = model.priceCheckEnabled;
+  form.showQuestHints=model.showQuestHints??true;
   form.openSettingsHotkey = model.openSettingsHotkey ?? model.hotkeys.openSettings ?? 'Shift+Space';
   form.openMarketHotkey = model.openMarketHotkey ?? model.hotkeys.openMarket ?? 'Shift+R';
   form.moduleHotkeys = { ...moduleHotkeyDefaults, ...model.moduleHotkeys };
@@ -254,10 +276,12 @@ function apply(model: SettingsModel): void {
   form.showWindowFrame = model.showWindowFrame;
   form.stashTabs = structuredClone(model.stashTabs);
   form.doNotDisturb = model.doNotDisturb;
+  form.showTradeConversation = model.showTradeConversation ?? true;
   form.replyTexts = structuredClone(model.replyTexts ?? defaultReplyTexts);
   form.soundEnabled = model.sound.enabled;
   form.soundVolume = model.sound.volume;
   form.soundPreset = model.sound.preset ?? 'classic';
+  form.soundCustom = model.sound.custom?{...model.sound.custom}:undefined;
   if (model.gameWindow) {
     form.hasWindow = true;
     form.windowX = model.gameWindow.x;
@@ -326,6 +350,7 @@ async function save(): Promise<void> {
   try {
     const patch: SettingsPatch = {
       priceCheckEnabled: form.priceCheckEnabled,
+      showQuestHints: form.showQuestHints,
       characterStats: { level: form.characterLevel === '' ? null : Number(form.characterLevel), strength: form.characterStrength === '' ? null : Number(form.characterStrength), dexterity: form.characterDexterity === '' ? null : Number(form.characterDexterity), intelligence: form.characterIntelligence === '' ? null : Number(form.characterIntelligence) },
       launchWithGame: form.launchWithGame,
       leagueMode: form.leagueMode,
@@ -337,13 +362,15 @@ async function save(): Promise<void> {
       priceStatus: form.priceStatus,
       stashTabs: form.stashTabs.map(tab => ({ ...tab, name: tab.name.trim(), anchor: { ...tab.anchor }, ...(tab.folder ? { folder: { ...tab.folder, name: tab.folder.name.trim() } } : {}) })),
       doNotDisturb: form.doNotDisturb,
+      showTradeConversation: form.showTradeConversation,
       replyTexts: form.replyTexts,
-      sound: { enabled: form.soundEnabled, volume: form.soundVolume, preset: form.soundPreset },
+      sound: { enabled: form.soundEnabled, volume: form.soundVolume, preset: form.soundPreset,custom:form.soundCustom },
       windowCorrection: { x: form.correctionX, y: form.correctionY, width: form.correctionW, height: form.correctionH },
       showWindowFrame: form.showWindowFrame,
       uiLanguage: form.uiLanguage,
       league: form.league,
       areaGuide: { ...form.areaGuide },
+      overlayTheme: form.overlayTheme,
       windowOpacity: form.windowOpacity,
       farm: { ...form.farm },
       endgame: form.endgame,
@@ -429,7 +456,7 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
 </script>
 
 <template>
-  <div ref="settingsRoot" class="settings settings-shell" :data-language="lang">
+  <div ref="settingsRoot" class="settings settings-shell" :data-language="lang" :data-overlay-theme="form.overlayTheme">
     <aside class="settings-sidebar">
       <div class="settings-brand"><img :src="appIcon" class="settings-brand-icon" alt="" /><span>{{ t('app.title') }} <span class="settings-brand-version">| v. {{ appVersion }}</span></span><small>{{ acceleratorLabel(form.openSettingsHotkey) }}</small></div>
       <nav class="settings-nav" role="tablist" aria-orientation="vertical" :aria-label="t('settings.title')">
@@ -459,7 +486,12 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
               <h2>{{ t('ui.language') }}</h2>
 
               <label>{{ t('ui.language') }}<select v-model="form.uiLanguage" @change="previewLanguage"><option value="auto">{{ t('settings.languageAuto') }}</option><option value="ru">Русский</option><option value="en">English</option></select></label>
-            <label>{{ t('settings.windowOpacity', { value: form.windowOpacity }) }}<input v-model.number="form.windowOpacity" type="range" min="30" max="100" step="1" /></label>
+            </section>
+            <section v-show="generalTab === 'application'">
+              <h2>{{ t('settings.appearance') }}</h2>
+              <label>{{ t('settings.overlayTheme') }}<select v-model="form.overlayTheme"><option value="ornate">{{ t('settings.themeOrnate') }}</option><option value="simple">{{ t('settings.themeSimple') }}</option></select></label>
+              <p class="status">{{ t('settings.themeHint') }}</p>
+            <label>{{ t('settings.windowOpacity', { value: form.windowOpacity }) }}<input v-model.number="form.windowOpacity" :disabled="form.overlayTheme === 'simple'" type="range" min="30" max="100" step="1" /></label>
             <p class="status">{{ t('settings.windowOpacityHint') }}</p>
             </section>
             <section v-show="generalTab === 'game'">
@@ -475,11 +507,11 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
               <p class="status warn">{{ t('gameFiles.warn') }}</p>
             </section>
             <section v-show="generalTab === 'hotkeys'" class="settings-shortcuts">
-              <p class="status">{{ t('settings.shortcutsHint') }}</p>
-              <details class="settings-group"><summary>{{ t('settings.settingsHotkey') }}<span>{{ acceleratorLabel(form.openSettingsHotkey) }}</span></summary><HotkeyInput v-model="form.openSettingsHotkey" :t="t" /></details>
-              <details class="settings-group"><summary>{{ t('settings.priceHotkey') }}<span>{{ acceleratorLabel(form.priceCheckHotkey) }}</span></summary><KeyPairInput v-model="form.priceCheckHotkey" :t="t" /></details>
-              <details class="settings-group"><summary>{{ t('marketSearch.hotkey') }}<span>{{ acceleratorLabel(form.openMarketHotkey) }}</span></summary><HotkeyInput v-model="form.openMarketHotkey" :t="t" /></details>
-              <details v-for="action in (['quick','layouts',...moduleActions.filter(a=>a!=='quick'&&a!=='layouts')] as typeof moduleActions)" :key="action" class="settings-group" :data-shortcut="action"><summary>{{ t('settings.module.' + action) }}<span>{{ form.moduleHotkeys[action] ? acceleratorLabel(form.moduleHotkeys[action]) : t('settings.shortcutUnassigned') }}</span></summary><HotkeyInput v-model="form.moduleHotkeys[action]" :t="t" /><button v-if="form.moduleHotkeys[action]" type="button" @click="form.moduleHotkeys[action] = ''">{{ t('settings.shortcutDisable') }}</button></details>
+              <p class="status">{{ t('settings.shortcutsHint') }}</p><label>{{t('settings.shortcutsSearch')}}<input v-model="shortcutSearch" name="shortcutSearch" type="search" :placeholder="t('settings.shortcutsSearchHint')" /></label><p v-if="!hasShortcutMatches" class="status">{{t('settings.shortcutsEmpty')}}</p>
+              <details v-show="shortcutMatches(t('settings.settingsHotkey'), form.openSettingsHotkey)" class="settings-group"><summary>{{ t('settings.settingsHotkey') }}<span>{{ acceleratorLabel(form.openSettingsHotkey) }}</span></summary><HotkeyInput v-model="form.openSettingsHotkey" :t="t" /></details>
+              <details v-show="shortcutMatches(t('settings.priceHotkey'), form.priceCheckHotkey)" class="settings-group"><summary>{{ t('settings.priceHotkey') }}<span>{{ acceleratorLabel(form.priceCheckHotkey) }}</span></summary><KeyPairInput v-model="form.priceCheckHotkey" :t="t" /></details>
+              <details v-show="shortcutMatches(t('marketSearch.hotkey'), form.openMarketHotkey)" class="settings-group"><summary>{{ t('marketSearch.hotkey') }}<span>{{ acceleratorLabel(form.openMarketHotkey) }}</span></summary><HotkeyInput v-model="form.openMarketHotkey" :t="t" /></details>
+              <details v-for="action in filteredShortcutActions" :key="action" class="settings-group" :data-shortcut="action"><summary>{{ t('settings.module.' + action) }}<span>{{ form.moduleHotkeys[action] ? acceleratorLabel(form.moduleHotkeys[action]) : t('settings.shortcutUnassigned') }}</span></summary><HotkeyInput v-model="form.moduleHotkeys[action]" :t="t" /><button v-if="form.moduleHotkeys[action]" type="button" @click="form.moduleHotkeys[action] = ''">{{ t('settings.shortcutDisable') }}</button></details>
             </section>
           </template>
           <section v-else-if="activeTab === 'price'">
@@ -490,6 +522,7 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
             <p v-if="catalogError" class="status warn" role="alert">{{ catalogError }}</p>
             </div></div><div v-show="subtabSelections.price === 'search'" class="settings-single-group"><h2>{{ t('settings.priceGroup.search') }}</h2><div class="settings-group-body">
             <label class="check"><input v-model="form.priceCheckEnabled" type="checkbox" />{{ t('settings.priceEnabled') }}</label>
+            <label class="check"><input v-model="form.showQuestHints" name="showQuestHints" type="checkbox"/>{{t('settings.showQuestHints')}}</label><p class="status">{{t('settings.showQuestHintsHint')}}</p>
             <label>{{ t('settings.leagueMode') }}<select v-model="form.leagueMode"><option value="auto">{{ t('settings.leagueAuto') }}</option><option value="manual">{{ t('settings.leagueManual') }}</option></select></label>
             <p v-if="form.leagueMode === 'auto'" class="status">{{ detectedLeague ? t('settings.leagueDetected') + ': ' + leagueLabel(leagueEntries.find(entry => entry.id === detectedLeague) ?? { id: detectedLeague, text: detectedLeague, realm: 'poe2' }, lang, leagueEntries) : t('settings.leagueUnknown') }}</p>
             <label>{{ t(form.leagueMode === 'auto' ? 'settings.leagueFallback' : 'settings.league') }}<select v-model="form.league" :disabled="!form.priceCheckEnabled"><option v-if="!leagueEntries.some(entry => entry.id === form.league)" :value="form.league">{{ form.league }}</option><option v-for="entry in leagueEntries" :key="entry.id" :value="entry.id">{{ leagueLabel(entry, lang, leagueEntries) }}</option></select></label>
@@ -522,9 +555,12 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
           <section v-else-if="activeTab === 'campaign'" class="campaign-settings">
             <div v-show="subtabSelections.campaign === 'campaign'" class="campaign-settings-group" role="group" aria-labelledby="campaign-group-campaign">
               <h2 id="campaign-group-campaign">{{ t('settings.campaignGroup.campaign') }}</h2>
+              <details class="settings-group"><summary>{{t('campaignSamples.title')}}<span class="development-badge">{{t('campaignSamples.development')}}</span></summary><div class="settings-group-body"><CampaignSamples :language="campaignLanguage" :t="t" /></div></details>
               <details class="settings-group">
                 <summary>{{ t('areaGuide.title') }}</summary>
                 <div class="campaign-settings-body">
+                  <p class="tool-description">{{t('campaignMap.settingsHelp')}}</p>
+                  <button type="button" class="tool-launch-button" @click="api.openModule?.('campaignMap')">{{t('campaignMap.open')}}</button>
                   <label class="check"><input v-model="form.areaGuide.enabled" type="checkbox" />{{ t('areaGuide.enable') }}</label>
                   <template v-if="form.areaGuide.enabled">
                     <p class="status">{{ t(form.readLog ? 'areaGuide.hint' : 'areaGuide.logRequired') }}</p>
@@ -662,10 +698,12 @@ onBeforeUnmount(() => { document.body.classList.remove('settings-window'); stopN
             <h2>{{ t('settings.section.trading') }}</h2><p class="status">{{ t('settings.tradingHint') }}</p>
             <p class="tool-description trade-log-warning">{{t('settings.tradingLogWarning')}}</p>
             <label class="check"><input v-model="form.doNotDisturb" type="checkbox" />{{ t('settings.dnd') }}</label>
+            <label class="check"><input v-model="form.showTradeConversation" name="showTradeConversation" type="checkbox" />{{ t('settings.showTradeConversation') }}</label>
+            <p class="status">{{ t('settings.showTradeConversationHint') }}</p>
             <label class="check"><input v-model="form.soundEnabled" type="checkbox" />{{ t('settings.tradeSound') }}</label>
-            <label>{{ t('settings.soundPreset') }}<select v-model="form.soundPreset" @change="playNotificationSound(form.soundVolume, form.soundPreset)"><option v-for="preset in notificationSounds" :key="preset" :value="preset">{{ t('settings.soundPreset.' + preset) }}</option></select></label>
-            <label>{{ t('settings.soundVolume') }} · {{ Math.round(form.soundVolume * 100) }}%<input v-model.number="form.soundVolume" type="range" min="0" max="1" step="0.05" @change="playNotificationSound(form.soundVolume, form.soundPreset)" /></label>
-            <button type="button" @click="playNotificationSound(form.soundVolume, form.soundPreset)">{{ t('settings.soundPreview') }}</button>
+            <label>{{ t('settings.soundPreset') }}<select v-model="form.soundPreset" @change="previewNotification()"><option v-for="preset in notificationSounds" :key="preset" :value="preset">{{ t('settings.soundPreset.' + preset) }}</option><option v-if="form.soundCustom" value="custom">{{form.soundCustom.name}}</option></select></label>
+            <label>{{ t('settings.soundVolume') }} · {{ Math.round(form.soundVolume * 100) }}%<input v-model.number="form.soundVolume" type="range" min="0" max="1" step="0.05" @change="previewNotification()" /></label>
+            <button type="button" @click="previewNotification()">{{ t('settings.soundPreview') }}</button><div class="row"><button type="button" @click="notificationInput?.click()">{{t('settings.soundUpload')}}</button><button v-if="form.soundCustom" type="button" @click="removeNotification">{{t('settings.soundRemove')}}</button></div><input ref="notificationInput" type="file" accept=".mp3,.wav,.ogg,audio/*" hidden @change="importNotification"/><p class="muted">{{t('settings.soundUploadHint')}}</p><p v-if="notificationError" class="warn" role="alert">{{t(notificationError)}}</p>
             <p class="status">{{ t('offers.pending') }}: {{ pendingOffers }}</p>
             <button @click="api.showOffers()">{{ t('settings.openOffers') }}</button>
             <h2>{{ t('settings.tradeReplies') }}</h2>

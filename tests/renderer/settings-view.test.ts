@@ -1,3 +1,6 @@
+import {parseItemString} from '../../src/core/features/price-check/item-parser';
+import {sourceItemView} from '../../src/core/features/price-check/source-item-view';
+import {version as sourceVersion} from '../../package.json';
 import HotkeyInput from '../../src/renderer/HotkeyInput.vue';
 // @vitest-environment happy-dom
 import fs from 'node:fs';
@@ -46,6 +49,16 @@ beforeEach(() => {
 });
 afterEach(() => { wrapper?.unmount(); wrapper = null; vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = ''; });
 async function settings() { wrapper = mount(SettingsView); await flushPromises(); return wrapper; }
+it('saves the trade conversation visibility preference', async () => {
+  const view = await settings();
+  await view.get('#settings-tab-trading').trigger('click');
+  const toggle = view.get('input[name="showTradeConversation"]');
+  expect((toggle.element as HTMLInputElement).checked).toBe(true);
+  await toggle.setValue(false);
+  await view.get('.settings-footer button').trigger('click');
+  await flushPromises();
+  expect(api.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ showTradeConversation: false }));
+});
 it('puts quick menu and layouts above their relevant settings and links them to shortcut editing',async()=>{
  const view=await settings();
  const quick=view.get('[data-module-launch="quick"]');
@@ -253,15 +266,15 @@ describe('vertical settings pages', () => {
     expect(view.get('.settings-subtabs').text()).toContain('Дневник фарма');
     expect(view.get('[role="tabpanel"]').text()).toContain('Путеводитель по кампании');
     const campaignBlocks = view.findAll('.campaign-settings-group > details');
-    expect(campaignBlocks).toHaveLength(5);
+    expect(campaignBlocks).toHaveLength(6);
     const campaignGroups = view.findAll('.campaign-settings-group');
     expect(campaignGroups.map(group => group.get('h2').text())).toEqual(['Кампания', 'Фарм', 'Эндгейм']);
-    expect(campaignGroups.map(group => group.findAll(':scope > details').length)).toEqual([2, 0, 3]);
+    expect(campaignGroups.map(group => group.findAll(':scope > details').length)).toEqual([3, 0, 3]);
     expect(campaignBlocks.every(block => block.attributes('open') === undefined)).toBe(true);
     campaignBlocks[0]!.element.setAttribute('open', '');
     expect(campaignBlocks[1]!.attributes('open')).toBeUndefined();
     await view.get('[data-subtab="endgame"]').trigger('click');
-    expect(view.findAll('.settings-endgame-subtabs button')).toHaveLength(5);
+    expect(view.findAll('.settings-endgame-subtabs button')).toHaveLength(6);
     for (const tab of ['sekhema','chaos','ritual','expedition']) {
       await view.get('[data-endgame-subtab="'+tab+'"]').trigger('click');
       expect(view.get('[data-endgame-subtab="'+tab+'"]').attributes('aria-selected')).toBe('true');
@@ -270,7 +283,7 @@ describe('vertical settings pages', () => {
       expect(view.findAll('.sekhema-group').some(d=>d.element.tagName==='DETAILS')).toBe(false);
       expect(view.findAll('.campaign-settings-group section').some(section=>section.isVisible())).toBe(true);
     }
-    expect(view.get('.settings-brand span').text()).toBe('Exile Compass | v. 0.1.6');
+    expect(view.get('.settings-brand span').text()).toBe('Exile Compass | v. ' + sourceVersion);
     expect(view.find('#settings-tab-endgame').exists()).toBe(false);
     expect(view.get('[role="tabpanel"]').text()).toContain('Опасные свойства путевых камней');
     expect(view.get('[role="tabpanel"]').text()).toContain('Планировщик испытания Сехем');
@@ -294,7 +307,7 @@ describe('vertical settings pages', () => {
     api.settings.mockResolvedValue({ ...settingsModel(), appVersion: '0.1.2', showChangelog: true });
     const view = await settings();
     expect(view.get('#settings-tab-changelog').attributes('aria-selected')).toBe('true');
-    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.6', '0.1.5', '0.1.4', '0.1.3', '0.1.2', '0.1.1', '0.1.0']);
+    expect(view.findAll('.settings-changelog summary').map(summary => summary.text())).toEqual(['0.1.7', '0.1.6', '0.1.5', '0.1.4', '0.1.3', '0.1.2', '0.1.1', '0.1.0']);
     expect(view.get('.settings-changelog details').attributes('open')).toBeDefined();
     expect(view.findAll('.settings-changelog details')[1]!.attributes('open')).toBeUndefined();
     expect(api.markChangelogSeen).toHaveBeenCalledOnce();
@@ -512,4 +525,14 @@ it('saves character values for comparing requirements, retaining blank values as
   await view.get('[data-character="level"]').setValue('7'); await view.get('[data-character="intelligence"]').setValue('11');
   await view.get('.settings-footer button').trigger('click'); await flushPromises();
   expect(api.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ characterStats: { level: 7, intelligence: 11, strength: null, dexterity: null } }));
+});
+
+it('filters hotkeys by module name and combination and restores the list when cleared',async()=>{const view=await settings();await view.get('[data-module-launch="quick"]').findAll('button')[1]!.trigger('click');const search=view.get('input[name="shortcutSearch"]');await search.setValue('Shift + F10');expect(view.findAll('[data-shortcut]').map(n=>n.attributes('data-shortcut'))).toEqual(['quick']);await search.setValue('несуществующий модуль');expect(view.findAll('[data-shortcut]')).toHaveLength(0);expect(view.text()).toContain('Подходящих горячих клавиш не найдено');await search.setValue('');expect(view.findAll('[data-shortcut]').length).toBeGreaterThan(20);});
+
+it('shows a captured quest destination without trade tools, sorting or an empty listings message',async()=>{
+ wrapper=mount(App);await flushPromises();
+ const text='Класс предмета: Вещи для заданий\nРедкость: Предмет задания\nРыцарский меч\n--------';const sourceItem=sourceItemView(parseItemString(text));
+ priceHandler!({state:'quest-item',ranAt:1,checkId:'quest',sourceText:text,sourceItem,modifiers:[]});await flushPromises();
+ expect(wrapper.get('.quest-item-hint').text()).toContain('Кладбище Вечных');expect(wrapper.get('.quest-item-hint').text()).toContain('Вернуть меч');
+ expect(wrapper.findComponent({name:'ItemToolActions'}).exists()).toBe(false);expect(wrapper.find('.price-browse-controls').exists()).toBe(false);expect(wrapper.find('.price-actions-panel').exists()).toBe(false);expect(wrapper.text()).not.toContain('На этой странице нет объявлений');expect(wrapper.text()).not.toContain('Распознанных свойств нет');
 });

@@ -13,6 +13,28 @@ function show(state=model()) {
   panel=mount(OffersPanel,{props:{trade:state,snapshot:null,viewport:{x:0,y:0,width:1280,height:900},language:'ru',t:(key:string,vars?:Record<string,string|number>)=>translator.t(key,vars)}});
   return panel;
 }
+it('keeps conversations inside the matching incoming, outgoing and historical request without selecting or sending', async () => {
+  const state = model();
+  const conversation = [{ id: 'm1', direction: 'received' as const, text: 'I am at the portal', at: Date.now() }];
+  state.active[0]!.conversation = conversation;
+  state.outgoing = [{ id: 'sent', recipient: 'Seller', item: 'Ring', amount: 1, currency: 'divine', sentAt: Date.now(), conversation: [{ ...conversation[0]!, id: 'm2', text: 'Outgoing conversation' }] }];
+  state.history = [{ ...state.active[0]!, id: 'history', status: 'sold', conversation: [{ ...conversation[0]!, id: 'm3', text: 'Historical conversation' }] }];
+  const view = show(state);
+  await view.setProps({ trade: { ...state, showTradeConversation: false } });
+  expect(view.find('.trade-conversation').exists()).toBe(false);
+  await view.setProps({ trade: { ...state, showTradeConversation: true } });
+  expect(view.get('.offer.selected .trade-conversation').text()).toContain('I am at the portal');
+  await view.get('.trade-conversation summary').trigger('click');
+  expect(api.offerAction).not.toHaveBeenCalled();
+  expect(api.tradePlayerAction).not.toHaveBeenCalled();
+  await view.get('[data-trade-tab="outgoing"]').trigger('click');
+  expect(view.get('.trade-conversation').text()).toContain('Outgoing conversation');
+  expect(view.text()).not.toContain('I am at the portal');
+  await view.get('[data-trade-tab="history"]').trigger('click');
+  expect(view.get('.trade-conversation').text()).toContain('Historical conversation');
+  await view.setProps({ trade: { ...state, showTradeConversation: false } });
+  expect(view.find('.trade-conversation').exists()).toBe(false);
+});
 beforeEach(()=>{
   vi.clearAllMocks();
   api.offerAction.mockResolvedValue({ok:true,code:'updated'});
@@ -38,14 +60,16 @@ it('shows only item and price in outgoing cards, with dates for older requests a
   expect(view.get('.offer-message .offer-price img').attributes('title')).toBe('Сфера возвышения (exalted)');
   expect(view.get('.offer-message .offer-time').text()).toMatch(/^\d{2}:\d{2}$/u);
   const remove = view.get('.offer.selected button[title="Удалить запрос"]');
-  expect(remove.text()).toBe('×');
+  expect(remove.text()).toBe('🗑️ Убрать');
   await remove.trigger('click');
   await flushPromises();
   expect(api.removeTradeRequest).toHaveBeenLastCalledWith('one');
   await view.get('[data-trade-tab="history"]').trigger('click');
   expect(view.get('.offer-message-area').text()).toContain('Шлем');
   const outgoing = view.get('[data-trade-tab="outgoing"]');
-  expect(outgoing.text()).toBe('↗1');
+  expect(outgoing.text()).toContain('📤');
+  expect(outgoing.text()).toContain(translator.t('offers.outgoingTab'));
+  expect(outgoing.text()).toMatch(/1$/u);
   expect(outgoing.attributes('title')).toBe('Исходящие');
   await outgoing.trigger('click');
   expect(view.get('.offer-heading strong').text()).toBe('Скипетр · 2');
@@ -104,7 +128,7 @@ describe('buyer reply language selector',()=>{
     const view=show();
     const auto=view.get('[data-language-mode="auto"]');
     const russian=view.get('[data-language-mode="ru"]');
-    expect(auto.attributes('title')).toBe('Авто — Английский (по запросу)');
+    expect(auto.attributes('title')).toBe('Авто — Английский (по умолчанию)');
     await russian.trigger('click'); await flushPromises();
     expect(api.offerAction.mock.calls).toEqual([['one','reply-language','ru']]);
     const state=model();state.active[0]!.replyLanguage='ru';
@@ -124,3 +148,5 @@ describe('buyer reply language selector',()=>{
     expect(view.text()).toContain('Действие не выполнено');
   });
 });
+
+it('shows conversation-based automatic language and allows an outgoing manual override',async()=>{const state=model('ru');state.active[0]!.detectedReplyLanguage='en';const view=show(state);expect(view.get('[data-language-mode="auto"]').text()).toContain('EN');expect(view.get('[data-language-mode="auto"]').attributes('title')).toBe('Авто — Английский (по переписке)');const outgoing={...state,active:[],selectedId:null,outgoing:[{id:'sent-1',recipient:'Seller',text:'unused',item:'Ring',amount:2,currency:'exalted',sentAt:Date.now(),requestLanguage:'ru' as const,detectedReplyLanguage:'en' as const}]};await view.setProps({trade:outgoing});await view.get('[data-trade-tab="outgoing"]').trigger('click');await view.get('[data-language-mode="ru"]').trigger('click');await flushPromises();expect(api.offerAction).toHaveBeenLastCalledWith('sent-1','reply-language','ru');});

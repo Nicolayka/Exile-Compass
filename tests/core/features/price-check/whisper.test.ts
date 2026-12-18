@@ -67,3 +67,6 @@ it('restores clipboard after a failed native paste without retrying', async () =
   expect(vi.mocked(port.tap).mock.calls.flat()).toEqual(['enter', 'select-all', 'paste']);
   expect(restore).toHaveBeenCalledOnce();
 });
+
+it('automatically sends incoming trade replies and allowlisted party commands',async()=>{const {port,sender}=fixture();for(const text of ['@Покупатель Спасибо за сделку!','/invite Покупатель','/tradewith Покупатель','/kick Покупатель']){vi.mocked(port.tap).mockClear();expect(await sender.sendTradeReply(text)).toEqual({ok:true,code:'sent'});expect(port.stageClipboard).toHaveBeenLastCalledWith(text);expect(vi.mocked(port.tap).mock.calls.flat()).toEqual(['enter','select-all','paste','enter']);}});
+it('rejects arbitrary or multi-line commands through trade reply delivery',async()=>{const {port,sender}=fixture();for(const text of ['/exit','/invite Buyer\n/kick Other','/kick Buyer /exit','not a reply'])expect((await sender.sendTradeReply(text)).code).toBe('invalid');expect(port.tap).not.toHaveBeenCalled();expect(port.stageClipboard).not.toHaveBeenCalled();});

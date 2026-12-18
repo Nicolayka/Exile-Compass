@@ -31,7 +31,7 @@ it('records a visit without replaying duplicate instance entries or counting cha
   farm.observe(info(': TestHero (Warrior) is now level 65.'), 4000);
   farm.observe(debug('Generating level 65 area "G_Endgame_Town" with seed 456'), 6000);
   expect(farm.snapshot(90).current).toBeNull();
-  expect(saved).toEqual([{ area: 'g6_6_2', level: 64, startedAt: 1000, durationMs: 5000, deaths: 1, levelUps: 1, bossConfirmations: 1 }]);
+  expect(saved).toEqual([{ id:'run-42:g6_6_2:123',instanceKey:'42:g6_6_2:123',activity:'campaign',area: 'g6_6_2', level: 64, startedAt: 1000, durationMs: 5000, deaths: 1, levelUps: 1, bossConfirmations: 1 }]);
   expect(new FarmJournal(saved).snapshot(90).history).toEqual(saved);
 });
 

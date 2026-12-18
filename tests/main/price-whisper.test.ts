@@ -27,3 +27,5 @@ it('does not overwrite a clipboard that changed during delivery', async () => {
   const result = priceWhisperSender().send('@SyntheticSeller hello'); await vi.runAllTimersAsync();
   expect((await result).ok).toBe(true); expect(native.write).not.toHaveBeenCalled();
 });
+
+it('delivers an incoming party command with a final Enter and restores the clipboard',async()=>{const result=priceWhisperSender().sendTradeReply('/invite SyntheticBuyer');await vi.runAllTimersAsync();expect(await result).toEqual({ok:true,code:'sent'});expect(native.writeText).toHaveBeenCalledWith('/invite SyntheticBuyer');expect(native.tap.mock.calls).toEqual([[28,[]],[30,[29]],[47,[29]],[28,[]]]);expect(native.write).toHaveBeenCalledOnce();});

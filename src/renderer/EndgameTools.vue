@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TemplePlanner from './TemplePlanner.vue';
 import RelicPacking from './RelicPacking.vue';
 import RiskCombinations from './RiskCombinations.vue';
 import RelicSets from './RelicSets.vue';
@@ -107,6 +108,7 @@ function removeRoom(room: TrialRoom) {
 <section v-show="section === 'ritual'" class="settings-single-group">
 <div class="campaign-settings-body"><p class="tool-description">{{t('ritual.help')}}</p><button class="tool-launch-button" @click="windowApi.showUtility?.('ritual')">{{t('tools.openCraft')}}</button></div>
   </section>
+<section v-show="section === 'temple'" class="settings-single-group"><div class="campaign-settings-body"><TemplePlanner :t="t" :language="language"><template #actions><button class="tool-launch-button" @click="windowApi.showUtility?.('temple')">{{t('tools.openCraft')}}</button></template></TemplePlanner></div></section>
 <section v-show="section === 'expedition'" class="settings-single-group"><div class="campaign-settings-body"><p class="tool-description">{{t('expedition.help')}}</p><button class="tool-launch-button" @click="windowApi.showUtility?.('expedition')">{{t('tools.openCraft')}}</button></div></section>
 </template>
 

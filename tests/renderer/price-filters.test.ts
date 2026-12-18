@@ -75,7 +75,7 @@ describe('clickable copied-item parameters', () => {
     expect(panel.findAll('.affix-prefix .price-affix-badge')).toHaveLength(1);
     expect(panel.findAll('.affix-suffix .price-affix-badge')).toHaveLength(1);
     expect(panel.findAll('.group-prefix')).toHaveLength(1); expect(panel.findAll('.group-suffix')).toHaveLength(1);
-    expect(panel.findAll('.affix-prefix .price-affix-tier').map(tag => tag.text())).toEqual(['T5','T6']);
+    expect(panel.findAll('.affix-prefix .price-affix-tier').map(tag => tag.text())).toEqual(['T6','T5']);
   });
   it('lets an unlevelled granted skill be selected as base-type presence', async () => {
     const item = parseItemString('Класс предмета: Ловушки\nРедкость: Редкий\nSynthetic\nЛовушка в кувшине\n--------\nДарует умение: Ловушка со шрапнелью');
@@ -218,3 +218,5 @@ it('lets a skill buyer choose the exact desired number of support sockets', asyn
   await action(panel).trigger('click'); await flushPromises();
   expect(api.refinePrice).toHaveBeenCalledWith('item-1', [{ row: row.key, id: 'property.gem_sockets', min: 4, max: 4 }]);
 });
+
+it('presents corruption-upgrade metadata as a compact label and muted tags without altering the copied item',()=>{const raw='Класс предмета: Копья\nРедкость: Уникальный\nВетер Дэва\nВоинское копьё\n--------\n{ Улучшение от осквернения — Урон, Стихийный, Молния, Атака }\nДобавляет от 2 до 39 урона от молнии';const item=parseItemString(raw),value=model();value.sourceItem=sourceItemView(item);value.modifiers=matchItemStats(item);const panel=mountView(value);expect(panel.get('.price-corruption-label').text()).toBe('Улучшение от осквернения');expect(panel.get('.price-corruption-tags').text()).toBe('Урон · Стихийный · Молния · Атака');expect(panel.get('.price-corruption-heading').text()).not.toContain('{');expect(panel.get('.price-corruption-heading').text()).not.toContain('}');expect(item.raw).toBe(raw);expect(panel.text()).toContain('Добавляет от 2 до 39 урона от молнии');});

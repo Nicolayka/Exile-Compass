@@ -13,12 +13,12 @@ it('recognizes localized Atlas names and abstains if multiple maps are visible',
 });
 
 it('covers the 1.0 Atlas pool and keeps ambiguous display names distinct', () => {
-  expect(atlasMapIds).toHaveLength(128);
+  expect(atlasMapIds).toHaveLength(138);
   expect(atlasMaps.academy.layout).toBe('unknown');
   expect(atlasMaps.theironcitadel.boss[0]).toContain('Жеонор');
   expect(matchAtlasTitle('Ручей')).toBeUndefined();
   expect(matchAtlasScreen(['Ручей'])).toBeUndefined();
-  expect(matchAtlasTitle('Хибары')).toBe('bloomingfield');
+  expect(matchAtlasTitle('Хибары')).toBeUndefined(); // obsolete temporary redirect, current RU name unverified
   expect(matchAtlasTitle('Spring')).toBe('spring');
   expect(matchAtlasTitle('Creek')).toBe('creek');
   for (const id of atlasMapIds) {
@@ -26,6 +26,19 @@ it('covers the 1.0 Atlas pool and keeps ambiguous display names distinct', () =>
     expect(matchAtlasTitle(name[1])).toBe(id);
     if (area) expect(matchAtlasArea(area)).toBe(id);
   }
+});
+
+it('keeps re-enabled 1.0.0c maps distinct from their former temporary destinations',()=>{
+ for(const name of ['Cabaret','Cloister','Colony','Domicile','Ghetto','Mausoleum','Mezzanine','Plaza','Septic','Wharf']){
+  const id=name.toLowerCase();expect(matchAtlasTitle(name)).toBe(id);
+  if(name!=='Colony')expect(matchAtlasArea('Map'+name)).toBe(id);
+ }
+ expect(atlasMaps.cabaret.boss[1]).toBe('Valentino, the Bohemian');
+ expect(atlasMaps.wharf.boss[1]).toBe('Raynor, the Subjugator');
+ expect(atlasMaps.cabaret.layout).toBe('unknown');
+ expect(matchAtlasArea('MapHideoutEstate_Claimable')).toBe('estatehideout');
+ for(const old of ['Кабаре','Обитель','Хибары','Площадь','Мезанин','Подполье','Пристань'])expect(matchAtlasTitle(old)).toBeUndefined();
+ expect(atlasAverage('wharf',[{area:'MapPort',atlasId:'port',durationMs:60000,startedAt:0,deaths:0,levelUps:0,bossConfirmations:0,level:65}])).toBeNull();
 });
 
 it('shows only rewards in current or visited areas that the journal has not confirmed', () => {

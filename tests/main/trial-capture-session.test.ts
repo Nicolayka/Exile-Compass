@@ -16,3 +16,8 @@ it('cancels without taking a screenshot and restores settings',async()=>{
 it('restores settings and publishes an error if capture fails',async()=>{
  const {ports,capture,restore}=setup();capture.mockRejectedValue(Error('Focus lost'));expect(await trialCaptureSession({...ports,delay:async()=>{}})).toBeNull();expect(restore).toHaveBeenCalledOnce();expect(ports.progress).toHaveBeenLastCalledWith({kind:'trial',phase:'error'});
 });
+
+it('preserves the original error for the caller while restoring the settings window',async()=>{
+ const {ports,capture,restore}=setup(),error=new Error('EXILE_CAPTURE_GAME_FOCUS'),onError=vi.fn();capture.mockRejectedValue(error);
+ expect(await trialCaptureSession({...ports,onError,delay:async()=>{}})).toBeNull();expect(onError).toHaveBeenCalledWith(error);expect(restore).toHaveBeenCalledOnce();
+});

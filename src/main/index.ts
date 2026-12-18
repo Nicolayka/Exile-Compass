@@ -1,10 +1,23 @@
+import {campaignContributionLinks} from '../shared/community';
+import {validTemple,templeRooms,type TemplePlan} from '../core/features/temple';
+import {templeDocument,parseTempleDocument,type TempleDocument} from '../core/features/temple-document';
+import {scanChaosOptions} from './chaos-scan';
+import {CampaignRewardOverrides} from './campaign-reward-overrides';
+import {CampaignMapLibrary} from './campaign-map-library';
+import {validCampaignMapDocument,documentMosaic,campaignMapDocument} from '../core/features/campaign-map-document';
+import {restoreCampaignMosaic} from './campaign-mosaic-restore';
+import {CampaignSampleLocation} from './campaign-sample-location';
+import {automaticCampaignArea,resolveCampaignArea} from '../core/features/campaign-minimap-area';
 import {optionalTrialCaptureArea,trialCaptureBounds,type TrialCaptureArea} from '../core/features/trial-capture-area';
 import {trialCaptureSession} from './trial-capture-session';
-import {SekhemaAutoOpen} from '../core/features/sekhema-auto-open';
+import {CampaignSampleStore,readCampaignSampleFile} from './campaign-samples';
+import {decodeMapPreview} from './map-preview-pixels';
+import {visibleMinimap} from '../core/features/minimap-visible';
+import {SekhemaAutoOpen,SekhemaMapVisibility,isSekhemaArea} from '../core/features/sekhema-auto-open';
 import {incomingWhisperPrefixes,outgoingWhisperPrefixes} from '../core/platform/client-log/trade-languages';
 import {GitHubDownloadCounter} from '../core/features/updates/github-downloads';
 import {neverSinkRepository} from '../core/features/neversink-notice';
-import { validNotificationSound } from '../shared/notification-sound';
+import { validNotificationAsset, validNotificationSound } from '../shared/notification-sound';
 import currencyCatalog from '../../data/currencies.json';
 import {addConfirmedSale} from '../core/features/sales-ledger';
 import {CompanionStore} from './companion-store';
@@ -14,7 +27,7 @@ import { pathOfFilterRepository } from '../core/features/filter-preset-notice';
 import { RecentFiltersStore } from './recent-filters';
 import { defaultFilterDirectory, saveLootFilter } from './loot-filter-store';
 import { loadFilterPreset } from './filter-presets';
-import { captureTrialScreen } from './trial-screen';
+import { captureTrialScreen,savedCampaignPreview } from './trial-screen';
 import {combinedRisks} from '../core/features/risk-combinations';
 import { dangerousWaystoneMods, validEndgame } from '../core/features/endgame';
 import type { PriceSearchResult } from '../core/features/price-check/rarity-search';
@@ -57,6 +70,7 @@ import { copiedComparison } from '../core/features/price-check/comparison-snapsh
 import { sellerReplyLanguage, validReplyLanguage, type ReplyLanguageMode } from '../core/features/offers/reply-language';
 import { validTabProfile } from '../core/features/stash/offer-highlight';
 import { FarmJournal, validFarmSettings } from '../core/features/farm-journal';
+import { farmCsv } from '../core/features/farm-report';
 import { FarmPauseReader } from './farm-pause-reader';
 import { readFarmHistory, writeFarmHistory } from './farm-journal-store';
 import { AreaProgress } from '../core/features/area-progress';
@@ -71,6 +85,7 @@ import { campaignRewardStatus } from '../core/features/campaign-rewards';
 import { CampaignRewardHistory, isRewardHistoryLine } from '../core/features/campaign-reward-history';
 import { clientLineEpochMs, parseClientLine } from '../core/platform/client-log/line';
 import { parseReceivedWhisper, parseSentWhisper, parseTradeRequest } from '../core/platform/client-log/trade-line';
+import { recordTradeConversation } from '../core/features/offers/conversation';
 import { TradeLogMonitor } from './trade-log';
 import { currentGameWindow, trackGameWindow } from './game-window';
 import { resolveGameWindow, validRect } from '../core/platform/window/game-window';
@@ -218,10 +233,19 @@ const priceShortcut = new PriceShortcut(() => {
   const bounds = game.detected;
   if (bounds && point.x >= bounds.x && point.y >= bounds.y && point.x < bounds.x + bounds.width && point.y < bounds.y + bounds.height) { priceSearch = null; overlay.send(IpcChannel.priceCheckClear, null); }
 });
+let campaignShortcutHandler:()=>Promise<void>=async()=>{};
+const campaignCaptureKeys=new PriceShortcut(()=>{void campaignShortcutHandler();},()=>createGameWindowReader()().foreground,()=>{},true);
+const ordinaryModuleBindings=(bindings:Record<string,string>)=>({...bindings,campaignCapture:''});
 const offers = new OfferBook();
 const tradeLog = new TradeLogMonitor();
 const offerController = new OfferController(offers, {
-  writeClipboard: text => clipboard.writeText(text),
+  sendReply: async text => {
+    if(frameEditor||hoveredPriceBusy||stashNavigationBusy||playerCheckBusy)return{ok:false,code:'busy'};
+    playerCheckBusy=true;const resume=priceShortcut.suspend(true);
+    try{priceInputFocused=false;overlay?.setInputFocus(false);return await priceWhisperSender().sendTradeReply(text);}
+    catch{return{ok:false,code:'error'};}
+    finally{resume();playerCheckBusy=false;}
+  },
   templates: () => settingsStore.load().quickReplies, now: () => Date.now(),
 });
 let tradeTimer: NodeJS.Timeout | null = null;
@@ -349,6 +373,7 @@ app.on('before-quit', () => {
   tray?.destroy(); tray = null;
   stopWindowTracking?.();
   if (tradeTimer) clearInterval(tradeTimer);
+  campaignCaptureKeys.stop();
   priceShortcut.stop();
   hotkeys.unregisterAll();
   configWatcher?.close();
@@ -368,6 +393,7 @@ function detectUiLanguage(): Lang {
 function tradeState(newRequestDirection?: TradeState['newRequestDirection'], newOfferId?: string): TradeState {
   const settings = settingsStore.load();
   return { ...offers.snapshot(), revision: tradeRevision, logStatus: tradeLog.status, doNotDisturb: settings.doNotDisturb,
+    showTradeConversation: settings.showTradeConversation,
     sound: { ...settings.sound }, notify: !!newRequestDirection && !settings.doNotDisturb, newOfferId, newRequestDirection };
 }
 
@@ -380,6 +406,11 @@ function broadcastOffers(newRequestDirection?: TradeState['newRequestDirection']
 }
 
 const areaProgress = new AreaProgress();
+
+let campaignInstance:{pid:number;areaId:string;key:string}|undefined;
+let campaignFallbackInstance:{pid:number;areaId:string;key:string}|undefined;
+function observeCampaignInstance(raw:string){const line=parseClientLine(raw);if(!line||line.level!=='DEBUG')return;const match=/^Generating level \d+ area "([\w-]+)" with seed (\d+)\b/u.exec(line.message);if(match)campaignInstance={pid:line.pid,areaId:match[1]!.toLowerCase(),key:`log:${line.date}:${line.pid}:${match[1]!.toLowerCase()}:${match[2]}`};}
+
 let rewardHistory = new CampaignRewardHistory();
 let rewardScan = new AbortController();
 let rewardScanStarted = false;
@@ -408,27 +439,36 @@ let farmEnabled = false;
 const farmPauseReader = new FarmPauseReader(path.join(app.getAppPath(), 'assets', 'farm-pause-reader.ps1'));
 const trialMapReader = new FarmPauseReader(path.join(app.getAppPath(), 'assets', 'farm-pause-reader.ps1'),'trial-map');
 const trialAutoOpen = new SekhemaAutoOpen();
+let trialCapturePending = false;
+const trialMapVisibility = new SekhemaMapVisibility();
+let trialMapWatch = false, trialVisible = false;
+function sendTrialMapVisibility(value:boolean|null):void {
+  const visible=trialMapVisibility.sample(value,Date.now());
+  if(visible!==trialVisible){trialVisible=visible;overlay?.send(IpcChannel.trialMapVisibility,visible);}
+}
 let lastTrialMapProbeAt = 0, trialMapProbePending = false;
 function pollTrialAutoOpen():void {
   const settings=settingsStore.load(),area=areaProgress.area;
   const waiting=trialAutoOpen.update(Boolean(settings.gameFiles.readLog&&settings.endgame.trialAutoOpen),area?.id,area?.pid);
-  if(!waiting){trialMapReader.stop();return;}
-  if(trialMapProbePending||Date.now()-lastTrialMapProbeAt<1500||frameEditor||!overlay)return;
+  const watching=trialMapWatch&&settings.gameFiles.readLog&&isSekhemaArea(area?.id);
+  if(!waiting&&!watching){sendTrialMapVisibility(false);trialMapReader.stop();return;}
+  if(frameEditor||trialCapturePending){sendTrialMapVisibility(false);return;}
+  if(trialMapProbePending||Date.now()-lastTrialMapProbeAt<750||!overlay)return;
   const game=createGameWindowReader()();
-  if(!game.foreground||!game.bounds||game.processId!==area?.pid){trialAutoOpen.sample(null,Date.now());trialMapReader.stop();return;}
+  if(!game.foreground||!game.bounds||game.processId!==area?.pid){trialAutoOpen.sample(null,Date.now());sendTrialMapVisibility(false);trialMapReader.stop();return;}
   const epoch=trialAutoOpen.epoch;
   lastTrialMapProbeAt=Date.now();trialMapProbePending=true;
   void trialMapReader.read(game.processId!,game.bounds).then(visible=>{
     const current=settingsStore.load(),window=createGameWindowReader()();
     trialAutoOpen.update(Boolean(current.gameFiles.readLog&&current.endgame.trialAutoOpen),areaProgress.area?.id,areaProgress.area?.pid);
-    if(epoch!==trialAutoOpen.epoch)return;
-    if(!window.foreground||window.processId!==game.processId||frameEditor){trialAutoOpen.sample(null,Date.now());return;}
+    if(epoch!==trialAutoOpen.epoch){sendTrialMapVisibility(false);return;}
+    if(!window.foreground||window.processId!==game.processId||frameEditor||trialCapturePending||JSON.stringify(window.bounds)!==JSON.stringify(game.bounds)){trialAutoOpen.sample(null,Date.now());sendTrialMapVisibility(false);return;}
+    if(trialMapWatch)sendTrialMapVisibility(visible);
     if(trialAutoOpen.sample(visible,Date.now())){
-      overlay?.send(IpcChannel.trialPlan,current.endgame.trialRooms);
-      overlay?.setVisible(true);
-      trialMapReader.stop();
+      if(!trialMapWatch){overlay?.send(IpcChannel.trialPlan,current.endgame.trialRooms);overlay?.setVisible(true);}
+      if(!trialMapWatch)trialMapReader.stop();
     }
-  }).catch(()=>{trialAutoOpen.sample(null,Date.now());}).finally(()=>{trialMapProbePending=false;});
+  }).catch(()=>{trialAutoOpen.sample(null,Date.now());sendTrialMapVisibility(false);}).finally(()=>{trialMapProbePending=false;});
 }
 let lastPauseProbeAt = 0;
 let pauseProbePending = false;
@@ -447,6 +487,7 @@ function pollFarmPause(): void {
   if (pauseProbePending || now - lastPauseProbeAt < 500) return;
   const game = createGameWindowReader()();
   if (!game.foreground || !game.bounds || game.processId !== pid) {
+    if(journal.setPaused(true,now))sendFarm();
     previousPauseSample = null;
     return;
   }
@@ -483,6 +524,7 @@ function configureFarm(enabled: boolean, changedLog: boolean): void {
       });
     } catch { diag.log('warn', 'farm', 'Не удалось прочитать дневник фарма'); }
   }
+  if(enabled&&farm&&!farm.activePid){const game=createGameWindowReader()();if(game.processId)farm.resumeFromRecent(tradeLog.recentLines(),game.processId,Date.now());}
   sendFarm();
 }
 let atlasBusy = false;
@@ -490,20 +532,22 @@ let moduleHotkeyState = '';
 function syncAtlasHotkey(active: boolean): void {
   const bindings = settingsStore.load().moduleHotkeys;
   const settings = settingsStore.load();
-  const enabled = { ...bindings,
+  const enabled = { ...bindings,campaignCapture:'',
     areaGuide: settings.areaGuide.enabled && settings.gameFiles.readLog ? bindings.areaGuide : '',
     farm: settings.farm.enabled && settings.gameFiles.readLog ? bindings.farm : '',
     atlas: settings.endgame.atlasEnabled ? bindings.atlas : '',
   };
-  const signature = JSON.stringify([active, enabled]);
+  const signature = JSON.stringify([active, enabled,bindings.campaignCapture]);
   if (signature === moduleHotkeyState) return;
   moduleHotkeyState = signature;
+  if(!campaignCaptureKeys.configure(active&&bindings.campaignCapture?bindings.campaignCapture:null))diag.log('warn','hotkeys','Campaign capture shortcut unavailable');
   if (!hotkeys.replaceGroup('module_', active ? enabled : {}, action => runModuleShortcut(action as ModuleAction)))
     diag.log('warn', 'hotkeys', 'Module shortcut unavailable');
 }
 function runModuleShortcut(action: ModuleAction, fromUi=false): void {
   if ((!fromUi && !createGameWindowReader()().foreground) || frameEditor) return;
   const settings = settingsStore.load();
+  if(action==='campaignCapture'){void campaignShortcutHandler();return;}
   if (['filter', 'relics', 'rewards', 'waystone', 'templates', 'stash'].includes(action)) {
     showSettings();
     const window = openSettingsWindow();
@@ -583,6 +627,7 @@ function configureTradeLog(): void {
   scanCampaignRewardHistory();
   const replayGuide = !areaProgress.area;
   for (const raw of tradeLog.recentLines()) {
+    observeCampaignInstance(raw);
     observeLeague(raw);
     if (replayGuide) areaProgress.observe(raw);
     if (changedLog) recordSentWhisper(raw);
@@ -617,6 +662,7 @@ function pollTradeLog(): void {
   let farmChanged = false;
   let rewardChanged = false;
   for (const raw of lines) {
+    observeCampaignInstance(raw);
     observeLeague(raw);
     if (recordSentWhisper(raw)) { changed = true; newRequestDirection = 'outgoing'; }
     if (rewardScanPending) {
@@ -631,6 +677,7 @@ function pollTradeLog(): void {
     if (!line) continue;
     const event = parseTradeRequest(line.message);
     if (!event) {
+      if (recordTradeConversation(offers, raw)) changed = true;
       if (line.level === 'INFO' && new RegExp('^@(?:'+incomingWhisperPrefixes+')\\s','iu').test(line.message)) {
         const message = parseReceivedWhisper(line.message);
         const receivedAt = clientLineEpochMs(line);
@@ -644,6 +691,7 @@ function pollTradeLog(): void {
     changed = true;
     newRequestDirection = 'incoming'; newId = result.offer.id;
   }
+  if (farmEnabled) farm?.checkpoint(Date.now());
   if (farmChanged) sendFarm();
   pollFarmPause();
   pollTrialAutoOpen();
@@ -764,7 +812,7 @@ function getTradeClient(league: string, lang: Lang): TradeClient {
   return client;
 }
 
-function itemInfo(outcome: Extract<PriceCheckOutcome, { kind: 'ok' | 'no-results' }>) {
+function itemInfo(outcome: Extract<PriceCheckOutcome, { kind: 'ok' | 'no-results' | 'quest-item' }>) {
   return {
     class: outcome.item.itemClass,
     name: outcome.item.name,
@@ -801,6 +849,7 @@ function toView(outcome: PriceCheckOutcome): PriceCheckView {
       })),
     };
   }
+  if(outcome.kind==='quest-item')return {state:'quest-item',ranAt,item:itemInfo(outcome)};
   if (outcome.kind === 'no-results') {
     return { state: 'no-results', ranAt, item: itemInfo(outcome) };
   }
@@ -882,6 +931,7 @@ async function priceCheckText(text: string, cursor = screen.getCursorScreenPoint
   } else {
     view.sourceText = validItemText(text)?text:undefined;
     view.sourceItem = sourceItemView(parsed, settings.characterStats);
+    if(!settings.showQuestHints)delete view.sourceItem.questHint;
     const dangerMods = dangerousWaystoneMods(parsed, settings.endgame.waystoneRules);
     if (/^(?:путевые камни|путевой камень|waystones?)$/iu.test(parsed.itemClass)) for(const risk of combinedRisks(parsed.mods.map(m=>m.text),settings.endgame.riskCombinations??[]))dangerMods.push(risk.name+' — '+risk.lines.join(' + '));
     if (dangerMods.length) view.sourceItem.dangerMods = dangerMods;
@@ -917,6 +967,7 @@ function settingsView(): SettingsView {
     showChangelog: app.isPackaged && shouldShowChangelog(app.getVersion(), settings.lastSeenChangelog),
     stashTabs: structuredClone(settings.stashTabs),
     doNotDisturb: settings.doNotDisturb,
+    showTradeConversation: settings.showTradeConversation,
     sound: { ...settings.sound },
     windowCorrection: { ...settings.windowCorrection },
     showWindowFrame: settings.showWindowFrame,
@@ -929,12 +980,14 @@ function settingsView(): SettingsView {
     gameWindow: settings.gameWindow,
     anchor: settings.stashAnchor,
     priceCheckEnabled: settings.priceCheck.enabled,
+    showQuestHints: settings.showQuestHints,
     openSettingsHotkey: settings.overlayHotkeys.openSettings,
     openMarketHotkey: settings.overlayHotkeys.openMarket,
     priceCheckHotkey: settings.overlayHotkeys.priceCheck,
     priceMaxListings: settings.priceCheck.maxListings,
     priceStatus: settings.priceCheck.status,
     areaGuide: { ...settings.areaGuide },
+    overlayTheme: settings.overlayTheme,
     windowOpacity: settings.windowOpacity,
     farm: { ...settings.farm },
     endgame: settings.endgame,
@@ -992,6 +1045,18 @@ async function priceCheckHovered(): Promise<PriceCheckView> {
 }
 
 function registerIpc(): void {
+  ipcMain.handle(IpcChannel.farmAction,(event,action)=>{
+    if(!companionSender(event.sender)||!farmEnabled||!farm||!action||typeof action!=='object')return false;
+    try {const result=farm.action(action,Date.now());if(result)sendFarm();return result;}catch{return false;}
+  });
+  ipcMain.handle(IpcChannel.farmExport,async(event)=>{
+    if(!companionSender(event.sender)||!farm)return false;
+    const snapshot=farm.snapshot(100),now=Date.now();
+    const visits=[...(snapshot.current?[{...snapshot.current,durationMs:snapshot.current.durationMs+(snapshot.runningSince==null?0:Math.max(0,now-snapshot.runningSince))}]:[]),...snapshot.history];
+    const chosen=await dialog.showSaveDialog({title:'Exile Compass — CSV',defaultPath:profile.file('ExileCompass-farm.csv'),filters:[{name:'CSV',extensions:['csv']}]});
+    if(chosen.canceled||!chosen.filePath)return false;
+    try{fs.writeFileSync(chosen.filePath,farmCsv(visits),'utf8');return true;}catch{return false;}
+  });
   ipcMain.handle(IpcChannel.overlayContentVisible, (event, visible: boolean) => {
     if (event.sender === overlay?.window.webContents) overlay.setContentVisible(Boolean(visible));
   });
@@ -1228,6 +1293,7 @@ function registerIpc(): void {
     if (!updateSender(event.sender) || releaseChecker.snapshot().status !== 'available') throw new Error('No update available');
     await shell.openExternal(RELEASES_PAGE);
   });
+  ipcMain.handle(IpcChannel.campaignContributionOpen,async(event,target:unknown)=>{if(!updateSender(event.sender)||(target!=='github'&&target!=='discord'))throw Error('Invalid contribution target');await shell.openExternal(campaignContributionLinks[target]);});
   ipcMain.handle(IpcChannel.supportOpen, async event => {
     if (!isSettingsSender(event.sender)) throw new Error('Settings only');
     await shell.openExternal('https://discord.gg/9kdv7sntmn');
@@ -1369,6 +1435,7 @@ function registerIpc(): void {
     } finally { resumeOverlay?.(); resumeShortcut(); stashNavigationBusy = false; }
   });
   ipcMain.handle(IpcChannel.offersAction, async (_event, id: string, action: OfferAction, language?: ReplyLanguageMode) => {
+    if (_event.sender!==overlay?.window.webContents&& !isSettingsSender(_event.sender)) return {ok:false,code:'error'};
     if (typeof id !== 'string' || typeof action !== 'string') return { ok: false, code: 'error' };
     if (language !== undefined && !validReplyLanguage(language)) return { ok: false, code: 'error' };
     const result = await offerController.perform(id, action, language);
@@ -1425,6 +1492,13 @@ function registerIpc(): void {
     if(typeof action==='string'&&moduleActions.includes(action as ModuleAction)){hideSettingsWindow();runModuleShortcut(action as ModuleAction,true);}
   });
   const companionSender=(sender:unknown)=>isSettingsSender(sender)||sender===overlay?.window.webContents;
+  ipcMain.handle(IpcChannel.templeProject,(event,plan:TemplePlan,candidate?:unknown)=>{
+    if(!companionSender(event.sender)||!validTemple(plan)||!plan.scan||(candidate!==undefined&&(typeof candidate!=='string'||!Object.hasOwn(templeRooms,candidate))))throw Error('Invalid temple projection');
+    hideSettingsWindow();overlay?.setInputFocus(false);overlay?.setVisible(true);overlay?.send(IpcChannel.templeProject,{plan,candidate});
+  });
+  ipcMain.handle(IpcChannel.templeExport,async(event,document:TempleDocument)=>{
+    if(!companionSender(event.sender))throw Error('Unauthorized');const text=JSON.stringify(document);if(Buffer.byteLength(text)>128000)throw Error('Temple too large');const clean=parseTempleDocument(text);const chosen=await dialog.showOpenDialog({title:activeLang()==='ru'?'Куда сохранить план храма':'Choose temple export folder',properties:['openDirectory']});if(chosen.canceled||!chosen.filePaths[0])return null;const file=path.join(chosen.filePaths[0],`ExileCompass-Temple-${Date.now()}-${randomUUID().slice(0,8)}.json`);fs.writeFileSync(file,JSON.stringify(templeDocument(clean.plan,clean.name),null,2),{flag:'wx'});return file;
+  });
   ipcMain.handle(IpcChannel.companionGet,event=>{if(!companionSender(event.sender))throw Error('Unauthorized');return companionStore.load();});
   ipcMain.handle(IpcChannel.companionChange,(event,command:CompanionCommand)=>{if(!companionSender(event.sender)||!command||typeof command!=='object')throw Error('Unauthorized');const s=changeCompanion(companionStore.load(),command,randomUUID());saveCompanion(s);return s;});
   ipcMain.handle(IpcChannel.companionLayoutApply,(event,id:string)=>{
@@ -1481,7 +1555,7 @@ function registerIpc(): void {
     return {...result,tribute};
   });
   ipcMain.handle(IpcChannel.utilityShow, (event, name: unknown) => {
-    if (!isSettingsSender(event.sender) || !['inventory', 'instilling', 'ritual', 'quick', 'history', 'gear', 'layouts', 'sales', 'stashSearch', 'expedition'].includes(String(name))) return;
+    if (!isSettingsSender(event.sender) || !['inventory', 'instilling', 'ritual', 'quick', 'history', 'gear', 'layouts', 'sales', 'stashSearch', 'expedition', 'temple'].includes(String(name))) return;
     hideSettingsWindow(); overlay?.setVisible(true); overlay?.send(IpcChannel.utilityShow, name);
   });
   ipcMain.handle(IpcChannel.craftCapture, event => captureToolItem(event.sender, true));
@@ -1524,17 +1598,9 @@ function registerIpc(): void {
     overlay?.setVisible(true);
   });
   ipcMain.handle(IpcChannel.chaosScan, async event => {
-    if (event.sender !== overlay?.window.webContents || chaosScanning) return [];
-    chaosScanning = true;
-    try {
-      overlay?.setInputFocus(false);
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      const target = itemCapturePort(() => true).target();
-      if (!target) return [];
-      const script = path.join(app.getAppPath().replace(/\.asar$/i, '.asar.unpacked'), 'assets', 'farm-pause-reader.ps1');
-      return await readAtlasScreen(script, target.processId, target.bounds, target.cursor);
-    } catch { return []; }
-    finally { chaosScanning = false; }
+    if(event.sender!==overlay?.window.webContents||chaosScanning||trialCapturePending||relicCapturePending)return[];
+    chaosScanning=true;trialCapturePending=true;const generation=toolCaptureGeneration;
+    try{return await scanChaosOptions({hideSettings:()=>()=>{},showOverlay:visible=>{overlay?.setInputFocus(false);overlay?.setVisible(visible);},progress:state=>overlay?.send(IpcChannel.captureProgress,{...state,kind:'chaos'}),authorized:()=>generation===toolCaptureGeneration&&event.sender===overlay?.window.webContents,capture:async()=>{const target=itemCapturePort(()=>true).target();if(!target)throw Error('Game must be active');const script=path.join(app.getAppPath().replace(/\.asar$/i,'.asar.unpacked'),'assets','farm-pause-reader.ps1');const lines=await readAtlasScreen(script,target.processId,target.bounds,target.cursor);const current=itemCapturePort(()=>true).target();if(!current||current.identity!==target.identity)throw Error('Game changed');return lines;}});}catch{return[];}finally{chaosScanning=false;trialCapturePending=false;}
   });
   ipcMain.handle(IpcChannel.trialShow, (event, rooms) => {
     if (!isSettingsSender(event.sender) || !validEndgame({ waystoneRules: '', trialRooms: rooms }) || !rooms.length) return;
@@ -1542,11 +1608,109 @@ function registerIpc(): void {
     hideSettingsWindow();
     overlay?.setVisible(true);
   });
-  let trialCapturePending = false;
-  ipcMain.handle(IpcChannel.trialScreen, async (event,rawArea?:unknown) => {
+  ipcMain.handle(IpcChannel.trialMapWatch,(event,enabled)=>{
+    if(event.sender!==overlay?.window.webContents||typeof enabled!=='boolean')return;
+    trialMapWatch=enabled;sendTrialMapVisibility(false);pollTrialAutoOpen();
+  });
+  const campaignSampleLocation=new CampaignSampleLocation(name=>profile.file(name));
+  const campaignSamples=new CampaignSampleStore(()=>campaignSampleLocation.directory());
+  ipcMain.handle(IpcChannel.campaignMosaicSave,(event,sampleId:string,mosaic:import('../core/features/campaign-mosaic').CampaignMosaic)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');try{return campaignSamples.saveMosaic(sampleId,mosaic);}catch(error){diag.log('warn','campaign-mosaic',String(error).slice(0,350));throw error;}});
+  ipcMain.handle(IpcChannel.campaignSampleReplay,async(event,sampleId:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');const sample=campaignSamples.readSample(sampleId);const root=app.getAppPath().replace(/\.asar$/i,'.asar.unpacked');const image=await savedCampaignPreview(path.join(root,'assets','campaign-sample-preview.ps1'),sample.file);return{image,sample};});
+  const campaignMapLibrary=new CampaignMapLibrary(()=>profile.file('campaign-layouts'));
+  const isCampaignReader=(sender:unknown)=>isSettingsSender(sender)||sender===overlay?.window.webContents;
+  ipcMain.handle(IpcChannel.campaignMapList,event=>{if(!isCampaignReader(event.sender))throw Error('Overlay/settings only');return[...campaignSamples.savedMaps(),...campaignMapLibrary.list().map(entry=>({...entry,id:'layout:'+entry.id,kind:'layout' as const}))];});
+  ipcMain.handle(IpcChannel.campaignMapRead,(event,id:string)=>{if(!isCampaignReader(event.sender)||typeof id!=='string')throw Error('Invalid map');if(id.startsWith('sample:'))return campaignSamples.loadMosaic(id.slice(7));if(id.startsWith('layout:'))return documentMosaic(campaignMapLibrary.read(id.slice(7)),id.slice(7));throw Error('Invalid map');});
+  ipcMain.handle(IpcChannel.campaignLayoutSave,(event,document:import('../core/features/campaign-map-document').CampaignMapDocument,id?:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignMapLibrary.save(document,id);});
+  ipcMain.handle(IpcChannel.campaignLayoutList,event=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignMapLibrary.list();});
+  ipcMain.handle(IpcChannel.campaignLayoutRead,(event,id:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignMapLibrary.read(id);});
+  ipcMain.handle(IpcChannel.campaignLayoutShow,(event,id:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');const mosaic=documentMosaic(campaignMapLibrary.read(id),id);hideSettingsWindow();overlay?.setInputFocus(false);overlay?.setVisible(true);overlay?.send(IpcChannel.campaignMosaicChanged,mosaic);});
+  ipcMain.handle(IpcChannel.campaignLayoutExport,async(event,document:import('../core/features/campaign-map-document').CampaignMapDocument)=>{if(!isSettingsSender(event.sender)||!validCampaignMapDocument(document))throw Error('Invalid map document');const body=JSON.stringify(campaignMapDocument(documentMosaic(document,'export')),null,2);if(Buffer.byteLength(body)>8000000)throw Error('Map too large');const chosen=await dialog.showOpenDialog({title:activeLang()==='ru'?'Куда сохранить схему карты':'Choose map export folder',properties:['openDirectory']});if(chosen.canceled||!chosen.filePaths[0])return null;const file=path.join(chosen.filePaths[0],`ExileCompass-${document.areaId}-${Date.now()}-${randomUUID().slice(0,8)}.json`);fs.writeFileSync(file,body,{flag:'wx'});return file;});
+  ipcMain.handle(IpcChannel.campaignOffsetsGet,(event,id:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignSamples.offsets(id);});
+  ipcMain.handle(IpcChannel.campaignOffsetsSave,(event,id:string,offsets:import('../core/features/campaign-map-document').FragmentOffsets)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignSamples.saveOffsets(id,offsets);});
+  ipcMain.handle(IpcChannel.campaignMarkersGet,(event,sampleId:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignSamples.markers(sampleId);});
+  ipcMain.handle(IpcChannel.campaignMarkersSave,(event,sampleId:string,markers:import('../core/features/campaign-markers').CampaignMarker[])=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignSamples.saveMarkers(sampleId,markers);});
+  ipcMain.handle(IpcChannel.campaignMosaicShow,(event,sampleId:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');const mosaic=campaignSamples.loadMosaic(sampleId);if(!mosaic.fragments.length)throw Error('Empty campaign map');hideSettingsWindow();overlay?.setInputFocus(false);overlay?.setVisible(true);overlay?.send(IpcChannel.campaignMosaicChanged,mosaic);});
+  ipcMain.handle(IpcChannel.campaignMosaicRestore,async(event,sampleId:string,colors:{boundary:number[];frontier:number[]})=>{if(!isSettingsSender(event.sender)||!colors||![colors.boundary,colors.frontier].every(c=>Array.isArray(c)&&c.length===3&&c.every(n=>Number.isInteger(n)&&n>=0&&n<=255)))throw Error('Invalid restoration');return restoreCampaignMosaic(campaignSamples,sampleId,colors,async file=>{try{return decodeMapPreview('data:image/png;base64,'+readCampaignSampleFile(file).toString('base64'));}catch{return decodeMapPreview(await savedCampaignPreview(path.join(app.getAppPath().replace(/\.asar$/i,'.asar.unpacked'),'assets','campaign-sample-preview.ps1'),file));}});});
+  ipcMain.handle(IpcChannel.campaignSampleDirectory,async(event,reset:boolean)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');if(collectingFrame||trialCapturePending)throw Error('Capture busy');let directory:string|null=null;if(!reset){const result=await dialog.showOpenDialog({title:activeLang()==='ru'?'Папка образцов миникарты':'Minimap sample folder',defaultPath:campaignSampleLocation.directory(),properties:['openDirectory']});if(result.canceled||!result.filePaths[0])return null;directory=path.basename(result.filePaths[0]).toLowerCase()==='campaign-map-samples'?result.filePaths[0]:path.join(result.filePaths[0],'campaign-map-samples');}campaignCollection=null;campaignSampleLocation.set(directory);return campaignSamples.info();});
+  ipcMain.handle(IpcChannel.campaignSampleInfo,event=>{if(!isSettingsSender(event.sender))throw Error('Settings only');const info=campaignSamples.info(),bounds=createGameWindowReader()().bounds;return{...info,area:resolveCampaignArea(info.area,bounds??{width:1920,height:1080})};});
+  type CollectRequest={areaId:string;area:TrialCaptureArea;save:true;note:string;colors:{boundary:number[];frontier:number[]}};
+  let campaignCollection:{sender:BrowserWindow['webContents'];request:CollectRequest}|null=null,collectingFrame=false;
+  const captureCampaign=async(event:{sender:unknown},request:unknown,fromShortcut=false,continuous=false)=>{
+    if(!isSettingsSender(event.sender)||process.platform!=='win32')return{error:'unavailable'};
+    if(trialCapturePending||relicCapturePending)return{error:'busy'};
+    if(!request||typeof request!=='object')return{error:'invalid-request'};
+    const r={...(request as {areaId:string;area?:TrialCaptureArea;save:boolean;note:string;colors?:{boundary:number[];frontier:number[]}})};const lease=campaignCollection;
+    if(typeof r.areaId!=='string'||!Object.hasOwn(campaignGuide,r.areaId)||typeof r.save!=='boolean'||typeof r.note!=='string'||r.note.length>300)return{error:'invalid-request'};
+    let area:TrialCaptureArea|undefined;try{area=optionalTrialCaptureArea(r.area);}catch{return{error:'invalid-request'};}
+    if(r.save&&!area)area=automaticCampaignArea();
+    trialCapturePending=true;const generation=toolCaptureGeneration;let capturedBounds:{width:number;height:number}|undefined;let failure='capture';let saving=false;let instanceKey:string|undefined;let temporary:string|undefined;let originalFile:string|undefined;
+    try{
+      if(continuous&&!createGameWindowReader()().foreground)return{error:'focus'};
+      if(r.save){const directory=campaignSampleLocation.directory();fs.mkdirSync(directory,{recursive:true});temporary=fs.mkdtempSync(path.join(directory,'.capture-'));originalFile=path.join(temporary,'sample.png');}
+      const reportError=(error:unknown)=>{const message=error instanceof Error?error.message:String(error);if(!continuous)diag.log('warn','campaign-samples',message.slice(0,350));if(message==='MINIMAP_HIDDEN')failure='minimap-hidden';else if(message==='COLLECTION_STOPPED')failure='cancelled';else if(message==='NO_GAME')failure='no-game';else if(message==='FOCUS'||message.includes('EXILE_CAPTURE_GAME_FOCUS'))failure='focus';else if(message==='Area changed')failure='area-mismatch';else if(message==='Target changed')failure='target';else if(message.includes('capture area'))failure='region';else if(message.includes('MAXBUFFER')||message.includes('maxBuffer'))failure=r.save?'image-too-large':'preview-too-large';};
+      const takeFrame=async()=>{
+          const game=createGameWindowReader()();if(!game.bounds||!game.processId)throw Error('NO_GAME');if(!game.foreground)throw Error('FOCUS');
+          for(const raw of tradeLog.recentLines())observeCampaignInstance(raw);
+          const observed=areaProgress.area?.pid===game.processId?areaProgress.area.id:undefined;
+          if(continuous&&observed&&Object.hasOwn(campaignGuide,observed))r.areaId=observed;
+          if(campaignFallbackInstance?.pid!==game.processId||campaignFallbackInstance.areaId!==r.areaId)campaignFallbackInstance={pid:game.processId,areaId:r.areaId,key:randomUUID()};
+          instanceKey=campaignInstance?.pid===game.processId&&campaignInstance.areaId===r.areaId?campaignInstance.key:campaignFallbackInstance.key;
+          if(r.save&&observed&&observed!==r.areaId)throw Error('Area changed');
+          capturedBounds={width:game.bounds.width,height:game.bounds.height};if(r.save)area=resolveCampaignArea(area,capturedBounds);
+          const root=app.getAppPath().replace(/\.asar$/i,'.asar.unpacked');
+          const image=await captureTrialScreen(path.join(root,'assets','trial-screen.ps1'),game.processId,trialCaptureBounds(game.bounds,area),false,{maxWidth:1000,maxHeight:700,outputPath:originalFile});
+          const current=createGameWindowReader()();if(current.processId!==game.processId||!current.foreground||generation!==toolCaptureGeneration)throw Error('Target changed');
+          if(r.save&&observed&&(areaProgress.area?.id!==observed||(campaignInstance?.pid===game.processId&&campaignInstance.areaId===r.areaId&&campaignInstance.key!==instanceKey)))throw Error('Area changed');if(continuous){if(campaignCollection!==lease)throw Error('COLLECTION_STOPPED');if(!visibleMinimap(decodeMapPreview(image),r.colors!))throw Error('MINIMAP_HIDDEN');}return image;
+      };
+      const image=continuous?await takeFrame():await trialCaptureSession({
+        hideSettings:fromShortcut?()=>()=>{}:hideSettingsForStashFrame,
+        showOverlay:visible=>{overlay?.setInputFocus(false);overlay?.setVisible(visible);},
+        progress:state=>overlay?.send(IpcChannel.captureProgress,{...state,kind:'campaign'}),
+        authorized:()=>generation===toolCaptureGeneration&&isSettingsSender(event.sender),onError:reportError,capture:takeFrame,
+      });
+      if(image===''||generation!==toolCaptureGeneration||(continuous&&campaignCollection!==lease))return{error:'cancelled'};
+      if(!image||!capturedBounds)return{error:failure};
+      saving=r.save;
+      return{image,...(r.save?{sample:campaignSamples.save(readCampaignSampleFile(originalFile!),{areaId:r.areaId,instanceKey,appVersion:app.getVersion(),bounds:capturedBounds,captureArea:area!,note:r.note})}:{})};
+    }catch(error){const message=error instanceof Error?error.message:String(error);if(message==='MINIMAP_HIDDEN')failure='minimap-hidden';else if(message==='COLLECTION_STOPPED')failure='cancelled';else if(message==='FOCUS')failure='focus';else if(message==='NO_GAME')failure='no-game';else if(message==='Target changed')failure='target';else if(message==='Area changed')failure='area-mismatch';else if(message.includes('EXILE_CAPTURE_GAME_FOCUS'))failure='focus';if(!continuous||!['MINIMAP_HIDDEN','COLLECTION_STOPPED','FOCUS','NO_GAME'].includes(message))diag.log('warn','campaign-samples',String(error).slice(0,350));return{error:saving?(String(error).includes('Sample limit')?'limit':String(error).includes('image too large')?'image-too-large':'storage'):failure};}finally{try{if(originalFile&&fs.existsSync(originalFile))fs.unlinkSync(originalFile);if(temporary&&fs.existsSync(temporary))fs.rmdirSync(temporary);}catch{diag.log('warn','campaign-samples','Temporary image cleanup failed');}finally{trialCapturePending=false;}}
+  };
+  ipcMain.handle(IpcChannel.campaignSampleCapture,(event,request)=>captureCampaign(event,request));
+  ipcMain.handle(IpcChannel.campaignCollectStart,(event,raw:unknown)=>{
+    if(!isSettingsSender(event.sender)||process.platform!=='win32'||!raw||typeof raw!=='object')return false;
+    const r=raw as CollectRequest;let region:TrialCaptureArea|undefined;try{region=optionalTrialCaptureArea(r.area);}catch{return false;}
+    if(!region||r.save!==true||typeof r.areaId!=='string'||!Object.hasOwn(campaignGuide,r.areaId)||typeof r.note!=='string'||r.note.length>300||!r.colors||!['boundary','frontier'].every(key=>{const values=r.colors[key as keyof typeof r.colors];return Array.isArray(values)&&values.length===3&&values.every(n=>Number.isInteger(n)&&n>=0&&n<=255);}))return false;
+    const game=createGameWindowReader()();if(!game.bounds)return false;region=resolveCampaignArea(region,game.bounds);const bounds=trialCaptureBounds(game.bounds,region);if(bounds.width/bounds.height<.6||bounds.width/bounds.height>1.8)return false;
+    campaignFallbackInstance=undefined;campaignCollection={sender:event.sender,request:{areaId:r.areaId,area:region,save:true,note:r.note,colors:JSON.parse(JSON.stringify(r.colors))}};hideSettingsWindow();return true;
+  });
+  ipcMain.handle(IpcChannel.campaignCollectStop,event=>{if(isSettingsSender(event.sender)){campaignCollection=null;if(collectingFrame)toolCaptureGeneration++;}});
+  ipcMain.handle(IpcChannel.campaignCollectFrame,async event=>{
+    const lease=campaignCollection;if(!lease||lease.sender!==event.sender||!isSettingsSender(event.sender))return{error:'cancelled'};
+    if(collectingFrame||trialCapturePending||relicCapturePending)return{error:'busy'};
+    collectingFrame=true;try{return await captureCampaign(event,lease.request,true,true);}finally{collectingFrame=false;}
+  });
+
+  let campaignArmed:{sender:BrowserWindow['webContents'];request:{areaId:string;area:TrialCaptureArea;save:true;note:string}}|null=null;
+  ipcMain.handle(IpcChannel.campaignSampleArm,(event,raw:unknown)=>{
+    if(!isSettingsSender(event.sender))return false;
+    if(raw===null){campaignArmed=null;return true;}
+    if(!raw||typeof raw!=='object')return false;
+    const r=raw as {areaId:string;area:TrialCaptureArea;save:true;note:string};
+    let region:TrialCaptureArea|undefined;try{region=optionalTrialCaptureArea(r.area);}catch{return false;}
+    if(!region||r.save!==true||typeof r.areaId!=='string'||!Object.hasOwn(campaignGuide,r.areaId)||typeof r.note!=='string'||r.note.length>300)return false;
+    campaignArmed={sender:event.sender,request:{areaId:r.areaId,area:region,save:true,note:r.note}};return true;
+  });
+  campaignShortcutHandler=async()=>{
+    const armed=campaignArmed;if(!armed||!isSettingsSender(armed.sender)){showSettings();return;}
+    if(trialCapturePending||relicCapturePending)return;
+    hideSettingsWindow();const result=await captureCampaign({sender:armed.sender},armed.request,true);
+    if(isSettingsSender(armed.sender))armed.sender.send(IpcChannel.campaignSampleResult,result);
+  };
+  ipcMain.handle(IpcChannel.trialScreen, async (event,rawArea?:unknown,kind?:unknown) => {
+    if(kind!==undefined&&kind!=='temple')return null;
+    const allowed=()=>isSettingsSender(event.sender)||(kind==='temple'&&event.sender===overlay?.window.webContents);
     let area:TrialCaptureArea|undefined;
     try{area=optionalTrialCaptureArea(rawArea);}catch{return null;}
-    if (!isSettingsSender(event.sender) || process.platform !== 'win32' || trialCapturePending) return null;
+    if (!allowed() || process.platform !== 'win32' || trialCapturePending) return null;
     if(relicCapturePending)return null;
     trialCapturePending = true;
     const generation=toolCaptureGeneration;
@@ -1554,8 +1718,8 @@ function registerIpc(): void {
       return await trialCaptureSession({
         hideSettings:hideSettingsForStashFrame,
         showOverlay:visible=>{overlay?.setInputFocus(false);overlay?.setVisible(visible);},
-        progress:state=>overlay?.send(IpcChannel.captureProgress,state),
-        authorized:()=>generation===toolCaptureGeneration&&isSettingsSender(event.sender),
+        progress:state=>overlay?.send(IpcChannel.captureProgress,kind==='temple'?{...state,kind:'temple'}:state),
+        authorized:()=>generation===toolCaptureGeneration&&allowed(),
         capture:async()=>{
           const game=createGameWindowReader()();
           if(!game.foreground||!game.bounds||!game.processId)throw Error('Game must be foreground');
@@ -1566,15 +1730,16 @@ function registerIpc(): void {
     } finally { trialCapturePending=false; }
   });
   ipcMain.handle(IpcChannel.settingsGet, () => settingsView());
-  ipcMain.handle(IpcChannel.campaignRewards, event => {
-    if (!isSettingsSender(event.sender)) throw new Error('Settings only');
-    const pid = settingsStore.load().gameFiles.readLog ? createGameWindowReader()().processId : undefined;
-    if (pid === undefined) return campaignRewardStatus(undefined, () => false);
-    const area = rewardScanPending
-      ? areaProgress.area?.pid === pid ? areaProgress.area.id : undefined
-      : rewardHistory.currentArea(pid);
-    return campaignRewardStatus(area, key => !rewardScanPending && rewardHistory.received(pid, key));
-  });
+  const rewardOverrides=new CampaignRewardOverrides(()=>profile.file('campaign-rewards.json'));
+  const campaignRewardsView=()=>{
+    const pid=settingsStore.load().gameFiles.readLog?createGameWindowReader()().processId:undefined;
+    const character=pid===undefined?undefined:rewardHistory.currentCharacter(pid),context=character?'character:'+character:'profile';
+    const area=pid===undefined?undefined:rewardScanPending?(areaProgress.area?.pid===pid?areaProgress.area.id:undefined):rewardHistory.currentArea(pid);
+    const view=campaignRewardStatus(area,key=>pid!==undefined&&!rewardScanPending&&rewardHistory.received(pid,key));
+    return{...view,character:character??null,context,confirmed:rewardOverrides.resolve(context,view.confirmed)};
+  };
+  ipcMain.handle(IpcChannel.campaignRewards,event=>{if(!isSettingsSender(event.sender))throw Error('Settings only');return campaignRewardsView();});
+  ipcMain.handle(IpcChannel.campaignRewardConfirm,(event,id:string,received:boolean,context:string)=>{if(!isSettingsSender(event.sender))throw Error('Settings only');const current=campaignRewardsView();if(context!==current.context)throw Error('Character changed');rewardOverrides.set(context,id,received);return campaignRewardsView();});
 
   ipcMain.handle(IpcChannel.settingsUpdate, async (_event, patch: SettingsPatch) => {
     const replyTexts = patch?.replyTexts;
@@ -1585,7 +1750,7 @@ function registerIpc(): void {
     if (patch.windowCorrection && !Object.values(patch.windowCorrection).every(value => Number.isFinite(value) && Math.abs(value) <= 10000)) throw new Error('Invalid window correction');
     if (patch.windowCorrection && !['x', 'y', 'width', 'height'].every(key => key in patch.windowCorrection!)) throw new Error('Incomplete window correction');
     if (patch.stashTabs !== undefined && (!Array.isArray(patch.stashTabs) || patch.stashTabs.length > 100 || !patch.stashTabs.every(validTabProfile) || new Set(patch.stashTabs.map(tab => tab.name.trim())).size !== patch.stashTabs.length)) throw new Error('Invalid stash profiles');
-    if (patch.sound && (typeof patch.sound.enabled !== 'boolean' || !Number.isFinite(patch.sound.volume) || patch.sound.volume < 0 || patch.sound.volume > 1 || (patch.sound.preset !== undefined && !validNotificationSound(patch.sound.preset)))) throw new Error('Invalid sound settings');
+    if (patch.sound && ((patch.sound.custom!==undefined&&!validNotificationAsset(patch.sound.custom))||(patch.sound.preset==='custom'&&!validNotificationAsset(patch.sound.custom))||typeof patch.sound.enabled !== 'boolean' || !Number.isFinite(patch.sound.volume) || patch.sound.volume < 0 || patch.sound.volume > 1 || (patch.sound.preset !== undefined && !validNotificationSound(patch.sound.preset)))) throw new Error('Invalid sound settings');
     stashNavigator?.disarm();
     const previous = settingsStore.load();
     const previousManualDir = previous.manual.installDir;
@@ -1594,6 +1759,7 @@ function registerIpc(): void {
     if (patch.priceCheckEnabled !== undefined && typeof patch.priceCheckEnabled !== 'boolean') throw new Error('Invalid price check toggle');
     if (patch.priceMaxListings !== undefined && (!Number.isInteger(patch.priceMaxListings) || patch.priceMaxListings < 1 || patch.priceMaxListings > 10)) throw new Error('Invalid listing count');
     if (patch.priceStatus !== undefined && !['online', 'any', 'onlineleague'].includes(patch.priceStatus)) throw new Error('Invalid seller status');
+    if (patch.overlayTheme !== undefined && patch.overlayTheme !== 'ornate' && patch.overlayTheme !== 'simple') throw new Error('Invalid overlay theme');
     if (patch.windowOpacity !== undefined && (!Number.isInteger(patch.windowOpacity) || patch.windowOpacity < 30 || patch.windowOpacity > 100)) throw new Error('Invalid window opacity');
     if (patch.endgame !== undefined && !validEndgame(patch.endgame)) throw new Error('Invalid endgame settings');
     if (patch.farm !== undefined && !validFarmSettings(patch.farm)) throw new Error('Invalid farm settings');
@@ -1607,6 +1773,7 @@ function registerIpc(): void {
     if (!pricePair || new Set([pricePair.join('+'), settingsHotkey, marketHotkey].map(pairSignature)).size !== 3) throw new Error('Overlay hotkeys must be different');
     const priceHotkey = pricePair.join('+');
     const moduleHotkeys = normalizeModuleHotkeys(patch.moduleHotkeys ?? previous.moduleHotkeys);
+    if(moduleHotkeys.campaignCapture&&!parseKeyPair(moduleHotkeys.campaignCapture))throw Error('Campaign capture requires two keys');
     const assigned = [settingsHotkey, marketHotkey, priceHotkey, previous.overlayHotkeys.hideAll, previous.overlayHotkeys.diagnostics, previous.overlayHotkeys.demoCard, ...previous.quickReplies.map(reply => reply.accelerator ?? ''), ...Object.values(moduleHotkeys)].filter(Boolean).map(hotkeySignature);
     if (new Set(assigned).size !== assigned.length) throw new Error('Hotkeys must be different');
     const manual = 'gameWindow' in patch ? patch.gameWindow ?? null : previous.gameWindow;
@@ -1625,7 +1792,7 @@ function registerIpc(): void {
       throw new Error('Market search hotkey is unavailable');
     }
     if (!marketHotkeyFocused) hotkeys.release('openMarket');
-    if (!hotkeys.replaceGroup('module_', moduleHotkeys, action => runModuleShortcut(action as ModuleAction))) {
+    if (!hotkeys.replaceGroup('module_', ordinaryModuleBindings(moduleHotkeys), action => runModuleShortcut(action as ModuleAction))) {
       priceShortcut.configure(previous.priceCheck.enabled ? previous.overlayHotkeys.priceCheck : null);
       hotkeys.replace('openSettings', previous.overlayHotkeys.openSettings, showSettings);
       if (marketHotkeyFocused) hotkeys.replace('openMarket', previous.overlayHotkeys.openMarket, showMarketFromGame);
@@ -1635,7 +1802,7 @@ function registerIpc(): void {
     if (patch.launchWithGame !== undefined && patch.launchWithGame !== previous.launchWithGame) {
       try { await setGameAutostart(patch.launchWithGame); }
       catch {
-        hotkeys.replaceGroup('module_', marketHotkeyFocused ? previous.moduleHotkeys : {}, action => runModuleShortcut(action as ModuleAction));
+        hotkeys.replaceGroup('module_', marketHotkeyFocused ? ordinaryModuleBindings(previous.moduleHotkeys) : {}, action => runModuleShortcut(action as ModuleAction));
         priceShortcut.configure(previous.priceCheck.enabled ? previous.overlayHotkeys.priceCheck : null);
         hotkeys.replace('openSettings', previous.overlayHotkeys.openSettings, showSettings);
         if (marketHotkeyFocused) hotkeys.replace('openMarket', previous.overlayHotkeys.openMarket, showMarketFromGame);
@@ -1654,6 +1821,8 @@ function registerIpc(): void {
       if (patch.priceStatus !== undefined) current.priceCheck.status = patch.priceStatus;
       if (patch.stashTabs) current.stashTabs = patch.stashTabs.map(tab => ({ ...tab, name: tab.name.trim(), anchor: { ...tab.anchor }, ...(tab.folder ? { folder: { ...tab.folder, name: tab.folder.name.trim() } } : {}) }));
       if (typeof patch.doNotDisturb === 'boolean') current.doNotDisturb = patch.doNotDisturb;
+      if(typeof patch.showQuestHints==='boolean')current.showQuestHints=patch.showQuestHints;
+      if (typeof patch.showTradeConversation === 'boolean') current.showTradeConversation = patch.showTradeConversation;
       if (replyTexts) {
         for (const id of editableReplies) {
           const template = current.quickReplies.find(entry => entry.id === id);
@@ -1667,6 +1836,7 @@ function registerIpc(): void {
       if (patch.uiLanguage) current.uiLanguage = patch.uiLanguage;
       if (patch.leagueMode === 'auto' || patch.leagueMode === 'manual') current.leagueMode = patch.leagueMode;
       if (typeof patch.league === 'string' && patch.league.trim() !== '') current.league = patch.league.trim();
+      if (patch.overlayTheme !== undefined) current.overlayTheme = patch.overlayTheme;
       if (patch.windowOpacity !== undefined) current.windowOpacity = patch.windowOpacity;
       if (patch.endgame !== undefined) current.endgame = patch.endgame;
       if (patch.farm !== undefined) current.farm = { ...patch.farm };

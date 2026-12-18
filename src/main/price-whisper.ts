@@ -4,7 +4,7 @@ import { uIOhook, UiohookKey } from 'uiohook-napi';
 import { createGameWindowReader } from './native-game-window';
 import { WhisperSender } from '../core/features/price-check/whisper';
 let sender: WhisperSender | null = null;
-/** Lazy native adapter. Invoked only by the explicit listing button. */
+/** Lazy native adapter. Invoked only by explicit listing or trade actions. */
 export function priceWhisperSender(): WhisperSender {
   if (sender) return sender;
   if (process.platform !== 'win32') throw new Error('Windows is required');

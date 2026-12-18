@@ -58,7 +58,7 @@ export function campaignActForArea(area: string | undefined): CampaignAct | null
   return campaignActs.find(value => value === act) ?? null;
 }
 
-export type CampaignRewardStatus = { currentAct: CampaignAct | null; currentArea: string | null; confirmed: string[] };
+export type CampaignRewardStatus = { context?:string; character?:string|null; currentAct: CampaignAct | null; currentArea: string | null; confirmed: string[] };
 
 export function campaignRewardStatus(area: string | undefined, hasReward: (id: string) => boolean): CampaignRewardStatus {
   return {

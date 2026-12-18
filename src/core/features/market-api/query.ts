@@ -76,6 +76,21 @@ export function buildSearchQuery(item: ParsedItem, options: BuildOptions = {}): 
       ? { type: 'count', filters, disabled: false, value: { min: options.minStatMatches ?? 1 } }
       : { type: 'and', filters, disabled: false }];
   }
+  if (options.selectedStats?.length) {
+    const alternatives = options.selectedStats.flatMap(selected => {
+      return selected.alternativeIds?.length ? [{ selected, ids: selected.alternativeIds }] : [];
+    });
+    if(alternatives.length && options.statMatch==='count')throw new Error('Alternative stat IDs cannot be counted independently');
+    if (alternatives.length) {
+      const ids = new Set(alternatives.map(entry => entry.selected.id));
+      const ordinary = filters.filter(filter => !ids.has(filter.id));
+      query.stats = [
+        ...(ordinary.length ? [{ type: 'and' as const, filters: ordinary, disabled: false }] : []),
+        ...alternatives.map(({ selected, ids }) => ({ type: 'count' as const, value: { min: 1 }, disabled: false,
+          filters: ids.map(id => ({ id, disabled: false, ...(selected.min !== undefined || selected.max !== undefined ? { value: { min: selected.min, max: selected.max } } : {}) })) })),
+      ];
+    }
+  }
 
   const tradeFilters: Record<string, unknown> = {
     sale_type: { option: 'any' },

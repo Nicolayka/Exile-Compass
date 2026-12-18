@@ -92,7 +92,7 @@ it('retains an incoming trade request without coordinates and skips conversation
   expect(book.snapshot()).toMatchObject({ active: [], incomingMessages: [], selectedId: null, history: [] });
 });
 function makeController(book: OfferBook, write: (text: string) => void | Promise<void>) {
-  return new OfferController(book, { writeClipboard: write, templates: () => defaultSettings().quickReplies, now: () => 2000 });
+  return new OfferController(book, { sendReply: async text=>{await write(text);return{ok:true,code:'sent'};}, templates: () => defaultSettings().quickReplies, now: () => 2000 });
 }
 
 describe('incoming offer queue', () => {
@@ -149,7 +149,7 @@ describe('explicit offer actions', () => {
     await controller.perform(ru.id, 'thanks');
     await controller.perform(en.id, 'thanks');
     await controller.perform(unknown.id, 'thanks');
-    expect(copied).toEqual(['@EnglishName Спасибо за сделку!', '@РусскоеИмя Thanks for the trade!', '@Unknown Thanks for the trade!']);
+    expect(copied).toEqual(['@EnglishName Thanks for the trade!', '@РусскоеИмя Thanks for the trade!', '@Unknown Thanks for the trade!']);
   });
   it('overrides each card independently and restores automatic detection', async () => {
     const book = new OfferBook();
@@ -161,12 +161,12 @@ describe('explicit offer actions', () => {
     expect(copied).toEqual([]);
     await controller.perform(first.id, 'thanks');
     await controller.perform(second.id, 'thanks');
-    expect(copied).toEqual(['@Покупатель Thanks for the trade!', '@Second Спасибо за сделку!']);
+    expect(copied).toEqual(['@Покупатель Thanks for the trade!', '@Second Thanks for the trade!']);
     book.ingest(event, 'repeat', 3);
     expect(book.get(first.id)?.replyLanguage).toBe('en');
     await controller.perform(first.id, 'reply-language', 'auto');
     await controller.perform(first.id, 'thanks');
-    expect(copied.at(-1)).toBe('@Покупатель Спасибо за сделку!');
+    expect(copied.at(-1)).toBe('@Покупатель Thanks for the trade!');
     expect(await controller.perform(first.id, 'reply-language', 'xx' as 'en')).toMatchObject({ ok: false, code: 'error' });
     expect(await controller.perform('closed', 'reply-language', 'ru')).toMatchObject({ ok: false, code: 'not-found' });
     expect(await controller.perform(first.id, 'thanks', 'en')).toMatchObject({ ok: false, code: 'error' });
@@ -182,21 +182,21 @@ describe('explicit offer actions', () => {
     expect(() => offerReply({ ...offer, buyer: 'name\n/exit' }, 'invite', 'ru', templates)).toThrow();
     expect(() => offerReply(offer, 'sold', 'ru', [{ id: 'sold', accelerator: '', text: { ru: '{missing}', en: '' } }])).toThrow();
   });
-  it('marks sold only after clipboard success, and never after clipboard failure', async () => {
+  it('marks sold only after delivery succeeds, keeping the request on delivery failure', async () => {
     const book = new OfferBook();
     const offer = book.ingest(event, 'a', 1)!.offer;
-    const failing = makeController(book, () => { throw new Error('clipboard locked'); });
+    const failing = makeController(book, () => { throw new Error('delivery failed'); });
     expect(await failing.perform(offer.id, 'sold')).toMatchObject({ ok: false });
     expect(book.get(offer.id)).not.toBeNull();
     const copied: string[] = [];
     const controller = makeController(book, text => { copied.push(text); });
-    expect(await controller.perform(offer.id, 'sold')).toMatchObject({ ok: true, code: 'copied' });
-    expect(copied).toEqual(['@Покупатель Продано, спасибо!']);
+    expect(await controller.perform(offer.id, 'sold')).toMatchObject({ ok: true, code: 'sent' });
+    expect(copied).toEqual(['@Покупатель Sold, thanks!']);
     expect(book.get(offer.id)).toBeNull();
     expect(book.snapshot().history[0]?.status).toBe('sold');
     expect(await controller.perform(offer.id, 'invite')).toMatchObject({ ok: false, code: 'not-found' });
   });
-  it('prevents double clicks while the clipboard operation is pending', async () => {
+  it('prevents double clicks while message delivery is pending', async () => {
     const book = new OfferBook();
     const id = book.ingest(event, 'a', 1)!.offer.id;
     let release!: () => void;
@@ -229,3 +229,5 @@ it('keeps outgoing requests with another price or stash address separate',()=>{
  for(const [i,t] of [text,text.replace('2 divine','3 divine'),text.replace('left 1','left 2')].entries())book.recordOutgoing(parseSentWhisper('@To Seller: '+t)!,String(i),i);
  expect(book.snapshot().outgoing).toHaveLength(3);
 });
+
+it('does not close a sold request or report success when the native sender loses game focus',async()=>{const book=new OfferBook(),offer=book.ingest(event,'a',1)!.offer;const controller=new OfferController(book,{sendReply:async()=>({ok:false,code:'focus-lost'}),templates:()=>defaultSettings().quickReplies,now:()=>2000});expect(await controller.perform(offer.id,'sold')).toEqual({ok:false,code:'focus-lost'});expect(book.get(offer.id)).not.toBeNull();expect(book.snapshot().history).toHaveLength(0);});

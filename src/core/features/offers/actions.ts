@@ -6,7 +6,7 @@ export const replyActions = ['sold', 'no', 'wait', 'fixed', 'thanks', 'invite', 
 export type ReplyAction = typeof replyActions[number];
 export type OfferAction = ReplyAction | 'select' | 'dismiss' | 'reply-language';
 
-/** Produces clipboard text only. Sending it remains an explicit player action. */
+/** Builds a single reply or game command for an explicit trade action. */
 export function offerReply(offer: Offer, action: ReplyAction, lang: TradeLanguage, templates: QuickReplyTemplate[]): string {
   if (!offer.buyer || /[\r\n\t/@]/.test(offer.buyer)) throw new Error('Invalid buyer name');
   const commands: Partial<Record<ReplyAction, string>> = { invite: '/invite', trade: '/tradewith', kick: '/kick' };

@@ -26,6 +26,10 @@ export class WhisperSender {
     if (!validTradeWhisper(text)) return { ok: false, code: 'invalid' };
     return this.sendChat(text);
   }
+  async sendTradeReply(text:string):Promise<WhisperResult>{
+    if(!validTradeWhisper(text)&&!/^\/(?:invite|tradewith|kick) [\p{L}\p{N}_-]{1,120}$/u.test(text))return{ok:false,code:'invalid'};
+    return this.sendChat(text);
+  }
   async playerAction(action: TradePlayerAction, character: string, language: 'ru' | 'en'): Promise<WhisperResult> {
     if (!Object.hasOwn(playerCommands, action) || !/^[\p{L}\p{N}_-]{1,120}$/u.test(character)) {
       return { ok: false, code: 'invalid' };

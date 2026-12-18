@@ -1,4 +1,5 @@
-import { compileStatTemplate as compile } from './stat-values';
+import { compileStatTemplate as compile,statTextVariants } from './stat-values';
+import {aggregateItemStats} from './aggregate-item-stats';
 import { propertyKey, firstNumber, meanDamage, requirementProperties, weaponDamage, isWeapon, propertyFilters, corruptedProperty } from '../price-check/item-properties';
 import { copiedGemSockets } from '../price-check/gem-sockets';
 import { normalizeRarity, type ItemModGroup } from '../price-check/item-parser';
@@ -11,9 +12,12 @@ import type { ParsedItem } from '../price-check/item-parser';
 import { stripBilingual } from '../price-check/tooltip';
 export type StatEntry = { id: string; text: string; type: string };
 export type StatCatalog = { locale: Lang; updatedAt: number; entries: StatEntry[] };
-export type StatCandidate = StatEntry & { values: number[] };
-export type ItemStatRow = { key: number; text: string; candidates: StatCandidate[]; propertyIndex?: number; lineIndex?: number; preferredId?: string; segments?: ItemTextSegment[]; sourceKind?: ItemSourceKind; affix?: ItemModGroup; computed?: boolean };
-export type SelectedStat = { row: number; id: string; min?: number; max?: number; kind?: 'item-level' | 'gem-sockets' | 'property' | 'base-skill' };
+export type StatCandidate = StatEntry & { values: number[]; alternativeIds?: string[]; inverted?:boolean };
+export type ItemStatRow = { key: number; text: string; candidates: StatCandidate[]; propertyIndex?: number; lineIndex?: number; preferredId?: string; segments?: ItemTextSegment[]; sourceKind?: ItemSourceKind; affix?: ItemModGroup; computed?: boolean; contributions?:Array<{text:string;lineIndex:number;affix:ItemModGroup}> };
+export type SelectedStat = { row: number; id: string; min?: number; max?: number; alternativeIds?: string[]; kind?: 'item-level' | 'gem-sockets' | 'property' | 'base-skill' };
+/** Includes catalogue IDs grouped under one visible unique modifier. */
+export const statCandidateForId = (row: ItemStatRow, id: string): StatCandidate | undefined =>
+  row.candidates.find(candidate => candidate.id === id || candidate.alternativeIds?.includes(id));
 const normalized = (text: string) => text.normalize('NFC').replace(/\s+/gu, ' ').trim().toLowerCase();
 const snapshots = { ru, en };
 const bundled = new Map<Lang, StatCatalog>();
@@ -78,11 +82,12 @@ export function matchItemStats(item: ParsedItem, catalog: StatCatalog = bundledS
     const corruption = !source.known && /^(?:corrupted|оскверн[её]но?)$/iu.test(source.text.trim());
     if (corruption) candidates.push({ id: corruptedProperty, text: source.text, type: 'corrupted', values: [] });
     if (source.property && source.value !== undefined) candidates.push({ id: 'property.' + source.property, text: source.text, type: source.level ? 'item-level' : 'property', values: [source.value] });
-    for (const candidate of source.property || corruption ? [] : index.get(shape(clean)) ?? []) {
+    for (const variant of source.property || corruption ? [] : statTextVariants(clean)) for (const candidate of index.get(shape(variant.text)) ?? []) {
       const { entry } = candidate;
+      if(variant.inverted&&!/^\+?#%?\s/u.test(entry.text))continue;
       candidate.pattern ??= compile(normalized(entry.text));
-      const match = candidate.pattern.exec(clean);
-      if (match) candidates.push({ ...entry, values: match.slice(1).map(value => Number(value.replace(',', '.'))) });
+      const match = candidate.pattern.exec(variant.text);
+      if (match) candidates.push({ ...entry, values: match.slice(1).map((value,i) => Number(value.replace(',', '.'))*(variant.inverted&&i===0?-1:1)),...(variant.inverted?{inverted:true}:{}) });
     }
     if (!candidates.length && /^(Дарует умение|Grants Skill):/iu.test(source.text) && !/(?:\d+\s*уровня|Level\s*\d+)/iu.test(source.text)) candidates.push({ id: 'property.base_skill_' + source.propertyIndex, text: source.text, type: 'base-skill', values: [] });
     if (!source.known && !candidates.length) continue;
@@ -91,6 +96,31 @@ export function matchItemStats(item: ParsedItem, catalog: StatCatalog = bundledS
     if (lineIndex >= 0) usedLines.add(lineIndex);
     const sourceKind = sourceKinds.get(lineIndex);
     if (sourceKind === 'implicit') candidates = candidates.filter(candidate => candidate.type === 'implicit');
+    // Unique modifiers cannot be crafted/fractured. The trade catalogue can expose
+    // several internal stats with exactly the same wording: search them as alternatives.
+    if (sourceKind === 'unique' || (normalizeRarity(item.rarity) === 'unique' && source.propertyIndex === undefined && sourceKind !== 'implicit')) {
+      const uniqueExplicit = candidates.filter(candidate => candidate.type === 'explicit');
+      if (uniqueExplicit.length) {
+        const grouped = new Map<string, StatCandidate>();
+        for (const candidate of uniqueExplicit) {
+          const key = normalized(candidate.text) + JSON.stringify(candidate.values);
+          const existing = grouped.get(key);
+          if (existing) (existing.alternativeIds ??= [existing.id]).push(candidate.id);
+          else grouped.set(key, { ...candidate });
+        }
+        candidates = [...grouped.values()];
+      }
+    }
+    // Same visible stat/type has one choice. Keep its catalogue IDs as OR alternatives,
+    // never merge different sources such as explicit, crafted or fractured.
+    const visible=new Map<string,StatCandidate>();
+    for(const candidate of candidates){
+      const key=JSON.stringify([candidate.type,normalized(candidate.text),candidate.values]);
+      const previous=visible.get(key);
+      if(previous)previous.alternativeIds=[...new Set([...(previous.alternativeIds??[previous.id]),...(candidate.alternativeIds??[candidate.id])])];
+      else visible.set(key,{...candidate,...(candidate.alternativeIds?{alternativeIds:[...candidate.alternativeIds]}:{})});
+    }
+    candidates=[...visible.values()];
     const explicit = candidates.filter(candidate => candidate.type === 'explicit');
     const preferred = candidates.length === 1 ? candidates[0] : explicit.length === 1 && (source.explicitGroup || candidates.every(candidate => ['explicit', 'fractured', 'crafted', 'desecrated'].includes(candidate.type) && candidate.id.split('.').slice(1).join('.') === explicit[0]!.id.split('.').slice(1).join('.'))) ? explicit[0] : undefined;
     rows.push({ key: rows.length, text: displayText, segments, sourceKind, candidates, ...(source.affix ? { affix: source.affix } : {}), ...(preferred ? { preferredId: preferred.id } : {}), ...(lineIndex >= 0 ? { lineIndex } : {}), ...(source.propertyIndex !== undefined ? { propertyIndex: source.propertyIndex } : {}) });
@@ -115,7 +145,7 @@ export function matchItemStats(item: ParsedItem, catalog: StatCatalog = bundledS
       candidates: [{ id: 'property.gem_sockets', text, type: 'gem-sockets', values: [count ?? 2] }] });
   }
   rows.sort((a, b) => (a.lineIndex ?? Infinity) - (b.lineIndex ?? Infinity));
-  return rows.map((row, key) => ({ ...row, key }));
+  return aggregateItemStats(rows).map((row, key) => ({ ...row, key }));
 }
 /** Validate against this item's candidates; renderer never supplies arbitrary API filters. */
 export function validateSelectedStats(rows: ItemStatRow[], raw: unknown): SelectedStat[] {
@@ -124,10 +154,12 @@ export function validateSelectedStats(rows: ItemStatRow[], raw: unknown): Select
   const seen = new Set<string>();
   return raw.map(selection => {
     if (!selection || !Number.isInteger(selection.row) || typeof selection.id !== 'string') throw new Error('Invalid stat filter');
-    const candidate = rows.find(row => row.key === selection.row)?.candidates.find(candidate => candidate.id === selection.id);
-    if (!candidate || seen.has(selection.id)) throw new Error('Unknown or duplicate stat filter');
-    seen.add(selection.id);
-    const result: SelectedStat = { row: selection.row, id: selection.id, ...(candidate.type === 'base-skill' ? { kind: 'base-skill' as const } : candidate.id === 'property.ilvl' ? { kind: 'item-level' as const } : candidate.id === 'property.gem_sockets' ? { kind: 'gem-sockets' as const } : candidate.id.startsWith('property.') && propertyFilters[candidate.id.slice(9)] ? { kind: 'property' as const } : {}) };
+    const row = rows.find(row => row.key === selection.row);
+    const candidate = row && statCandidateForId(row, selection.id);
+    if (!candidate || seen.has(candidate.id)) throw new Error('Unknown or duplicate stat filter');
+    seen.add(candidate.id);
+    const result: SelectedStat = { row: selection.row, id: candidate.id, ...(candidate.type === 'base-skill' ? { kind: 'base-skill' as const } : candidate.id === 'property.ilvl' ? { kind: 'item-level' as const } : candidate.id === 'property.gem_sockets' ? { kind: 'gem-sockets' as const } : candidate.id.startsWith('property.') && propertyFilters[candidate.id.slice(9)] ? { kind: 'property' as const } : {}) };
+    if (candidate.alternativeIds?.length) result.alternativeIds = [...candidate.alternativeIds];
     for (const bound of ['min', 'max'] as const) if (selection[bound] !== undefined) {
       if (candidate.values.length !== 1 || typeof selection[bound] !== 'number' || !Number.isFinite(selection[bound]) || Math.abs(selection[bound]) > 1e9) throw new Error('Invalid stat range');
       if (candidate.id.startsWith('property.') && selection[bound] < 0) throw new Error('Invalid property range');

@@ -47,7 +47,7 @@ export function parseReceivedWhisper(line: string): ReceivedWhisperEvent | null 
   return whisper && price ? { ...price, sender: whisper.player } : null;
 }
 
-function parseWhisper(line: string, direction: 'sent' | 'received'): { player: string; text: string } | null {
+export function parseWhisper(line: string, direction: 'sent' | 'received'): { player: string; text: string } | null {
   if (line.length > 8192) return null;
   const parsed = parseClientLine(line);
   if (parsed && parsed.level !== 'INFO') return null;

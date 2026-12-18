@@ -1,0 +1,12 @@
+import {expect,it} from 'vitest';
+import {visibleMinimap} from '../../src/core/features/minimap-visible';
+import {decodeMapPreview} from '../../src/main/map-preview-pixels';
+import {deflateSync} from 'node:zlib';
+const colors={boundary:[184,178,239],frontier:[108,176,224]};
+function frame(lines=true,player=true){const width=240,height=240,data=new Uint8Array(width*height*4);for(let i=0;i<data.length;i+=4){data[i]=data[i+1]=data[i+2]=25;data[i+3]=255;}const pixel=(x:number,y:number,r:number,g:number,b:number)=>{const i=(y*width+x)*4;data[i]=r;data[i+1]=g;data[i+2]=b;};if(lines)for(let t=30;t<210;t++)for(let d=0;d<3;d++){pixel(t,30+d,184,178,239);pixel(t,207+d,184,178,239);pixel(30+d,t,184,178,239);pixel(207+d,t,184,178,239);}if(player)for(let x=118;x<124;x++)for(let y=118;y<124;y++)pixel(x,y,230,150,30);return{width,height,data};}
+function encode(image:ReturnType<typeof frame>){const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(image.width);ihdr.writeUInt32BE(image.height,4);ihdr[8]=8;ihdr[9]=6;const raw=Buffer.alloc((image.width*4+1)*image.height);for(let y=0;y<image.height;y++)Buffer.from(image.data.subarray(y*image.width*4,(y+1)*image.width*4)).copy(raw,y*(image.width*4+1)+1);const chunk=(type:string,data:Buffer)=>{const head=Buffer.alloc(8);head.writeUInt32BE(data.length);head.write(type,4);return Buffer.concat([head,data,Buffer.alloc(4)]);};return'data:image/png;base64,'+Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',ihdr),chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]).toString('base64');}
+it('accepts a dark minimap with visible map lines and a central player marker',()=>{expect(visibleMinimap(frame(),colors)).toBe(true);});
+it('pauses when lines or the player marker disappear',()=>{expect(visibleMinimap(frame(false),colors)).toBe(false);expect(visibleMinimap(frame(true,false),colors)).toBe(false);});
+it('rejects a full-width game frame instead of treating it as a minimap',()=>{const image=frame();expect(visibleMinimap({...image,width:900,height:240},colors)).toBe(false);});
+it('decodes an existing bounded PNG without a screen-read operation',()=>{const image=frame(),decoded=decodeMapPreview(encode(image));expect(decoded.width).toBe(image.width);expect(decoded.height).toBe(image.height);expect(decoded.data).toEqual(image.data);expect(visibleMinimap(decoded,colors)).toBe(true);});
+it('rejects malformed or oversized PNG previews',()=>{expect(()=>decodeMapPreview('data:image/png;base64,AAAA')).toThrow();});

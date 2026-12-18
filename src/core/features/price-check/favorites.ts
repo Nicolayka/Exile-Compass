@@ -1,5 +1,5 @@
 import { parseItemString, normalizeRarity } from './item-parser';
-import { matchItemStats, validateSelectedStats, type SelectedStat } from '../market-api/stat-catalog';
+import { matchItemStats, statCandidateForId, validateSelectedStats, type SelectedStat } from '../market-api/stat-catalog';
 import type { PriceSort, PriceOrder } from '../market-api/query';
 import type { Lang } from '../../../shared/types';
 
@@ -16,7 +16,7 @@ export function validFavoritePatch(value: unknown): value is FavoritePatch {
 }
 export function restoreSavedSearch(saved: SavedSearch, rows = matchItemStats(parseItemString(saved.itemText))) {
   const filters = saved.filters.map(filter => {
-    const row = rows.find(row => row.candidates.some(candidate => candidate.id === filter.id));
+    const row = rows.find(row => statCandidateForId(row, filter.id));
     if (!row) throw new Error('unsupported');
     return { ...filter, row: row.key };
   });
@@ -49,8 +49,8 @@ export function validateSavedSearch(value: unknown): SavedSearch {
 export function savedSearchSummary(saved: SavedSearch): SavedSearchSummary {
   const item = parseItemString(saved.itemText), rows = matchItemStats(item);
   const filters = saved.filters.map(filter => {
-    const row = rows.find(row => row.candidates.some(candidate => candidate.id === filter.id));
-    const candidate = row?.candidates.find(candidate => candidate.id === filter.id);
+    const row = rows.find(row => statCandidateForId(row, filter.id));
+    const candidate = row && statCandidateForId(row, filter.id);
     return { label: candidate ? filter.id.startsWith('property.') ? row!.text.split(':')[0]!.replace(/^[+-]?\d+(?:[.,]\d+)?\s*|\s*[+-]?\d+(?:[.,]\d+)?\s*%?$/g, '') : candidate.text.replace(/#/g, '…') : '—',
       ...(filter.min !== undefined ? { min: filter.min } : {}), ...(filter.max !== undefined ? { max: filter.max } : {}) };
   });

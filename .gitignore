@@ -139,3 +139,10 @@ companion.json.*.tmp
 
 # Local recently edited filter paths
 **/recent-filters.json*
+**/campaign-map-samples/**
+
+**/campaign-sample-storage.json
+
+**/campaign-layouts/**
+
+**/campaign-rewards.json

@@ -1,4 +1,4 @@
-import { validNotificationSound } from '../../../shared/notification-sound';
+import { validNotificationAsset, validNotificationSound } from '../../../shared/notification-sound';
 import type { NotificationAudio } from '../../../shared/notification-sound';
 import { defaultEndgame, validEndgame, type EndgameSettings } from '../../features/endgame';
 import { emptyCharacterStats, validCharacterStats, type CharacterStats } from '../../features/price-check/requirements';
@@ -36,9 +36,12 @@ export type Settings = {
   lastSeenChangelog: string | null;
   characterStats: CharacterStats;
   overlay: OverlaySettings;
+  overlayTheme: 'ornate' | 'simple';
   windowOpacity: number;
   sound: NotificationAudio;
   doNotDisturb: boolean;
+  showTradeConversation: boolean;
+  showQuestHints: boolean;
   deletedSentTradeKeys: string[];
   /**
    * Доступ к файлам игры. По умолчанию выключено: поддержка GGG 13.12.2026 советует не использовать
@@ -92,9 +95,12 @@ export function defaultSettings(): Settings {
     lastSeenChangelog: null,
     characterStats: emptyCharacterStats(),
     overlay: { mode: 'window', scale: 1, hideWhenGameNotFocused: true },
+    overlayTheme: 'ornate',
     windowOpacity: 90,
     sound: { enabled: true, volume: 0.6, preset: 'classic' },
     doNotDisturb: false,
+    showTradeConversation: true,
+    showQuestHints: true,
     deletedSentTradeKeys: [],
     areaGuide: { ...defaultAreaGuide },
     endgame: defaultEndgame(),
@@ -170,6 +176,7 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
 
   const source = raw as Record<string, unknown>;
   const settings: Settings = structuredClone(base);
+  if (source.overlayTheme === 'ornate' || source.overlayTheme === 'simple') settings.overlayTheme = source.overlayTheme;
   if (Number.isInteger(source.windowOpacity) && Number(source.windowOpacity) >= 30 && Number(source.windowOpacity) <= 100) settings.windowOpacity = Number(source.windowOpacity);
   if (validEndgame(source.endgame)) settings.endgame = source.endgame;
   if (validFarmSettings(source.farm)) settings.farm = { ...source.farm };
@@ -192,6 +199,7 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
 
   const sound = source.sound as Record<string, unknown> | undefined;
   if (sound) {
+    if(validNotificationAsset(sound.custom))settings.sound.custom={name:sound.custom.name,data:sound.custom.data};
     if (validNotificationSound(sound.preset)) settings.sound.preset = sound.preset;
     if (typeof sound.enabled === 'boolean') settings.sound.enabled = sound.enabled;
     if (isNumber(sound.volume) && sound.volume >= 0 && sound.volume <= 1) settings.sound.volume = sound.volume;
@@ -201,6 +209,8 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
   if (typeof source.launchWithGame === 'boolean') settings.launchWithGame = source.launchWithGame;
   if (typeof source.lastSeenChangelog === 'string' && /^\d{1,8}\.\d{1,8}\.\d{1,8}$/u.test(source.lastSeenChangelog)) settings.lastSeenChangelog = source.lastSeenChangelog;
   if (typeof source.doNotDisturb === 'boolean') settings.doNotDisturb = source.doNotDisturb;
+  if(typeof source.showQuestHints==='boolean')settings.showQuestHints=source.showQuestHints;
+  if (typeof source.showTradeConversation === 'boolean') settings.showTradeConversation = source.showTradeConversation;
   if (Array.isArray(source.deletedSentTradeKeys)) {
     settings.deletedSentTradeKeys = source.deletedSentTradeKeys.filter((key): key is string => typeof key === 'string' && /^[a-f0-9]{64}$/u.test(key)).slice(-2000);
   }
@@ -366,5 +376,6 @@ export function mergeSettings(raw: unknown, base: Settings = defaultSettings()):
       if(accelerator&&used.some(key=>key&&hotkeySignature(key)===hotkeySignature(accelerator)))settings.moduleHotkeys[action]='';
     }
   }
+  if(settings.sound.preset==='custom'&&!settings.sound.custom)settings.sound.preset='classic';
   return { settings, problems };
 }

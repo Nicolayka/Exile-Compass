@@ -3,12 +3,33 @@ import { normalizeRarity, type ParsedItem, type ItemProperty } from './item-pars
 import { propertyKey, firstNumber, meanDamage, requirementProperties, weaponDamage } from './item-properties';
 import { bundledStats, type ItemStatRow, type SelectedStat } from '../market-api/stat-catalog';
 import { valuesForStatText } from '../market-api/stat-values';
-import { listingAffix, stripBilingual } from './tooltip';
+import { buildTooltip, listingAffix, stripBilingual, type ItemTooltip, type TooltipLine } from './tooltip';
 import type { ComparisonAffix, ComparisonItem, ComparisonMetric, ComparisonModifier } from './comparison';
 import { sourceItemView } from './source-item-view';
 const finite = (values: number[] | null): values is number[] => !!values && values.every(Number.isFinite);
 const round = (value: number) => Math.round(value * 100) / 100;
 const propertyLabel = (label: string) => label.split(':')[0]!.trim();
+
+/** Keep the captured description, including non-searchable lines, for comparison previews. */
+function copiedTooltip(item: ParsedItem, rows: ItemStatRow[]): ItemTooltip {
+  const source = sourceItemView(item);
+  const lines: TooltipLine[] = source.title.map((text, index) => ({ text, kind: index === source.title.length - 1 ? 'type' : 'name' }));
+  if (item.itemClass) lines.push({ text: item.itemClass, kind: 'property' });
+  const absorbed = new Set(rows.flatMap(row => row.contributions?.slice(1).map(part => part.lineIndex) ?? []));
+  for (const line of source.lines ?? []) {
+    if (line.separator || absorbed.has(line.lineIndex)) continue;
+    const row = rows.find(row => row.lineIndex === line.lineIndex);
+    const affix = row?.affix?.kind ?? (line.sourceKind === 'implicit' ? 'implicit' : undefined);
+    const kind = /^(Требуется|Requires)\s*:/u.test(line.text) ? 'requirement'
+      : /^(Дарует умение|Grants Skill)/u.test(line.text) ? 'skill'
+      : row?.candidates.some(candidate => candidate.id.startsWith('property.')) ? 'property'
+      : affix || row || line.sourceKind ? 'mod' : 'meta';
+    lines.push({ text: row?.contributions ? row.text : line.text, kind, ...(affix ? { affix } : {}),
+      ...(kind !== 'mod' && !row?.contributions && line.segments ? { segments: line.segments.map(segment => ({ ...segment, tone: segment.tone === 'normal' ? 'value' as const : segment.tone })) } : {}) });
+  }
+  const rarity = normalizeRarity(item.rarity);
+  return { lines, frameType: rarity.charAt(0).toUpperCase() + rarity.slice(1), width: null, height: null, ...(source.sockets !== undefined ? { sockets: source.sockets } : {}) };
+}
 
 export function copiedComparison(item: ParsedItem, rows: ItemStatRow[], selected: SelectedStat[] = []): ComparisonItem {
   const metrics: ComparisonMetric[] = [];
@@ -23,7 +44,7 @@ export function copiedComparison(item: ParsedItem, rows: ItemStatRow[], selected
       allowTextMatch: row.candidates.filter(entry => entry.type === candidate.type).length === 1,
       affix: row.affix?.kind ?? (row.sourceKind === 'implicit' ? 'implicit' : undefined), tier: row.affix?.tier ?? undefined });
   }
-  return { title: sourceItemView(item).title, rarity: normalizeRarity(item.rarity), metrics };
+  return { title: sourceItemView(item).title, rarity: normalizeRarity(item.rarity), metrics, tooltip: copiedTooltip(item, rows) };
 }
 
 /** Builds comparison data from the fetch response already in memory; no additional API requests. */
@@ -73,5 +94,7 @@ export function listingComparison(item: Record<string, any>, lang: Lang): Compar
     }
   }
   const title = [item.name, item.typeLine ?? item.baseType].filter((value): value is string => typeof value === 'string' && !!value.trim()).map(text => stripBilingual(text, lang));
-  return { title, rarity, metrics, modifiers };
+  const tooltip = buildTooltip(item, null, lang);
+  tooltip.frameType ??= rarity.charAt(0).toUpperCase() + rarity.slice(1);
+  return { title, rarity, metrics, modifiers, tooltip };
 }

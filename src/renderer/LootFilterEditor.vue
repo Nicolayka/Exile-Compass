@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import RecentFilterPicker from './RecentFilterPicker.vue';
+import {migrateFilterBases,currentFilterBase,type FilterBaseMigration} from '../core/features/filter-compatibility';
+import {filterRuleConflicts} from '../core/features/filter-rule-conflicts';
 import FilterMinimapIcon from './FilterMinimapIcon.vue';
 import MinimapIconPreview from './MinimapIconPreview.vue';
 import type {MinimapSetting} from '../core/features/filter-minimap-icon';
@@ -30,6 +32,7 @@ const ruleMode=ref<'sample'|'manual'>('manual');
 const composerElement=ref<HTMLElement>();
 const ruleSearch=ref('');
 const source = ref('');
+const compatibilityChanges=ref<FilterBaseMigration[]>([]);
 const baseEdits=ref<FilterEdit[]>([]),updateReview=ref(false),untracked=ref(false),replaceUnknown=ref(false);
 const conflictChoices=ref<Record<number,'local'|'new'>>({});
 const updatePlan=computed(()=>preset.value?planFilterUpdate(licensedFilterPreset(preset.value),baseEdits.value):null);
@@ -186,10 +189,10 @@ async function importSound(event: Event) {
 }
 const catalog = bundledCatalog('en');
 const visibleBase = (name: string) => !name.startsWith('[DNT]');
-const bases = [...new Set(catalog.types.filter(visibleBase))].sort();
+const bases = [...new Set(catalog.types.filter(visibleBase).map(currentFilterBase))].sort();
 const category = ref('');
 const visibleCount = ref(40);
-const categories = (catalog.groups ?? []).map(group => ({ id: group.id, types: new Set(group.types.filter(visibleBase)) }));
+const categories = (catalog.groups ?? []).map(group => ({ id: group.id, types: new Set(group.types.filter(visibleBase).map(currentFilterBase)) }));
 const names = new Map(baseNames.entries.map(entry => [entry.en, entry.ru]));
 const label = (base: string) => props.language === 'ru' ? names.get(base) ?? base : base;
 const ruleName = (entry: LootRule) => entry.scope === 'groups' ? (entry.groups ?? []).map(id => props.t('filter.group.' + id)).join(', ') : label(entry.base);
@@ -254,7 +257,24 @@ function selectBase(base: string) {
 const rendered = computed(() => {
   try { return editingSourceStart.value !== null ? editingBlock.value ? editFilterBlock(editingBlock.value,rule) : '' : renderLootRule(rule); } catch { return ''; }
 });
-const output = computed(() => writeFilterEdits(serializeHiddenTypes(hiddenTypes.value,serializeLootFilter(rules.value,source.value)),baseEdits.value,!untracked.value));
+const outputMigration = computed(() => migrateFilterBases(writeFilterEdits(serializeHiddenTypes(hiddenTypes.value,serializeLootFilter(rules.value,source.value)),baseEdits.value,!untracked.value)));
+const output = computed(()=>outputMigration.value.text);
+const shownMigrations=computed(()=>[...new Map([...compatibilityChanges.value,...outputMigration.value.changes].map(c=>[c.from,c])).values()]);
+const ruleReferences=computed(()=>[
+ ...hiddenTypes.value.map((_,index)=>({kind:'sample' as const,index})),
+ ...rules.value.flatMap((rule,index)=>scanFilterBlocks(renderLootRule(rule)).map(()=>({kind:'manual' as const,index}))),
+ ...sourceBlocks.value.map((_,index)=>({kind:'base' as const,index})),
+]);
+const includeBaseConflicts=ref(false);
+const overlapAnalysis=computed(()=>{const own=new Set(ruleReferences.value.flatMap((r,i)=>r.kind!=='base'?[i]:[]));return filterRuleConflicts(output.value,includeBaseConflicts.value||!own.size?undefined:own);});
+function overlapsFor(kind:'sample'|'manual'|'base',index:number){
+ const ids=new Set(ruleReferences.value.flatMap((r,i)=>r.kind===kind&&r.index===index?[i]:[]));
+ return overlapAnalysis.value.conflicts.filter(c=>ids.has(c.first)||ids.has(c.second));
+}
+function showOverlapRule(id:number){
+ const ref=ruleReferences.value[id];if(!ref)return;ruleSearch.value='';editorTab.value='rules';
+ if(ref.kind==='sample')editHidden(ref.index);else {cancelHiddenEdit();ruleMode.value='manual';if(ref.kind==='manual')editRule(ref.index);else {const block=sourceBlocks.value[ref.index];if(block)editSource(block);}}
+}
 const recentRefresh=ref(0),recentOpening=ref(false);
 const savedState=ref('');
 function pendingManualState(){
@@ -267,12 +287,13 @@ const editorState=()=>JSON.stringify([output.value,filterSuffix.value,pendingMan
 onMounted(()=>{savedState.value=editorState();});
 function loadFilter(text:string,name:string){
  if(text.length>2_000_000||! /\.filter$/iu.test(name))throw Error('Invalid filter');
- const originalText=stripFilterExportNotice(text);if(originalText.includes('\0')||!/^[ \t\uFEFF]*(?:Show|Hide|Minimal|Import)\b/mu.test(originalText))throw Error('Invalid filter');
+ const migrated=migrateFilterBases(stripFilterExportNotice(text));const originalText=migrated.text;if(originalText.includes('\0')||!/^[ \t\uFEFF]*(?:Show|Hide|Minimal|Import)\b/mu.test(originalText))throw Error('Invalid filter');
  // Parse everything before replacing the current editor state.
  const tracked=readFilterEdits(originalText),imported=readHiddenTypes(tracked.source),parsed=readLootFilter(imported.source);
  baseEdits.value=tracked.edits;untracked.value=!tracked.verified;updateReview.value=false;
  hiddenTypes.value=imported.hidden;hideUndo.value=[];cancelHiddenEdit();
  source.value=parsed.source;rules.value=parsed.rules;fileName.value=name;ruleSearch.value='';
+ compatibilityChanges.value=migrated.changes;
  const ownName=/^ExileCompass(?:-(.+))?\.filter$/iu.exec(name);filterSuffix.value=ownName?.[1]??'';previousSource.value=null;
  newRule();if(rules.value.length)editRule(0);else{const first=sourceBlocks.value.find(block=>block.bases.length);if(first)editSource(first);}
  status.value=props.t('filter.workspace.opened')+' '+name;editorTab.value='rules';if(debugText.value.trim())ruleMode.value='sample';savedState.value=editorState();
@@ -328,7 +349,7 @@ const reviewOutput=computed(()=>{
    else own.unshift(cloneLootRule(rule));
   }
   if(ruleMode.value==='sample'&&hiddenDraft.value&&hiddenEditIndex.value!==null)samples[hiddenEditIndex.value]={...hiddenDraft.value};
-  return serializeHiddenTypes(samples,serializeLootFilter(own,base));
+ return migrateFilterBases(serializeHiddenTypes(samples,serializeLootFilter(own,base))).text;
  }catch{return output.value;}
 });
 const reviewSamples=computed(()=>previewFilter(reviewOutput.value));
@@ -360,6 +381,7 @@ async function onWorkspaceTabKey(event:KeyboardEvent){
 function beginRule(mode:'sample'|'manual'){if(!output.value.trim()){source.value='Show\n';fileName.value=props.t('filter.workspace.untitled');}editorTab.value='rules';ruleMode.value=mode;cancelHiddenEdit();if(mode==='manual')newRule();void nextTick(()=>composerElement.value?.scrollIntoView?.({block:'start'}));}
 function startNewFilter(){
  if(workspaceDirty.value&&!window.confirm(props.t('filter.workspace.newConfirm')))return;
+ compatibilityChanges.value=[];
  source.value='Show\n';rules.value=[];hiddenTypes.value=[];hideUndo.value=[];baseEdits.value=[];untracked.value=false;previousSource.value=null;fileName.value=props.t('filter.workspace.untitled');filterSuffix.value='';ruleSearch.value='';cancelHiddenEdit();resetCaptureForm();newRule();status.value='';editorTab.value='rules';ruleMode.value='manual';savedState.value=editorState();
 }
 
@@ -372,6 +394,13 @@ function startNewFilter(){
     </div>
     <input ref="fileInput" class="file-input" type="file" accept=".filter" :aria-label="t('filter.import')" @change="importFile" />
     <p class="tool-description filter-step-description">{{t('filter.workspace.help.'+editorTab)}} <MechanicHelp topic="filter" :t="t"/></p>
+    <div v-if="shownMigrations.length" class="tool-description filter-compatibility" role="status"><strong>{{t('filter.compatibility.title')}}</strong><p>{{t('filter.compatibility.help')}}</p><span v-for="change in shownMigrations" :key="change.from" class="filter-rename">{{change.from}} → {{change.to}}</span></div>
+    <details v-if="output.trim()" class="settings-group filter-overlaps"><summary>{{t('filter.overlap.title')}} · {{overlapAnalysis.conflicts.length}}{{overlapAnalysis.truncated?'+':''}}</summary><div class="settings-group-body">
+      <p class="tool-description">{{t('filter.overlap.help')}}</p><label class="check"><input type="checkbox" v-model="includeBaseConflicts"/>{{t('filter.overlap.includeBase')}}</label>
+      <p v-if="!overlapAnalysis.conflicts.length" class="muted">{{t('filter.overlap.none')}}</p>
+      <ol class="filter-overlap-list"><li v-for="conflict in overlapAnalysis.conflicts" :key="conflict.first+'-'+conflict.second" :class="'overlap-'+conflict.kind"><strong>{{t('filter.overlap.'+conflict.kind)}}</strong><div><button type="button" @click="showOverlapRule(conflict.first)">{{t('filter.overlap.rule')}} {{conflict.first+1}} · {{t('filter.explain.line')}} {{conflict.firstLine}}</button><span> → </span><button type="button" @click="showOverlapRule(conflict.second)">{{t('filter.overlap.rule')}} {{conflict.second+1}} · {{t('filter.explain.line')}} {{conflict.secondLine}}</button></div><small>{{t('filter.overlap.'+conflict.kind+'Help')}}</small></li></ol>
+      <p v-if="overlapAnalysis.truncated" class="muted">{{t('filter.overlap.limited')}}</p>
+    </div></details>
     <div v-show="editorTab==='file'" id="filter-panel-file" class="filter-step-panel" role="tabpanel" aria-labelledby="filter-tab-file">
     <RecentFilterPicker v-if="windowApi.recentLootFilters" :t="t" :language="language" :refresh-key="recentRefresh" :opening="recentOpening||saving" @open="openRecentFilter"/>
     <details class="settings-group ready-filter-library">
@@ -397,19 +426,19 @@ function startNewFilter(){
     <div v-show="editorTab==='rules'" id="filter-panel-rules" class="filter-step-panel" role="tabpanel" aria-labelledby="filter-tab-rules">
       <div class="filter-rule-toolbar"><button type="button" data-add-rule="sample" @click="beginRule('sample')">+ {{t('filter.workspace.addSample')}}</button><button type="button" data-add-rule="manual" @click="beginRule('manual')">+ {{t('filter.workspace.addManual')}}</button><input v-model="ruleSearch" class="rule-list-search" type="search" :placeholder="t('filter.searchRules')" :aria-label="t('filter.searchRules')"/></div>
       <div class="filter-rules-layout"><div class="filter-rule-lists">
-    <details v-if="hiddenTypes.length || hideUndo.length" ref="hiddenPanel" class="settings-group hidden-types" open><summary>{{t('filter.workspace.sampleRules')}} · {{hiddenTypes.length}}</summary><div class="settings-group-body"><p class="muted">{{t('filter.hidden.priority')}}</p><div v-for="{entry,index} in shownSampleRules" :key="JSON.stringify(entry)" class="hidden-type-row"><span>{{t(entry.show?'filter.show':'filter.hide')}} · {{t(entry.group?'filter.hidden.wholeGroup':'filter.hidden.baseOnly')}}: {{entry.group?t('filter.group.'+entry.group):label(entry.base)}} · {{rarityLabel(entry)}}<span v-if="entry.minimapIcon" class="sample-rule-icon"><MinimapIconPreview :icon="entry.minimapIcon" :label="t('filter.minimap.title')"/></span><template v-if="entry.unidentifiedTier!=null"> · {{t('filter.unidentifiedTier')}}: {{entry.unidentifiedTier}}</template><template v-if="entry.minLevel!==undefined || entry.maxLevel!==undefined"> · {{t('filter.hidden.itemLevel')}} {{entry.minLevel??1}}–{{entry.maxLevel??100}}</template></span><div class="hidden-rule-actions"><button type="button" class="edit-hidden-rule" :title="t('filter.hidden.edit')" @click="editHidden(index)">{{t('filter.hidden.edit')}}</button><button type="button" class="remove-hidden-rule" :title="t('filter.hidden.remove')" @click="changeHidden(hiddenTypes.filter((_,i)=>i!==index))">×</button></div></div>
+    <details v-if="hiddenTypes.length || hideUndo.length" ref="hiddenPanel" class="settings-group hidden-types" open><summary>{{t('filter.workspace.sampleRules')}} · {{hiddenTypes.length}}</summary><div class="settings-group-body"><p class="muted">{{t('filter.hidden.priority')}}</p><div v-for="{entry,index} in shownSampleRules" :key="JSON.stringify(entry)" class="hidden-type-row" :class="{'rule-overlap':overlapsFor('sample',index).length}" :title="overlapsFor('sample',index).length?t('filter.overlap.mark'):''"><span>{{t(entry.show?'filter.show':'filter.hide')}} · {{t(entry.group?'filter.hidden.wholeGroup':'filter.hidden.baseOnly')}}: {{entry.group?t('filter.group.'+entry.group):label(entry.base)}} · {{rarityLabel(entry)}}<span v-if="entry.minimapIcon" class="sample-rule-icon"><MinimapIconPreview :icon="entry.minimapIcon" :label="t('filter.minimap.title')"/></span><template v-if="entry.unidentifiedTier!=null"> · {{t('filter.unidentifiedTier')}}: {{entry.unidentifiedTier}}</template><template v-if="entry.minLevel!==undefined || entry.maxLevel!==undefined"> · {{t('filter.hidden.itemLevel')}} {{entry.minLevel??1}}–{{entry.maxLevel??100}}</template></span><div class="hidden-rule-actions"><button type="button" class="edit-hidden-rule" :title="t('filter.hidden.edit')" @click="editHidden(index)">{{t('filter.hidden.edit')}}</button><button type="button" class="remove-hidden-rule" :title="t('filter.hidden.remove')" @click="changeHidden(hiddenTypes.filter((_,i)=>i!==index))">×</button></div></div>
       <button v-if="hideUndo.length" @click="undoHidden">{{t('filter.hidden.undo')}}</button></div></details>
 
     <details v-if="rules.length" class="settings-group own-rule-list" open><summary>{{ t('filter.workspace.manualRules') }} · {{ rules.length }}</summary><div class="settings-group-body">
       <ol class="filter-rules">
-        <li v-for="{entry,index} in shownOwnRules" :key="index" :class="{ 'rule-selected': editingIndex === index }">
+        <li v-for="{entry,index} in shownOwnRules" :key="index" :class="{ 'rule-selected': editingIndex === index, 'rule-overlap': overlapsFor('manual',index).length }">
           <span class="rule-number">{{ index + 1 }}.</span><span class="rule-name">{{ entry.show ? t('filter.show') : t('filter.hide') }} · {{ ruleName(entry) }}</span>
           <div class="rule-actions"><button :disabled="index === 0" :title="t('filter.moveUp')" :aria-label="t('filter.moveUp')" @click="moveRule(index,-1)">↑</button><button :disabled="index === rules.length-1" :title="t('filter.moveDown')" :aria-label="t('filter.moveDown')" @click="moveRule(index,1)">↓</button><button class="rule-edit" @click="editRule(index)">{{ t('filter.edit') }}</button><button :title="t('filter.removeRule')" :aria-label="t('filter.removeRule')" @click="removeRule(index)">×</button></div>
         </li>
       </ol>
     </div></details>
     <details v-if="sourceBlocks.length" class="settings-group source-rule-list"><summary>{{ t('filter.workspace.baseRules') }} · {{ sourceBlocks.length }}</summary><div class="settings-group-body">
-      <ol class="filter-rules source-rules"><li v-for="block in loadedMatches.slice(0,loadedLimit)" :key="block.start" :class="{ 'rule-selected': editingSourceStart === block.start }"><span class="rule-number">{{ block.line }}</span><div class="rule-name" :title="blockTitle(block)"><span>{{ block.settings.show ? t('filter.show') : t('filter.hide') }} · {{ blockTitle(block) }}</span><small :title="block.conditions.join(' · ')">{{ block.conditions.join(' · ') }}</small></div><div class="rule-actions"><button class="rule-edit" @click="editSource(block)">{{ t('filter.edit') }}</button></div></li></ol>
+      <ol class="filter-rules source-rules"><li v-for="block in loadedMatches.slice(0,loadedLimit)" :key="block.start" :class="{ 'rule-selected': editingSourceStart === block.start, 'rule-overlap': overlapsFor('base',sourceBlocks.indexOf(block)).length }"><span class="rule-number">{{ block.line }}</span><div class="rule-name" :title="blockTitle(block)"><span>{{ block.settings.show ? t('filter.show') : t('filter.hide') }} · {{ blockTitle(block) }}</span><small :title="block.conditions.join(' · ')">{{ block.conditions.join(' · ') }}</small></div><div class="rule-actions"><button class="rule-edit" @click="editSource(block)">{{ t('filter.edit') }}</button></div></li></ol>
       <button v-if="loadedMatches.length > loadedLimit" @click="loadedLimit += 20">{{ t('filter.moreBases') }} · {{ Math.min(loadedLimit,loadedMatches.length) }} / {{ loadedMatches.length }}</button>
     </div></details>
 <p v-if="ruleSearch.trim()&&!shownSampleRules.length&&!shownOwnRules.length&&!loadedMatches.length" class="filter-list-empty">{{t('filter.workspace.noMatches')}}</p><p v-if="!hiddenTypes.length&&!rules.length&&!sourceBlocks.length" class="filter-list-empty">{{t('filter.workspace.noRules')}}</p>
@@ -488,6 +517,8 @@ function startNewFilter(){
       <section class="settings-group filter-review-scene"><h3 class="filter-rule-heading">{{t('filter.workspace.preview')}}</h3><div class="settings-group-body"><p class="muted">{{t('filter.presetScene')}}</p><div class="preset-samples"><div v-for="sample in reviewSamples" :key="sample.en" :data-preview-base="sample.en" class="preset-sample"><span class="preset-item" :class="{'preset-hidden':!sample.visible}" :style="{color:sample.color,borderColor:sample.border,background:sample.background,fontSize:Math.round(sample.size*.65)+'px'}">{{language==='ru'?sample.ru:sample.en}}</span><MinimapIconPreview v-if="sample.visible&&sample.minimapIcon" :icon="sample.minimapIcon" :label="t('filter.minimap.title')"/><small v-if="!sample.visible">{{t('filter.presetHidden')}}</small><small v-if="sample.approximate" :title="t('filter.presetApproximate')">≈</small></div></div></div></section>
       <section class="settings-group filter-review-test"><h3 class="filter-rule-heading">{{t('filter.explain.title')}}</h3><div class="settings-group-body"><p class="tool-description">{{t('filter.workspace.testHelp')}}</p><button :disabled="debugBusy" @click="debugCapture">{{t(debugBusy?'tools.captureWait':'tools.capture')}}</button><button v-if="debugBusy" @click="cancelDebug">{{t('capture.cancel')}}</button><textarea v-model="debugText" rows="3" maxlength="24000" :placeholder="t('tools.paste')"/>
       <details v-if="debugResult" class="settings-group filter-match-details"><summary>{{t('filter.explain.title')}}</summary><div class="settings-group-body"><strong>{{t('filter.explain.'+debugResult.state)}}</strong><span v-if="debugResult.line"> · {{t('filter.explain.line')}} {{debugResult.line}}</span>
+      <p class="muted filter-match-scope">{{t('filter.explain.scope')}}</p>
+      <p v-if="debugResult.state==='hidden'" class="muted">{{t('filter.explain.gameVisibility')}}</p>
       <p v-if="debugResult.unknown.length" class="warn">{{t('filter.explain.unknownHelp')}} {{[...new Set(debugResult.unknown)].join(' · ')}}</p>
       <pre v-if="debugResult.raw" style="white-space:pre-wrap;max-height:160px;overflow:auto">{{debugResult.raw}}</pre>
       <button v-if="debugResult.raw" @click="debugEdit">{{t('filter.edit')}}</button></div></details>
@@ -503,8 +534,13 @@ function startNewFilter(){
   </div>
 </template>
 <style scoped>
+.filter-compatibility p{margin:4px 0}.filter-rename{display:block;font-size:11px}.filter-overlap-list{list-style:none;padding:0;display:grid;gap:6px;max-height:280px;overflow:auto}.filter-overlap-list li{padding:6px 8px;border-left:2px solid var(--control-gold);background:var(--control-surface);display:grid;gap:4px}.filter-overlap-list small{color:var(--muted)}.rule-overlap{box-shadow:inset 3px 0 var(--control-gold);background:var(--control-surface)}.filter-overlap-list button{font:inherit;padding:2px 6px}.overlap-exception{opacity:.85}
+
 .filter-editor{container-type:inline-size;container-name:filter-layout;min-width:0}
-.filter-workspace-header{position:sticky;top:0;z-index:5;display:grid;gap:6px;padding:7px 0;background:#12161d;border-bottom:1px solid var(--control-border)}
+.filter-workspace-header{position:sticky;top:0;z-index:5;display:grid;gap:6px;padding:7px 0;background:var(--settings-sticky-surface,#12161d);border-bottom:1px solid var(--control-border)}
+/* Sticky content sits below the scroll container's top padding. Cover that
+   inset too, so previews and rule rows cannot peek above the navigation. */
+.filter-workspace-header::before{content:"";position:absolute;bottom:100%;left:0;right:0;height:var(--settings-scroll-top-inset,20px);background:inherit;pointer-events:none}
 .filter-editor-tabs{display:flex;gap:4px;flex-wrap:wrap}.filter-editor-tabs button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;font:inherit;padding:5px 8px}.filter-editor-tabs button>span{display:grid;place-items:center;flex:0 0 17px;width:17px;height:17px;border:1px solid var(--control-border);border-radius:50%;font-size:10px;color:var(--muted)}.filter-editor-tabs button.active{border-color:var(--control-gold);background:var(--control-selected);color:var(--control-text)}.filter-editor-tabs button.active>span{color:var(--control-text);border-color:var(--control-gold)}
 .filter-current-file{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;font-size:11px;min-width:0}.filter-current-file>strong{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--control-text)}.filter-dirty{color:var(--control-gold)}
 .filter-editor .filter-step-panel{display:grid;gap:9px;min-width:0}.filter-step-description{margin:0}.filter-step-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding-top:7px;border-top:1px solid var(--control-border)}

@@ -398,11 +398,11 @@ export const keyCodes: Record<string, readonly number[]> = {
 };
 export type KeyPair = readonly [string, string];
 export const availableKeys = Object.keys(keyCodes);
-const aliases: Record<string, string> = { CommandOrControl: 'Ctrl', Control: 'Ctrl', ControlLeft: 'Ctrl', ControlRight: 'CtrlRight', ShiftLeft: 'Shift', AltLeft: 'Alt', MetaLeft: 'Meta', Return: 'Enter', Esc: 'Escape' };
+const aliases: Record<string, string> = { CommandOrControl: 'Ctrl', Super:'Meta', Control: 'Ctrl', ControlLeft: 'Ctrl', ControlRight: 'CtrlRight', ShiftLeft: 'Shift', AltLeft: 'Alt', MetaLeft: 'Meta', Return: 'Enter', Esc: 'Escape' };
 
 export function keyboardKeyId(code: string): string | null {
   const key = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^Digit[0-9]$/.test(code) ? code.slice(5) : aliases[code] ?? code;
-  return Object.prototype.hasOwnProperty.call(keyCodes, key) ? key : null;
+  return Object.prototype.hasOwnProperty.call(keyCodes, key) ? key : availableKeys.find(name=>name.toLowerCase()===key.toLowerCase())??null;
 }
 export function parseKeyPair(raw: unknown): KeyPair | null {
   if (typeof raw !== 'string') return null;

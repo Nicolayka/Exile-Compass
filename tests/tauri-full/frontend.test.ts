@@ -51,3 +51,12 @@ it('omits the optional map crop for the first scan instead of serializing undefi
  const area={left:.2,top:.1,width:.6,height:.8,aspect:2};native.invoke.mockClear();await window.marketRitual.captureTrialScreen!(area);
  const cropped=JSON.parse(JSON.stringify(native.invoke.mock.calls[0]![1]));expect(cropped).toEqual({channel:IpcChannel.trialScreen,args:[area]});
 });
+
+it('passes campaign sampling through Tauri without changing crop values',async()=>{
+ const request={areaId:'g1_2',area:{left:.1,top:.1,width:.8,height:.8,aspect:1.75},save:true,note:'bridge'};
+ native.invoke.mockClear();await window.marketRitual.captureCampaignSample!(request);
+ expect(JSON.parse(JSON.stringify(native.invoke.mock.calls[0]![1]))).toEqual({channel:IpcChannel.campaignSampleCapture,args:[request]});
+ native.invoke.mockClear();await window.marketRitual.campaignSampleInfo!();expect(native.invoke.mock.calls[0]![1]).toEqual({channel:IpcChannel.campaignSampleInfo,args:[]});
+});
+
+it('carries temple projection and export operations and releases projection subscriptions',async()=>{const plan={version:1,cells:[],links:[],goal:null} as const;native.invoke.mockClear();await window.marketRitual.projectTemple!(plan as any,'garrison');expect(native.invoke.mock.calls[0]![1]).toEqual({channel:IpcChannel.templeProject,args:[plan,'garrison']});const handler=vi.fn();const stop=window.marketRitual.onTempleProjection!(handler);native.callback!({payload:{channel:IpcChannel.templeProject,payload:{plan}}});expect(handler).toHaveBeenCalledWith({plan});stop();native.callback!({payload:{channel:IpcChannel.templeProject,payload:{plan}}});expect(handler).toHaveBeenCalledOnce();});

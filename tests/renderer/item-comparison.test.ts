@@ -43,12 +43,7 @@ describe('comparison table',()=>{
         const title = getComputedStyle(view.get(`.rarity-${rarity} .comparison-title`).element);
         expect(title.color).toBe(expected);
         expect(title.textAlign).toBe('center');
-        const ornaments = view.get(`.rarity-${rarity} .comparison-item-name`).findAll('.item-frame-ornament');
-        expect(ornaments).toHaveLength(2);
-        for (const ornament of ornaments) {
-          expect(ornament.attributes('preserveAspectRatio')).toBe('none');
-          expect(getComputedStyle(ornament.element).height).toBe('100%');
-        }
+        expect(view.get(`.rarity-${rarity} .comparison-item-name`).findAll('.item-frame-ornament')).toHaveLength(0);
         expect(getComputedStyle(view.get(`.comparison-table .comparison-rarity.rarity-${rarity}`).element).color).toBe(expected);
       }
     } finally {
@@ -112,7 +107,9 @@ describe('comparison table',()=>{
         item: { ...found, metrics: [{ id: 'property.dps', label: 'УВС', values: [40] }] },
       }],
     } });
-    expect(view.findAll('thead th').map(header => header.text())).toEqual(['Характеристика', 'Ваш предмет', 'First seller', 'Second seller']);
+    expect(view.get('thead th').text()).toBe('Характеристика');
+    expect(view.findAll('thead .comparison-card-meta > span').map(header=>header.text())).toEqual(['Ваш предмет','First seller','Second seller']);
+    expect(view.find('.comparison-titles').exists()).toBe(false);
     const cells = view.findAll('[data-metric="property.dps"] td');
     expect(cells[0]!.find('.comparison-delta').exists()).toBe(false);
     expect(cells[1]!.get('.comparison-value').text()).toBe('62,5');
@@ -148,12 +145,12 @@ describe('comparison table',()=>{
     const damage = view.get('[data-metric="explicit.stat_1"]');
     expect(damage.get('.comparison-affix-prefix .comparison-value').text()).toBe('47');
     expect(damage.get('.comparison-affix-suffix .comparison-value').text()).toBe('57');
-    const tiers = damage.get('th .comparison-affix-tiers');
-    expect(tiers.get('.comparison-affix-prefix').text()).toBe('T3');
-    expect(tiers.get('.comparison-affix-prefix').attributes('title')).toBe('Ваш предмет');
-    expect(tiers.get('.comparison-affix-suffix').text()).toBe('T12');
-    expect(view.get('[data-metric="explicit.stat_2"] th .comparison-affix-tiers').text()).toBe('T8');
-    expect(view.get('[data-metric="explicit.stat_3"] th .comparison-affix-tiers').text()).toBe('');
+    expect(damage.get('td.comparison-affix-prefix .comparison-tier').text()).toBe('T3');
+    expect(damage.get('td.comparison-affix-prefix .comparison-tier').attributes('title')).toBe('Ваш предмет');
+    expect(damage.get('td.comparison-affix-suffix .comparison-tier').text()).toBe('T12');
+    expect(view.get('[data-metric="explicit.stat_2"] td .comparison-tier').text()).toBe('T8');
+    expect(view.find('[data-metric="explicit.stat_3"] .comparison-tier').exists()).toBe(false);
+    expect(damage.find('th .comparison-affix-tiers').exists()).toBe(false);
     expect(damage.text()).toContain('+10');
     await view.get('.comparison-controls button').trigger('click');
     expect(view.find('.comparison-group-suffix').exists()).toBe(false);
@@ -175,4 +172,23 @@ describe('comparison table',()=>{
     expect(view.emitted('close')).toHaveLength(1);
     view.unmount();
   });
+});
+
+it('opens the complete item preview above the table and removes it when scrolling or changing items',async()=>{
+ const tooltip={frameType:'Rare',width:null,height:null,lines:[{kind:'name' as const,text:'Полное название'},{kind:'mod' as const,text:'Свойство, которого нет в поисковых метриках'}]};
+ const view=mount(ItemComparison,{props:{...props,own:{...own,tooltip},baseId:'base','data-overlay-panel':'comparison'}});
+ try{
+  expect(view.get('section.item-comparison').attributes('data-overlay-panel')).toBe('comparison');
+  await view.findAll('.comparison-item-trigger')[0]!.trigger('mouseenter');
+  expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain('Свойство, которого нет в поисковых метриках');
+  expect(view.findAll('.comparison-item-trigger')[0]!.attributes('aria-describedby')).toBeTruthy();
+  await view.get('.comparison-body').trigger('scroll');expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+  await view.findAll('.comparison-item-trigger')[0]!.trigger('focus');expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull();
+  await view.findAll('.comparison-item-trigger')[0]!.trigger('keydown',{key:'Escape'});expect(view.emitted('close')).toBeUndefined();expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+  await view.findAll('.comparison-item-trigger')[0]!.trigger('mouseenter');await view.setProps({own:{...own,title:['Новый предмет']}});expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+ }finally{view.unmount();}
+});
+it('keeps five compact item headers in the same table as their value columns',()=>{
+ const view=mount(ItemComparison,{props:{...props,primaryId:'primary',additional:[1,2,3].map(i=>({id:'extra-'+i,item:found,seller:'Продавец '+i}))}});
+ try{expect(view.findAll('thead .comparison-column-header')).toHaveLength(5);expect(view.findAll('[data-metric="property.dps"] td')).toHaveLength(5);expect(view.findAll('col')).toHaveLength(6);expect(view.get('table').attributes('style')).toContain('min-width');}finally{view.unmount();}
 });

@@ -6,11 +6,13 @@ import type { SearchBody, TradeListing } from '../market-api/types';
 import { TradeApiError } from '../market-api/client';
 import { priceStats, type PriceStats } from './price-stats';
 import { parseItemString, type ParsedItem } from './item-parser';
+import {questItemHint} from '../quest-items';
 import { accountKey } from './search-tools';
 
 export type PriceCheckClient = PagedTradeClient;
 
 export type PriceCheckOutcome =
+  | {kind:'quest-item';item:ParsedItem}
   | {
       kind: 'ok';
       search?: PriceSearchResult;
@@ -76,6 +78,8 @@ export async function runPriceCheck(options: PriceCheckOptions): Promise<PriceCh
 
   const item = options.marketItem ?? parseItemString(text, options.catalog);
   if (options.baseType) item.baseType = options.baseType;
+  if(questItemHint(item))return {kind:'quest-item',item};
+  if(options.statMatch==='count'&&options.selectedStats?.some(stat=>stat.alternativeIds?.length))return {kind:'error',where:'search',message:item.locale==='ru'?'Для объединённых вариантов свойств используйте поиск по всем выбранным свойствам.':'Use match-all for grouped modifier alternatives.'};
   if (item.itemClass === 'unknown' || item.baseType === 'unknown') {
     return { kind: 'not-an-item', preview: text.slice(0, 120) };
   }

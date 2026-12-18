@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { playNotificationSound, stopNotificationSound } from './notification-audio';
+import {captureProgressKey} from './capture-progress';
 import ItemToolActions from './ItemToolActions.vue';
 import QuickMenu from './QuickMenu.vue';
 import ItemHistory from './ItemHistory.vue';
@@ -10,6 +11,8 @@ import {activeLayout,livePins} from './layout-state';
 import StashSearchBuilder from './StashSearchBuilder.vue';
 import ExpeditionHelper from './ExpeditionHelper.vue';
 import PriceContext from './PriceContext.vue';
+import TempleProjection from './TempleProjection.vue';
+import TemplePlanner from './TemplePlanner.vue';
 import UtilityWindow from './UtilityWindow.vue';
 import InstillingSession from './InstillingSession.vue';
 import RitualHelper from './RitualHelper.vue';
@@ -17,11 +20,14 @@ import InventoryComparison from './InventoryComparison.vue';
 import CraftingHelper from './CraftingHelper.vue';
 import ChaosHelper from './ChaosHelper.vue';
 import TrialLive from './TrialLive.vue';
+import TrialProjection from './TrialProjection.vue';
+import { initialTrialLiveState, trialProjectionReady } from '../core/features/trial-projection';
 import AtlasCard from './AtlasCard.vue';
 import type { AtlasCard as AtlasModel } from '../core/features/atlas-guide';
 import { campaignGuide } from '../core/features/area-guide';
 import type { AreaGuideView } from '../shared/ipc';
 import FarmJournal from './FarmJournal.vue';
+import CampaignMap from './CampaignMap.vue';
 import PanelPin from './PanelPin.vue';
 import type { FarmView } from '../core/features/farm-journal';
 import UpdateNotice from './UpdateNotice.vue';
@@ -48,9 +54,10 @@ import { validPanelSize, type Lang, type Point, type Rect, type Size } from '../
 
 const i18n = new I18n({ ru: ru as Dictionary, en: en as Dictionary }, 'ru');
 const api = window.marketRitual;
-const captureProgress=ref<{kind?:'trial';phase:string;seconds?:number;error?:string}|null>(null);
+const captureProgress=ref<{kind?:'trial'|'campaign'|'chaos'|'temple';phase:string;seconds?:number;error?:string}|null>(null);
 let captureNoticeTimer:ReturnType<typeof setTimeout>|undefined;
 onBeforeUnmount(()=>clearTimeout(captureNoticeTimer));
+const overlayTheme = ref<'ornate' | 'simple'>('ornate');
 const windowOpacity = ref(90);
 const updateVisible = ref(false);
 const startupVisible = ref(false);
@@ -59,18 +66,22 @@ let announcedGamePid: number | undefined;
 const atlas = ref<AtlasModel | null>(null);
 const trialRooms = ref<import('../core/features/endgame').TrialRoom[]>([]);
 const trialOpen = ref(false);
-const utilityOpen = ref<'instilling'|'ritual'|'quick'|'history'|'gear'|'layouts'|'sales'|'stashSearch'|'expedition'|null>(null);
+const trialProjectionOpen = ref(false);
+const trialMapVisible = ref(false);
+let stopTrialMapVisibility: (()=>void) | undefined;
+watch([trialOpen,trialProjectionOpen],()=>{trialMapVisible.value=false;void api.watchTrialMap?.(trialOpen.value&&trialProjectionOpen.value);});
+onBeforeUnmount(()=>{stopTrialMapVisibility?.();void api.watchTrialMap?.(false);});
+const trialProjectionState = ref(initialTrialLiveState());
+const trialProjectionReadyNow = computed(() => trialProjectionReady(trialRooms.value, stage()));
+const utilityOpen = ref<'instilling'|'ritual'|'quick'|'history'|'gear'|'layouts'|'sales'|'stashSearch'|'expedition'|'temple'|null>(null);
 const inventorySeed=ref(''),craftSeed=ref(''),inventorySeedId=ref(0);
 const inventoryOpen = ref(false);
 const craftingOpen = ref(false);
+let mosaicCleanup:(()=>void)|undefined;
+onBeforeUnmount(()=>mosaicCleanup?.());
 let moduleShortcutCleanup: (() => void) | undefined;
 onBeforeUnmount(() => moduleShortcutCleanup?.());
-const craftingPinned = ref(false);
 const craftingEditing = ref(false);
-const craftingPosition = computed(() => place('crafting', { x: 40, y: 80 }));
-function craftingPointer(event: PointerEvent): void {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) craftingFocus(true);
-}
 function craftingFocus(focused: boolean) { craftingEditing.value = focused; void api.setMarketInputFocus(focused); }
 const chaosOpen = ref(false);
 const chaosPinned = ref(false);
@@ -89,6 +100,16 @@ function atlasInputFocus(focused: boolean): void {
 }
 const guide = ref<AreaGuideView | null>(null);
 const guideVisible = ref(false);
+let stopTempleProjection:(()=>void)|undefined;
+onBeforeUnmount(()=>stopTempleProjection?.());
+const templeProjection=ref<{plan:import('../core/features/temple').TemplePlan;candidate?:import('../core/features/temple').TempleRoomId}|null>(null);
+const campaignMapOpen = ref(false);
+const campaignMosaic=ref<import('../core/features/campaign-mosaic').CampaignMosaic|null>(null);
+const campaignMapPanel=ref<InstanceType<typeof CampaignMap>|null>(null);
+const campaignChoices=ref<{id:string;areaId:string;kind:'sample'|'layout'}[]>([]),campaignChoice=ref(''),campaignMapError=ref('');let campaignLoadEpoch=0;
+async function loadCampaignChoice(id:string){if(!api.readCampaignMap)return;const epoch=++campaignLoadEpoch;try{const mosaic=await api.readCampaignMap(id);if(epoch!==campaignLoadEpoch||!campaignMapOpen.value)return;campaignChoice.value=id;campaignMosaic.value=mosaic;campaignMapError.value='';await nextTick();campaignMapPanel.value?.showControls();}catch{if(epoch===campaignLoadEpoch)campaignMapError.value='campaignMap.loadError';}}
+async function openCampaignMap(){campaignMapOpen.value=true;activePanel.value='campaignMap';await nextTick();campaignMapPanel.value?.showControls();if(!api.listCampaignMaps)return;try{campaignChoices.value=await api.listCampaignMaps();if(campaignMosaic.value){const id=campaignMosaic.value.instanceKey.startsWith('import:')?'layout:'+campaignMosaic.value.instanceKey.slice(7):'sample:'+campaignMosaic.value.sourceSampleId;campaignChoice.value=campaignChoices.value.find(c=>c.id===id)?.id??campaignChoices.value.find(c=>c.areaId===campaignMosaic.value?.areaId)?.id??'';}if(!campaignMosaic.value){const choice=campaignChoices.value.find(c=>c.areaId===guide.value?.id)??campaignChoices.value[0];if(choice)await loadCampaignChoice(choice.id);}}catch{campaignMapError.value='campaignMap.loadError';}}
+function closeCampaignMap(){campaignLoadEpoch++;campaignMapOpen.value=false;void api.setInteractive(false);}
 const guidePin = ref<Point | null>(null);
 const guideEl = ref<HTMLElement | null>(null);
 const farmView = ref<FarmView | null>(null);
@@ -291,7 +312,7 @@ function applyTrade(next: TradeState): void {
   if (next.notify && !next.doNotDisturb) {
     offersPanelOpen.value = true;
     activePanel.value = 'offers';
-    if (next.sound.enabled) void playNotificationSound(next.sound.volume, next.sound.preset);
+    if (next.sound.enabled) void playNotificationSound(next.sound.volume, next.sound.preset,next.sound.custom);
   }
 }
 function hideOffers(): void {
@@ -551,7 +572,7 @@ function rememberCapturedOffer(next: PriceCheckView): void {
   if (itemTooltip) offerItemPreviews[offer.id] = itemTooltip;
 }
 
-watch(() => Boolean((updateVisible.value || startupVisible.value) && snapshot.value?.windowState.foreground || (guideVisible.value && guideEntry.value && snapshot.value?.windowState.foreground) || (farmView.value && !farmHidden.value && snapshot.value?.windowState.foreground) || (atlas.value && (snapshot.value?.windowState.foreground || atlasEditing.value)) || (craftingOpen.value && (snapshot.value?.windowState.foreground || craftingEditing.value)) || ((trialOpen.value || chaosOpen.value) && (snapshot.value?.windowState.foreground || atlasEditing.value)) || captureProgress.value || utilityOpen.value || inventoryOpen.value || favoritesOpen.value || stashFrame.value || marketOpen.value || price.value || card.value || (trade.value && offersPanelOpen.value) || snapshot.value?.windowState.showFrame || highlight.value),
+watch(() => Boolean((updateVisible.value || startupVisible.value) && snapshot.value?.windowState.foreground || (guideVisible.value && guideEntry.value && snapshot.value?.windowState.foreground) || (farmView.value && !farmHidden.value && snapshot.value?.windowState.foreground) || (atlas.value && (snapshot.value?.windowState.foreground || atlasEditing.value)) || (craftingOpen.value && (snapshot.value?.windowState.foreground || craftingEditing.value)) || ((trialOpen.value || chaosOpen.value) && (snapshot.value?.windowState.foreground || atlasEditing.value)) || (templeProjection.value && snapshot.value?.windowState.foreground) || (campaignMapOpen.value && snapshot.value?.windowState.foreground && !stashFrame.value?.editable) || captureProgress.value || utilityOpen.value || inventoryOpen.value || favoritesOpen.value || stashFrame.value || marketOpen.value || price.value || card.value || (trade.value && offersPanelOpen.value) || snapshot.value?.windowState.showFrame || highlight.value),
   visible => { void api.setContentVisible(visible); }, { immediate: true, flush: 'post' });
 onBeforeUnmount(() => { void api.setContentVisible(false); });
 
@@ -565,6 +586,8 @@ function priceStateText(view: PriceCheckView): string {
       return t('price.state.empty');
     case 'not-item':
       return t('price.state.notItem');
+    case 'quest-item':
+      return t('quest.item');
     case 'no-results':
       return t('price.state.noResults');
     case 'rate':
@@ -607,6 +630,7 @@ async function refreshSettings(): Promise<void> {
   const settings = await api.settings();
   chaosRules.value = settings.endgame?.chaosRules ?? '';
   riskCombinations.value=settings.endgame?.riskCombinations??[];
+  overlayTheme.value = settings.overlayTheme ?? 'ornate';
   windowOpacity.value = settings.windowOpacity ?? 90;
   i18n.setLang(settings.uiLanguage === 'auto' ? (navigator.language.startsWith('ru') ? 'ru' : 'en') : settings.uiLanguage);
   lang.value = i18n.language;
@@ -620,19 +644,21 @@ function applyWindowLayout(layout:import('../core/features/companion').WindowLay
     for(const key of Object.keys(panels))delete panels[key];Object.assign(panels,layout.panels);
     if(snapshot.value)snapshot.value.panels=structuredClone(layout.panels);
     for(const key of ['market','areaGuide','farmJournal'] as const){if(layout.panels[key]?.size)resizedPanels[key]={...layout.panels[key]!.size!};}
-    craftingPinned.value=!!layout.pins.crafting;chaosPinned.value=!!layout.pins.chaos;trialPinned.value=!!layout.pins.trial;atlasPinned.value=!!layout.pins.atlas;offersPinned.value=!!layout.pins.offers;
+    chaosPinned.value=!!layout.pins.chaos;trialPinned.value=!!layout.pins.trial;atlasPinned.value=!!layout.pins.atlas;offersPinned.value=!!layout.pins.offers;
     guidePin.value=layout.pins.areaGuide?layout.panels.areaGuide??null:null;farmPin.value=layout.pins.farmJournal?layout.panels.farmJournal??null:null;
 
 }
 function layoutSize(name:string){const s=activeLayout.value?.panels[name]?.size;return s?{width:s.width+'px',height:s.height+'px'}:{};}
-watch([craftingPinned,chaosPinned,trialPinned,atlasPinned,offersPinned,guidePin,farmPin],()=>{Object.assign(livePins,{crafting:craftingPinned.value,chaos:chaosPinned.value,trial:trialPinned.value,atlas:atlasPinned.value,offers:offersPinned.value,areaGuide:!!guidePin.value,farmJournal:!!farmPin.value});},{immediate:true});
+watch([chaosPinned,trialPinned,atlasPinned,offersPinned,guidePin,farmPin],()=>{Object.assign(livePins,{chaos:chaosPinned.value,trial:trialPinned.value,atlas:atlasPinned.value,offers:offersPinned.value,areaGuide:!!guidePin.value,farmJournal:!!farmPin.value});},{immediate:true});
 onMounted(async () => {
   const stopModuleShortcuts = api.onModuleShortcut?.(action => {
+    if (action === 'campaignMap') openCampaignMap();
     if (action === 'trade') { offersPanelOpen.value = true; activePanel.value = 'offers'; }
     if (action === 'farm') farmHidden.value = false;
-    if (action === 'crafting') craftingOpen.value = true;
+    if (action === 'crafting') {craftingOpen.value = true;activePanel.value='crafting';}
     if (action === 'inventory') {inventoryOpen.value=true;activePanel.value='inventory';}
-    if (action === 'instilling' || action === 'ritual' || action === 'quick' || action === 'history' || action === 'gear' || action === 'layouts' || action === 'sales' || action === 'stashSearch' || action === 'expedition') {utilityOpen.value=action==='quick'&&utilityOpen.value==='quick'?null:action;activePanel.value=action;}
+    if(action==='temple')templeProjection.value=null;
+    if (action === 'instilling' || action === 'ritual' || action === 'quick' || action === 'history' || action === 'gear' || action === 'layouts' || action === 'sales' || action === 'stashSearch' || action === 'expedition' || action === 'temple') {utilityOpen.value=action==='quick'&&utilityOpen.value==='quick'?null:action;activePanel.value=action;}
     if (action === 'chaos') chaosOpen.value = true;
     if (action === 'trial') trialOpen.value = true;
     if (action === 'favorites') favoritesOpen.value = true;
@@ -660,12 +686,15 @@ onMounted(async () => {
   api.onLayout?.(applyWindowLayout);
   void api.companion?.().then(data=>{const layout=data.layouts.find(l=>l.id===data.activeLayout);if(layout)applyWindowLayout(layout);}).catch(()=>{});
 
+  stopTempleProjection=api.onTempleProjection?.(value=>{templeProjection.value=value;activePanel.value='templeProjection';});
   api.onUtility?.(name => { if(name === 'inventory') { inventoryOpen.value = true; activePanel.value = 'inventory'; } else { utilityOpen.value=name; activePanel.value=name; } });
-  api.onCrafting?.(() => { craftingOpen.value = true; });
+  api.onCrafting?.(() => { craftingOpen.value = true;activePanel.value='crafting'; });
   api.onChaos?.(() => { chaosOpen.value = true; });
-  api.onTrialPlan?.(rooms => { trialRooms.value = rooms; trialOpen.value = true; activePanel.value='trial'; });
+  api.onTrialPlan?.(rooms => { trialProjectionOpen.value = false; trialProjectionState.value = initialTrialLiveState(); trialRooms.value = rooms; trialOpen.value = true; activePanel.value='trial'; });
+  stopTrialMapVisibility=api.onTrialMapVisibility?.(visible=>{trialMapVisible.value=visible;});
   api.onAtlasCard?.(card => { atlas.value = card; });
-  api.onAreaGuide?.(showGuide);
+  api.onAreaGuide?.(view=>{if(view&&campaignMosaic.value&&campaignMosaic.value.areaId!==view.id){campaignMosaic.value=null;campaignMapOpen.value=false;}showGuide(view);});
+  const stopMosaic=api.onCampaignMosaic?.(value=>{campaignMosaic.value=value;if(value){campaignMapOpen.value=true;activePanel.value='campaignMap';}else campaignMapOpen.value=false;});if(stopMosaic)mosaicCleanup=stopMosaic;
   api.onGameWindowUpdate((state) => {
     if (snapshot.value) {
       snapshot.value.windowState = state;
@@ -712,17 +741,13 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="stage" :style="{ '--window-opacity': windowOpacity / 100 }" @pointerdown.capture="activateOverlayPanel" @focusin="activateOverlayPanel">
-    <section v-if="captureProgress" class="card floating ornate-panel capture-notice" role="status"><span>{{captureProgress.kind==='trial'?t('endgame.scan.progress.'+captureProgress.phase,{seconds:captureProgress.seconds??0}):captureProgress.phase==='countdown'?t('tools.captureCountdown',{seconds:captureProgress.seconds??0}):captureProgress.phase==='error'?t('price.capture.'+captureProgress.error):t('capture.'+captureProgress.phase)}}</span><button v-if="['countdown','reading'].includes(captureProgress.phase)" @click="api.cancelToolCapture?.()">{{t('capture.cancel')}}</button><button v-else @click="captureProgress=null">×</button></section>
-    <UtilityWindow v-if="utilityOpen" :key="utilityOpen" :name="utilityOpen" :title="t(utilityOpen+'.title')" :t="t" :position="snapshot?.panels[utilityOpen]" :data-overlay-panel="utilityOpen" :data-overlay-active="activePanel === utilityOpen || undefined" @close="utilityOpen = null; api.setInteractive(false)"><InstillingSession v-if="utilityOpen === 'instilling'" :t="t" :language="lang"/><RitualHelper v-else-if="utilityOpen === 'ritual'" :t="t" :language="lang"/><QuickMenu v-else-if="utilityOpen === 'quick'" :t="t" @close="utilityOpen=null"/><ItemHistory v-else-if="utilityOpen === 'history'" :t="t" :language="lang"/><GearPlanner v-else-if="utilityOpen === 'gear'" :t="t" :language="lang" @search="showMarket();utilityOpen=null"/><LayoutEditor v-else-if="utilityOpen === 'layouts'" :t="t"/><StashSearchBuilder v-else-if="utilityOpen === 'stashSearch'" :t="t" :language="lang"/><ExpeditionHelper v-else-if="utilityOpen === 'expedition'" :t="t" :language="lang"/><SalesLedger v-else :t="t" :language="lang"/></UtilityWindow>
+  <div class="stage" :data-overlay-theme="overlayTheme" :style="{ '--window-opacity': windowOpacity / 100 }" @pointerdown.capture="activateOverlayPanel" @focusin="activateOverlayPanel">
+    <TempleProjection :data-overlay-active="activePanel==='templeProjection'||undefined" v-if="templeProjection" v-show="snapshot?.windowState.foreground && !stashFrame?.editable" :plan="templeProjection.plan" :candidate="templeProjection.candidate" :language="lang" :t="t" :viewport="stage()" :position="snapshot?.panels.templeProjection" @close="templeProjection=null;api.setInteractive(false)"/>
+    <CampaignMap v-if="campaignMapOpen" :mosaic="campaignMosaic??undefined" :choices="campaignChoices" :selected-choice="campaignChoice" :error="campaignMapError" @choose="loadCampaignChoice" ref="campaignMapPanel" v-show="snapshot?.windowState.foreground && !stashFrame?.editable" :area="guide?.id" :language="guideLanguage" :viewport="stage()" :position="snapshot?.panels.campaignMap" :t="guideLabel" data-overlay-panel="campaignMap" :data-overlay-active="activePanel === 'campaignMap' || undefined" @close="closeCampaignMap" />
+    <section v-if="captureProgress" class="card floating ornate-panel capture-notice" role="status"><span>{{t(captureProgressKey(captureProgress),{seconds:captureProgress.seconds??0})}}</span><button v-if="['countdown','reading'].includes(captureProgress.phase)" @click="api.cancelToolCapture?.()">{{t('capture.cancel')}}</button><button v-else @click="captureProgress=null">×</button></section>
+    <UtilityWindow v-if="utilityOpen" v-show="utilityOpen!=='temple'||!templeProjection" :key="utilityOpen" :name="utilityOpen" :title="t(utilityOpen+'.title')" :t="t" :position="snapshot?.panels[utilityOpen]" :data-overlay-panel="utilityOpen" :data-overlay-active="activePanel === utilityOpen || undefined" @close="utilityOpen = null; api.setInteractive(false)"><InstillingSession v-if="utilityOpen === 'instilling'" :t="t" :language="lang"/><RitualHelper v-else-if="utilityOpen === 'ritual'" :t="t" :language="lang"/><QuickMenu v-else-if="utilityOpen === 'quick'" :t="t" @close="utilityOpen=null"/><ItemHistory v-else-if="utilityOpen === 'history'" :t="t" :language="lang"/><GearPlanner v-else-if="utilityOpen === 'gear'" :t="t" :language="lang" @search="showMarket();utilityOpen=null"/><LayoutEditor v-else-if="utilityOpen === 'layouts'" :t="t"/><StashSearchBuilder v-else-if="utilityOpen === 'stashSearch'" :t="t" :language="lang"/><ExpeditionHelper v-else-if="utilityOpen === 'expedition'" :t="t" :language="lang"/><TemplePlanner v-else-if="utilityOpen === 'temple'" :t="t" :language="lang"/><SalesLedger v-else :t="t" :language="lang"/></UtilityWindow>
     <InventoryComparison v-if="inventoryOpen" :initial-text="inventorySeed" :seed-id="inventorySeedId" :t="t" :language="lang" :position="panels.inventory ?? snapshot?.panels.inventory" data-overlay-panel="inventory" :data-overlay-active="activePanel === 'inventory' || undefined" @resize="panels.inventory=$event;api.setPanelPosition('inventory',$event.x,$event.y,$event.size)" @move="panels.inventory={...(panels.inventory??snapshot?.panels.inventory),...$event};api.setPanelPosition('inventory',$event.x,$event.y)" @close="inventoryOpen = false; api.setInteractive(false)" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)" />
-    <section v-if="craftingOpen" v-show="snapshot?.windowState.foreground || craftingEditing" class="card floating ornate-panel trial-overlay chaos-overlay crafting-overlay" :style="{ left: craftingPosition.x + 'px', top: craftingPosition.y + 'px', ...layoutSize('crafting') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)"
-      @pointerdown.capture="craftingPointer" @focusout="craftingFocus(false)">
-      <header :class="{ drag: !craftingPinned }" @pointerdown="!craftingPinned && $event.button === 0 && startDrag($event, 'crafting', craftingPosition)">
-        <strong>{{ t('tools.craft') }}</strong><PanelPin :pinned="craftingPinned" :label="t(craftingPinned ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="craftingPinned = !craftingPinned" />
-        <button @pointerdown.stop @click="craftingFocus(false); craftingOpen = false; api.setInteractive(false)">×</button>
-      </header><CraftingHelper :t="t" :initial-text="craftSeed" @capture="craftingFocus(false)" />
-    </section>
+    <UtilityWindow v-if="craftingOpen" v-show="snapshot?.windowState.foreground || craftingEditing" name="crafting" class="crafting-window" :title="t('tools.craft')" :t="t" :position="snapshot?.panels.crafting" data-overlay-panel="crafting" :data-overlay-active="activePanel==='crafting'||undefined" @focusin="craftingFocus(true)" @focusout="craftingFocus(!!$event.relatedTarget&&($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node))" @close="craftingFocus(false);craftingOpen=false;api.setInteractive(false)"><CraftingHelper :t="t" :initial-text="craftSeed" @capture="craftingFocus(false)"/></UtilityWindow>
     <section v-if="chaosOpen" v-show="snapshot?.windowState.foreground || atlasEditing" class="card floating ornate-panel trial-overlay chaos-overlay" :style="{ left: chaosPosition.x + 'px', top: chaosPosition.y + 'px', ...layoutSize('chaos') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
       <header :class="{ drag: !chaosPinned }" @pointerdown="!chaosPinned && $event.button === 0 && startDrag($event, 'chaos', chaosPosition)">
         <strong>{{ guideLabel('chaos.title') }}</strong>
@@ -731,13 +756,14 @@ onMounted(async () => {
       </header>
       <ChaosHelper :combinations="riskCombinations" :rules="chaosRules" :language-index="guideTextIndex" :t="guideLabel" @input-focus="atlasInputFocus" />
     </section>
+    <TrialProjection v-if="trialOpen && trialProjectionOpen && trialProjectionReadyNow && trialMapVisible" v-show="snapshot?.windowState.foreground && !stashFrame?.editable" :rooms="trialRooms" :state="trialProjectionState" :viewport="stage()"/>
     <section v-if="trialOpen" v-show="snapshot?.windowState.foreground" class="card floating ornate-panel trial-overlay" data-overlay-panel="trial" :data-overlay-active="activePanel==='trial'||undefined" :style="{ left: trialPosition.x + 'px', top: trialPosition.y + 'px', ...layoutSize('trial') }" @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
       <header :class="{ drag: !trialPinned }" @pointerdown="!trialPinned && $event.button === 0 && startDrag($event, 'trial', trialPosition)">
         <strong>{{ guideLabel('endgame.trial.title') }}</strong>
         <PanelPin :pinned="trialPinned" :label="guideLabel(trialPinned ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="trialPinned = !trialPinned" />
         <button @pointerdown.stop @click="trialOpen = false; api.setInteractive(false)">×</button>
       </header>
-      <TrialLive :rooms="trialRooms" :language="guideLanguage" :t="guideLabel" />
+      <TrialLive :rooms="trialRooms" :language="guideLanguage" :t="guideLabel" :projection-ready="trialProjectionReadyNow" :projection-enabled="trialProjectionOpen" @projection="trialProjectionOpen=!trialProjectionOpen" @state="trialProjectionState=$event"/>
     </section>
     <section v-if="atlas" v-show="(snapshot?.windowState.foreground || atlasEditing) && !stashFrame?.editable" class="card floating ornate-panel atlas-panel" :style="{ left: atlasPosition.x + 'px', top: atlasPosition.y + 'px', right: 'auto' }"
       @mouseenter="api.setInteractive(true)" @mouseleave="api.setInteractive(false)">
@@ -747,6 +773,7 @@ onMounted(async () => {
     <section v-if="guideEntry" v-show="guideVisible && snapshot?.windowState.foreground && !stashFrame?.editable" ref="guideEl" class="card floating ornate-panel campaign-panel area-guide" data-overlay-panel="guide" :data-overlay-active="activePanel === 'guide' || undefined" :style="resizableStyle('areaGuide', guidePosition, (guide?.settings.opacity ?? 90) / 100)" @mouseenter="api.setInteractive(true); pauseGuideTimer()" @mouseleave="api.setInteractive(false); restartGuideTimer()">
       <header :class="{ drag: !guidePin }" @pointerdown="!guidePin && $event.button === 0 && startDrag($event, 'areaGuide', guidePosition)">
         <strong>{{ guideEntry.title[guideTextIndex] }}</strong>
+        <button type="button" @pointerdown.stop @click="openCampaignMap">{{guideLabel('campaignMap.open')}}</button>
         <PanelPin :pinned="!!guidePin" :label="guideLabel(guidePin ? 'areaGuide.unpin' : 'areaGuide.pin')" @toggle="toggleGuidePin" />
         <button type="button" :aria-label="guideLabel('areaGuide.close')" @pointerdown.stop @click="guideVisible = false; api.setInteractive(false)">×</button>
       </header>
@@ -815,7 +842,7 @@ onMounted(async () => {
         <button class="close" @pointerdown.stop @click="closePrice">×</button>
       </div>
       <PriceFilters v-if="price.checkId && !price.marketSearch" :key="price.checkId + ':' + (price.searchVersion ?? price.ranAt)" :view="price" :language="lang" :t="t" @searching="refiningPrice = $event" @favorites="favoritesOpen = true" @tools-changed="browsePrice({})" />
-      <ItemToolActions v-if="price.sourceText && !price.marketSearch" :text="price.sourceText" :t="t" />
+      <ItemToolActions v-if="price.sourceText && !price.marketSearch && price.state !== 'quest-item'" :text="price.sourceText" :t="t" />
       <div v-if="price.marketSearch" class="market-results-header">
         <h2>{{ t('marketSearch.results') }}</h2>
         <span v-if="price.marketImported" class="muted">{{ t('marketSearch.imported') }}</span>
@@ -827,11 +854,11 @@ onMounted(async () => {
       </div>
       <p v-if="price.searchVersion && !refiningPrice && (price.state === 'ok' || price.state === 'no-results')" class="status price-search-receipt" aria-live="polite">{{ t('price.filters.receipt', { version: price.searchVersion, count: price.appliedStats ?? 0 }) }}<template v-if="price.totalMatches !== undefined && price.totalMatches !== null"> · {{ t('price.filters.total', { count: price.totalMatches }) }}</template></p>
       <p v-if="refiningPrice" class="status" role="status">{{ t('price.filters.searching') }}</p>
-      <p v-else-if="price.state !== 'ok'" class="status warn">{{ priceStateText(price) }}</p>
-      <template v-else>
+      <p v-else-if="price.state !== 'ok' && price.state !== 'quest-item'" class="status warn">{{ priceStateText(price) }}</p>
+      <template v-else-if="price.state === 'ok'">
         <p v-if="!price.sourceItem && price.item?.baseType" class="value">{{ price.item.baseType }}<template v-if="price.item.rarity && !price.marketSearch"> · {{ price.item.rarity }}</template></p>
         <p v-if="price.appliedStats" class="status">{{ t('price.filters.applied', { count: price.appliedStats }) }}</p>
-        <p v-for="summary in price.summaries" :key="summary.currency" class="value">
+        <p v-for="summary in price.summaries" :key="summary.currency" class="price-summary-line">
           {{ t('price.stats', { count: summary.stats.count, median: summary.stats.median ?? '—', min: summary.stats.min ?? '—' }) }}
           <CurrencyIcon :currency="summary.currency" :language="lang" />
         </p>

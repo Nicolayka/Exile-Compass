@@ -3,6 +3,7 @@ type Progress={kind:'trial';phase:'countdown'|'reading'|'done'|'error'|'cancelle
 export async function trialCaptureSession(ports:{
  hideSettings:()=>()=>void;showOverlay:(visible:boolean)=>void;progress:(state:Progress)=>void;
  authorized:()=>boolean;capture:()=>Promise<string>;delay?:(ms:number)=>Promise<void>;
+ onError?:(error:unknown)=>void;
 }):Promise<string|null>{
  const delay=ports.delay??(ms=>new Promise(resolve=>setTimeout(resolve,ms)));
  const restore=ports.hideSettings();
@@ -19,6 +20,6 @@ export async function trialCaptureSession(ports:{
   const image=await ports.capture();
   if(!ports.authorized()){ports.progress({kind:'trial',phase:'cancelled'});return ''; }
   ports.progress({kind:'trial',phase:'done'});return image;
- }catch{ports.progress({kind:'trial',phase:'error'});return null;}
+ }catch(error){ports.onError?.(error);ports.progress({kind:'trial',phase:'error'});return null;}
  finally{ports.showOverlay(true);restore();}
 }

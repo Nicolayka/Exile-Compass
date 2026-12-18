@@ -2,6 +2,7 @@ import { it, expect } from 'vitest';
 import en from '../../../data/item-bases.en.json';
 import ru from '../../../data/item-bases.ru.json';
 import names from '../../../data/filter-base-names.json';
+import {currentFilterBase} from '../../../src/core/features/filter-compatibility';
 import { capturedFilterCandidates, capturedFilterType } from '../../../src/core/features/loot-filter-hidden-types';
 const text=(name:string,language:'ru'|'en')=>language==='ru'
  ? `Класс предмета: Предметы\nРедкость: Обычный\n${name}\n--------\nУровень предмета: 50`
@@ -23,10 +24,10 @@ it('uses only catalog-backed translations and requires a choice for ambiguous Ru
  for(const entry of names.entries){
   if(!english.has(entry.en)||!russian.has(entry.ru.trim()))invalid.push(JSON.stringify(entry));
   const sample=text(entry.ru,'ru'),candidates=capturedFilterCandidates(sample);
-  if(!candidates.includes(entry.en))invalid.push(entry.ru);
+  if(!candidates.includes(currentFilterBase(entry.en)))invalid.push(entry.ru);
   if(candidates.length>1){
    expect(capturedFilterType(sample)).toBeNull();
-   expect(capturedFilterType(sample,entry.en)?.base).toBe(entry.en);
+   expect(capturedFilterType(sample,currentFilterBase(entry.en))?.base).toBe(currentFilterBase(entry.en));
   }
  }
  expect(invalid).toEqual([]);

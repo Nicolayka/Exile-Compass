@@ -194,7 +194,15 @@ function setDirection() {
 
 function applyScan() {
   stopLinkDrag();
-  emit('apply', floorPlan(nodes.value));
+  const frame = pixels.value;
+  if (!frame) return;
+  const area = captureArea.value;
+  emit('apply', floorPlan(nodes.value).map(room => ({ ...room, projection: {
+    x: (area?.left ?? 0) + room.position!.x / frame.width * (area?.width ?? 1),
+    y: (area?.top ?? 0) + room.position!.y / frame.height * (area?.height ?? 1),
+    aspect: area?.aspect ?? frame.width / frame.height,
+    radius: (nodes.value.find(node => node.id === room.id)?.radius ?? 19) / frame.width * (area?.width ?? 1),
+  } })));
   // Keep the captured map and room numbers available for checking the imported plan.
   status.value = 'endgame.scan.applied';
 }

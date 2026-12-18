@@ -1,4 +1,5 @@
 import {minimapIconCommand,validMinimapIcon,type MinimapSetting} from './filter-minimap-icon';
+import {currentFilterBase,filterBaseRenames} from './filter-compatibility';
 import {unidentifiedTierConditions,validUnidentifiedTier} from './filter-unidentified-tier';
 import {rarityCondition,selectedRarities,validRarities,type FilterRarity} from './filter-rarity';
 import {filterFacts} from './filter-explain';
@@ -11,8 +12,9 @@ const rarities=['','Normal','Magic','Rare','Unique'];
 const key=(entry:HiddenItemType)=>JSON.stringify([entry.group??entry.base,selectedRarities(entry),!!entry.show,entry.minLevel??null,entry.maxLevel??null,entry.unidentifiedTier??null]);
 const normalizedBase=(value:string)=>value.trim().replace(/\s+/gu,' ').toLocaleLowerCase();
 const translatedBases=new Map<string,string[]>();
-for(const entry of names.entries){const key=normalizedBase(entry.ru);translatedBases.set(key,[...new Set([...(translatedBases.get(key)??[]),entry.en])]);}
-const englishBases=new Map(bundledCatalog('en').types.map(type=>[normalizedBase(type),type.trim()]));
+for(const entry of names.entries){const key=normalizedBase(entry.ru);translatedBases.set(key,[...new Set([...(translatedBases.get(key)??[]),currentFilterBase(entry.en)])]);}
+const englishBases=new Map(bundledCatalog('en').types.flatMap(type=>[[normalizedBase(type),currentFilterBase(type.trim())],[normalizedBase(currentFilterBase(type)),currentFilterBase(type.trim())]]));
+for(const [old,current] of Object.entries(filterBaseRenames))englishBases.set(normalizedBase(old),current);
 export function capturedFilterCandidates(text:string):string[] {
  if(text.length>24000||!/^(?:Item Class|Класс предмета)\s*:/mu.test(text)||!/^(?:Rarity|Редкость)\s*:/mu.test(text))return [];
  const item=parseItemString(text),base=normalizedBase(item.baseType);

@@ -50,6 +50,8 @@ export class CampaignRewardHistory {
     this.rewardsByCharacter.set(grant.character, rewards);
   }
 
+  currentCharacter(pid:number):string|undefined { return this.pid===pid?this.character:undefined; }
+
   received(pid: number, id: string): boolean {
     return this.pid === pid && !!this.character && this.rewardsByCharacter.get(this.character)?.has(id) === true;
   }

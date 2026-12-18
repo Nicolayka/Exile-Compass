@@ -1,4 +1,5 @@
 import {copiedUnidentifiedTier} from './filter-unidentified-tier';
+import {currentFilterBase} from './filter-compatibility';
 import { scanFilterBlocks } from './loot-filter-document';
 import { parseItemString, normalizeRarity } from './price-check/item-parser';
 import names from '../../../data/filter-base-names.json';
@@ -34,6 +35,7 @@ export function filterFacts(text:string):FilterFacts {
  if(item.stackSize?.current!=null)facts.StackSize=item.stackSize.current;
  for(const property of item.properties){const key=({Quality:'Quality','Качество':'Quality',Sockets:'Sockets','Гнёзда':'Sockets','Waystone Tier':'WaystoneTier','Уровень путевого камня':'WaystoneTier'} as Record<string,string>)[property.label];const value=/^\+?(\d+)(?:%|$)/u.exec(property.value);if(key&&value)facts[key]=Number(value[1]);}
  if(!base && item.locale!=='en')delete facts.BaseType;else if(base)facts.BaseType=base;
+ if(typeof facts.BaseType==='string')facts.BaseType=currentFilterBase(facts.BaseType);
  if(!itemClass || /^(Shields|Щиты)$/u.test(item.itemClass))delete facts.Class;
  return facts;
 }

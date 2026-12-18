@@ -18,3 +18,18 @@ export function itemSourceKinds(raw: string): Map<number, ItemSourceKind> {
   });
   return result;
 }
+
+/** Presentation-only metadata: retain the original line for parsing and search. */
+export function corruptionUpgradeHeader(text:string):{title:string;tags:string[]}|undefined {
+ const match=/^\{\s*(Улучшение от осквернения|Corruption Upgrade|Corruption (?:Implicit )?Modifier|Corrupted Implicit Modifier)\s*(?:[—–-]\s*(.*?))?\s*\}$/iu.exec(text.trim());
+ if(!match)return undefined;
+ return{title:match[1]!.trim(),tags:(match[2]??'').split(',').map(tag=>tag.trim()).filter(Boolean)};
+}
+
+/** Other advanced-copy headers describe a modifier and its flags, not another stat. */
+export function itemMetadataHeader(text:string):{title:string;tags:string[]}|undefined{
+ if(itemSourceHeader(text))return undefined;
+ const match=/^\{\s*([^{}]+?)\s*\}$/u.exec(text.trim());if(!match)return undefined;
+ const parts=match[1]!.split(/\s+[—–]\s+/u);
+ return {title:parts.shift()!.trim(),tags:parts.flatMap(part=>part.split(',').map(s=>s.trim())).filter(Boolean)};
+}

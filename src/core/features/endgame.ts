@@ -9,7 +9,7 @@ import type { ParsedItem } from './price-check/item-parser';
 
 import { validFloorCalibration, type FloorCalibration } from './trial-scan';
 
-export type TrialRoom = { id: number; from: string; name: string; risk: number; reward: number; blocked: boolean; typeId?: string; effects?: string[]; position?: {x:number;y:number} };
+export type TrialRoom = { id: number; from: string; name: string; risk: number; reward: number; blocked: boolean; typeId?: string; effects?: string[]; position?: {x:number;y:number}; projection?: {x:number;y:number;aspect:number;radius?:number} };
 export type EndgameSettings = { trialAutoOpen?:boolean; trialCaptureArea?:TrialCaptureArea; relicBoard?:RelicBoard; riskCombinations?: RiskCombination[]; waystoneRules: string; trialRooms: TrialRoom[]; trialCalibration?: FloorCalibration; relics?: SavedRelic[]; atlasEnabled?: boolean; relicSets?: RelicSet[]; chaosRules?: string; instillingOwned?: Record<string,number> };
 
 export const defaultEndgame = (): EndgameSettings => ({ waystoneRules: '', trialRooms: [] });
@@ -34,6 +34,8 @@ export function validEndgame(value: unknown): value is EndgameSettings {
   if ((value as EndgameSettings).instillingOwned !== undefined && !validEmotionInventory((value as EndgameSettings).instillingOwned)) return false;
   const ids = new Set<number>();
   for (const room of trialRooms) {
+    if (room?.projection !== undefined && (!room.projection || ![room.projection.x, room.projection.y, room.projection.aspect].every(Number.isFinite) || room.projection.x < 0 || room.projection.x > 1 || room.projection.y < 0 || room.projection.y > 1 || room.projection.aspect < .3 || room.projection.aspect > 6)) return false;
+    if (room?.projection?.radius !== undefined && (!Number.isFinite(room.projection.radius) || room.projection.radius <= 0 || room.projection.radius > .25)) return false;
     if(room?.position!==undefined&&(!room.position||![room.position.x,room.position.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1200)))return false;
     if (room?.effects !== undefined && !validSekhemaSelection(room.effects)) return false;
     if (room?.typeId !== undefined && (typeof room.typeId !== 'string' || !/^room:[a-z0-9-]{1,90}$/.test(room.typeId))) return false;

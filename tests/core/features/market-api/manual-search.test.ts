@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { prepareMarketSearch, searchMarketCatalog } from '../../../../src/core/features/market-api/manual-search';
+import { prepareMarketSearch, searchMarketCatalog,marketCategories } from '../../../../src/core/features/market-api/manual-search';
+import officialCategories from '../../../fixtures/poe2-category-options.json';
 import { runPriceCheck } from '../../../../src/core/features/price-check/price-check';
 import { importedMarketFields, parseMarketLink, marketQueryBody } from '../../../../src/core/features/market-api/import-search';
 import type { SearchBody } from '../../../../src/core/features/market-api/types';
@@ -14,6 +15,12 @@ const draft = { locale: 'ru' as const, baseType: 'Гремящий скипет�
   { id: 'property.es', min: 40 },
   { id: 'implicit.stat_100' },
 ] };
+
+it('contains the complete official category snapshot in server order with labels for both languages',()=>{
+ expect(marketCategories.map(e=>e.id)).toEqual(officialCategories.ids);
+ expect(new Set(marketCategories.map(e=>e.id)).size).toBe(67);
+ for(const entry of marketCategories){expect(entry.en.trim()).not.toBe('');expect(entry.ru.trim()).not.toBe('');}
+});
 
 it('runs a trade search without clipboard input with selected properties and modifiers', async () => {
   const { item, filters } = prepareMarketSearch(draft, bases, stats);

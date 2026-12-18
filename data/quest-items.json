@@ -1,0 +1,4174 @@
+{
+  "checkedOn": "2026-12-18",
+  "gamePatch": "1.0.0c",
+  "usageSources": [
+    "https://www.poe2wiki.net/wiki/Count_Lachlann%27s_Ring",
+    "https://poe2db.tw/us/Act_1",
+    "https://www.poe2wiki.net/wiki/Sacrificial_Heart",
+    "https://www.poe2wiki.net/wiki/Cauldron_Keeper",
+    "https://hiddenstat.gg/poe2/ru/items/knights-sword",
+    "https://poe2db.tw/us/Quest",
+    "https://tabletopcore.io/poe2/latest/questflags/index.html",
+    "https://pathofexile2.com/community/post/683/comment/1831",
+    "https://poe2db.tw/us/Instance_Local_Items"
+  ],
+  "entries": [
+    {
+      "names": [
+        "Книга умений Атласа",
+        "Atlas Book of Skill"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookElder",
+      "source": "https://poe2db.tw/us/Atlas_Book_of_Skill"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний I",
+        "Crystalline Core of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric1",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний II",
+        "Crystalline Core of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric2",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний IV",
+        "Crystalline Core of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric4",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний V",
+        "Crystalline Core of Knowledge V"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric5",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_V"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний III",
+        "Crystalline Core of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric6",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний VII",
+        "Crystalline Core of Knowledge VII"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric7",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_VII"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний VIII",
+        "Crystalline Core of Knowledge VIII"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric8",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_VIII"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний X",
+        "Crystalline Core of Knowledge X"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric10",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_X"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний XI",
+        "Crystalline Core of Knowledge XI"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric11",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_XI"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний XIII",
+        "Crystalline Core of Knowledge XIII"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric13",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_XIII"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний XIV",
+        "Crystalline Core of Knowledge XIV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric14",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_XIV"
+    },
+    {
+      "names": [
+        "Кристальная сфера знаний VI",
+        "Crystalline Core of Knowledge VI"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric15",
+      "source": "https://poe2db.tw/us/Crystalline_Core_of_Knowledge_VI"
+    },
+    {
+      "names": [
+        "Книга уникальных знаний I",
+        "Book of Unique Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps1",
+      "source": "https://poe2db.tw/us/Book_of_Unique_Knowledge_I"
+    },
+    {
+      "names": [
+        "Книга уникальных знаний II",
+        "Book of Unique Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps2",
+      "source": "https://poe2db.tw/us/Book_of_Unique_Knowledge_II"
+    },
+    {
+      "names": [
+        "Книга уникальных знаний III",
+        "Book of Unique Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps3",
+      "source": "https://poe2db.tw/us/Book_of_Unique_Knowledge_III"
+    },
+    {
+      "names": [
+        "Книга уникальных знаний IV",
+        "Book of Unique Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps4",
+      "source": "https://poe2db.tw/us/Book_of_Unique_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Книга уникальных знаний V",
+        "Book of Unique Knowledge V"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps5",
+      "source": "https://poe2db.tw/us/Book_of_Unique_Knowledge_V"
+    },
+    {
+      "names": [
+        "Потусторонняя книга знаний I",
+        "Otherworldly Book of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach1",
+      "source": "https://poe2db.tw/us/Otherworldly_Book_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Потусторонняя книга знаний II",
+        "Otherworldly Book of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach2",
+      "source": "https://poe2db.tw/us/Otherworldly_Book_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Потусторонняя книга знаний III",
+        "Otherworldly Book of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach3",
+      "source": "https://poe2db.tw/us/Otherworldly_Book_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Потусторонняя книга знаний IV",
+        "Otherworldly Book of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach4",
+      "source": "https://poe2db.tw/us/Otherworldly_Book_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Ритуальная книга знаний I",
+        "Ritualistic Book of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual1",
+      "source": "https://poe2db.tw/us/Ritualistic_Book_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Ритуальная книга знаний II",
+        "Ritualistic Book of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual2",
+      "source": "https://poe2db.tw/us/Ritualistic_Book_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Ритуальная книга знаний III",
+        "Ritualistic Book of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual3",
+      "source": "https://poe2db.tw/us/Ritualistic_Book_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Ритуальная книга знаний IV",
+        "Ritualistic Book of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual4",
+      "source": "https://poe2db.tw/us/Ritualistic_Book_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Руническая книга знаний I",
+        "Runic Book of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition1",
+      "source": "https://poe2db.tw/us/Runic_Book_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Руническая книга знаний II",
+        "Runic Book of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition2",
+      "source": "https://poe2db.tw/us/Runic_Book_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Руническая книга знаний III",
+        "Runic Book of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition3",
+      "source": "https://poe2db.tw/us/Runic_Book_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Руническая книга знаний IV",
+        "Runic Book of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition4",
+      "source": "https://poe2db.tw/us/Runic_Book_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Беспорядочная книга знаний I",
+        "Deranging Book of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium1",
+      "source": "https://poe2db.tw/us/Deranging_Book_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Беспорядочная книга знаний II",
+        "Deranging Book of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium2",
+      "source": "https://poe2db.tw/us/Deranging_Book_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Беспорядочная книга знаний III",
+        "Deranging Book of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium3",
+      "source": "https://poe2db.tw/us/Deranging_Book_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Беспорядочная книга знаний IV",
+        "Deranging Book of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium4",
+      "source": "https://poe2db.tw/us/Deranging_Book_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Бессветная книга знаний I",
+        "Lightless Book of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss1",
+      "source": "https://poe2db.tw/us/Lightless_Book_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Бессветная книга знаний II",
+        "Lightless Book of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss2",
+      "source": "https://poe2db.tw/us/Lightless_Book_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Бессветная книга знаний III",
+        "Lightless Book of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss3",
+      "source": "https://poe2db.tw/us/Lightless_Book_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Бессветная книга знаний IV",
+        "Lightless Book of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss4",
+      "source": "https://poe2db.tw/us/Lightless_Book_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Победоносная книга знаний I",
+        "Vanquisher's Book of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss1",
+      "source": "https://poe2db.tw/us/Vanquishers_Book_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Победоносная книга знаний II",
+        "Vanquisher's Book of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss2",
+      "source": "https://poe2db.tw/us/Vanquishers_Book_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Победоносная книга знаний III",
+        "Vanquisher's Book of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss3",
+      "source": "https://poe2db.tw/us/Vanquishers_Book_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Победоносная книга знаний IV",
+        "Vanquisher's Book of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss4",
+      "source": "https://poe2db.tw/us/Vanquishers_Book_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Победоносная книга знаний V",
+        "Vanquisher's Book of Knowledge V"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss5",
+      "source": "https://poe2db.tw/us/Vanquishers_Book_of_Knowledge_V"
+    },
+    {
+      "names": [
+        "Книга знаний Арбитра I",
+        "Arbiter's Book of Knowledge I"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle1",
+      "source": "https://poe2db.tw/us/Arbiters_Book_of_Knowledge_I"
+    },
+    {
+      "names": [
+        "Книга знаний Арбитра II",
+        "Arbiter's Book of Knowledge II"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle2",
+      "source": "https://poe2db.tw/us/Arbiters_Book_of_Knowledge_II"
+    },
+    {
+      "names": [
+        "Книга знаний Арбитра III",
+        "Arbiter's Book of Knowledge III"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle3",
+      "source": "https://poe2db.tw/us/Arbiters_Book_of_Knowledge_III"
+    },
+    {
+      "names": [
+        "Книга знаний Арбитра IV",
+        "Arbiter's Book of Knowledge IV"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle4",
+      "source": "https://poe2db.tw/us/Arbiters_Book_of_Knowledge_IV"
+    },
+    {
+      "names": [
+        "Пустая руна",
+        "Blank Rune"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Обменяйте заготовку руны у Ренли на одну из предлагаемых рун.",
+        "Exchange the blank rune with Renly for one of the offered runes."
+      ],
+      "recipient": [
+        "Ренли",
+        "Renly"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SoulCores/RuneBlankQuest",
+      "source": "https://poe2db.tw/us/Blank_Rune"
+    },
+    {
+      "names": [
+        "Большая пустая руна",
+        "Blank Greater Rune"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Обменяйте заготовку у Дэннига на большую руну.",
+        "Exchange the blank with Dannig for a Greater Rune."
+      ],
+      "recipient": [
+        "Дэнниг",
+        "Dannig"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/SoulCores/GreaterRuneBlankQuest",
+      "source": "https://poe2db.tw/us/Blank_Greater_Rune"
+    },
+    {
+      "names": [
+        "Бария Балбалы",
+        "Balbala's Barya"
+      ],
+      "location": [
+        "Испытание Сехем",
+        "Trial of the Sekhemas"
+      ],
+      "action": [
+        "Поместите барию в алтарь испытания.",
+        "Offer the barya at the trial altar."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Sanctum/SanctumKeyQuest",
+      "source": "https://poe2db.tw/ru/Balbala's_Barya"
+    },
+    {
+      "names": [
+        "Лютня Уны",
+        "Una's Lute"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Верните лютню Уне.",
+        "Give the lute to Una."
+      ],
+      "recipient": [
+        "Уна",
+        "Una"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/Lute",
+      "source": "https://poe2db.tw/ru/Una's_Lute"
+    },
+    {
+      "names": [
+        "Рунные шипы",
+        "Runed Spikes"
+      ],
+      "location": [
+        "Грельвуд — Древо душ",
+        "The Grelwood — Tree of Souls"
+      ],
+      "action": [
+        "Вставьте шипы в три печати у Древа душ, затем поговорите с Уной.",
+        "Insert the spikes into the three seals at the Tree of Souls, then speak to Una."
+      ],
+      "recipient": [
+        "Три рунические печати",
+        "The three Runic Seals"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/Spikes",
+      "source": "https://www.poe2wiki.net/wiki/Runed_Spikes"
+    },
+    {
+      "names": [
+        "Голова волка зимы",
+        "Head of the Winter Wolf"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Используйте предмет правой кнопкой мыши.",
+        "Use the item with a right-click."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/CroneDrop",
+      "source": "https://poe2db.tw/ru/Head_of_the_Winter_Wolf"
+    },
+    {
+      "names": [
+        "Сущность Сретения",
+        "Candlemass' Essence"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Используйте предмет правой кнопкой мыши.",
+        "Use the item with a right-click."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/ManorGargoyleDrop",
+      "source": "https://poe2db.tw/ru/Candlemass'_Essence"
+    },
+    {
+      "names": [
+        "Варево бродяги",
+        "Vagrant's Brew"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/FinnsPotion",
+      "source": "https://poe2db.tw/us/Vagrants_Brew"
+    },
+    {
+      "names": [
+        "Рунный пояс",
+        "Runed Girdle"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Передайте предмет Ренли. Для рун соберите все три части из Красной Долины.",
+        "Give the item to Renly. For the runes, collect all three pieces from the Red Vale."
+      ],
+      "recipient": [
+        "Ренли",
+        "Renly"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/RunedArtifact1",
+      "source": "https://www.poe2wiki.net/wiki/Runed_Spikes"
+    },
+    {
+      "names": [
+        "Рунная гарда",
+        "Runed Guard"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Передайте предмет Ренли. Для рун соберите все три части из Красной Долины.",
+        "Give the item to Renly. For the runes, collect all three pieces from the Red Vale."
+      ],
+      "recipient": [
+        "Ренли",
+        "Renly"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/RunedArtifact2",
+      "source": "https://www.poe2wiki.net/wiki/Runed_Spikes"
+    },
+    {
+      "names": [
+        "Рунный венец",
+        "Runed Skull Cap"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Передайте предмет Ренли. Для рун соберите все три части из Красной Долины.",
+        "Give the item to Renly. For the runes, collect all three pieces from the Red Vale."
+      ],
+      "recipient": [
+        "Ренли",
+        "Renly"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/RunedArtifact3",
+      "source": "https://www.poe2wiki.net/wiki/Runed_Spikes"
+    },
+    {
+      "names": [
+        "Часть мемориального ключа Азинии",
+        "Asinia's Memorial Key Piece"
+      ],
+      "location": [
+        "Кладбище Вечных",
+        "Cemetery of the Eternals"
+      ],
+      "action": [
+        "Нужны обе части ключа. Откройте ими Мемориальные врата.",
+        "Collect both key pieces and unlock the Memorial Gate."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/GraveyardKey1",
+      "source": "https://poe2db.tw/ru/Asinia's_Memorial_Key_Piece"
+    },
+    {
+      "names": [
+        "Часть мемориального ключа Дрейвена",
+        "Draven's Memorial Key Piece"
+      ],
+      "location": [
+        "Кладбище Вечных",
+        "Cemetery of the Eternals"
+      ],
+      "action": [
+        "Нужны обе части ключа. Откройте ими Мемориальные врата.",
+        "Collect both key pieces and unlock the Memorial Gate."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/GraveyardKey2",
+      "source": "https://poe2db.tw/ru/Draven's_Memorial_Key_Piece"
+    },
+    {
+      "names": [
+        "Кольцо графа Лакланна",
+        "Count Lachlann's Ring"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Покажите кольцо Уне, чтобы продолжить задание.",
+        "Give Una the ring to continue the quest."
+      ],
+      "recipient": [
+        "Уна",
+        "Una"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/RingOfTheCount",
+      "source": "https://poe2db.tw/ru/Count_Lachlann's_Ring"
+    },
+    {
+      "names": [
+        "Сталь предков",
+        "Ancestral Steel"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/AncestralSteel",
+      "source": "https://poe2db.tw/us/Ancestral_Steel"
+    },
+    {
+      "names": [
+        "Книга специализации",
+        "Book of Specialisation"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/CrowbellSkillBook",
+      "source": "https://poe2db.tw/us/Book_of_Specialisation"
+    },
+    {
+      "names": [
+        "Череп с камнем",
+        "Gembloom Skull"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/SpiritDraught1",
+      "source": "https://poe2db.tw/us/Gembloom_Skull"
+    },
+    {
+      "names": [
+        "Кузнечные инструменты",
+        "Smithing Tools"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Отнесите кузнечные инструменты Ренли.",
+        "Return the smithing tools to Renly."
+      ],
+      "recipient": [
+        "Ренли",
+        "Renly"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/CraftingBenchTools",
+      "source": "https://www.poe2wiki.net/wiki/Runed_Spikes"
+    },
+    {
+      "names": [
+        "Рыцарский меч",
+        "Knight's Sword"
+      ],
+      "location": [
+        "Кладбище Вечных (Акт 1)",
+        "Cemetery of the Eternals (Act 1)"
+      ],
+      "action": [
+        "Найдите статую рядом с контрольной точкой и выберите «Вернуть меч». Меч должен быть в инвентаре.",
+        "Find the statue near a checkpoint and select “Return the sword” with the sword in your inventory."
+      ],
+      "recipient": [
+        "Могила рыцаря — статуя у могилы",
+        "Knight’s Grave — the statue by the grave"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act1/KnightsSwordQuest",
+      "source": "https://poe2db.tw/ru/Knights_Sword"
+    },
+    {
+      "names": [
+        "Рог Вастири",
+        "The Horn of the Vastiri"
+      ],
+      "location": [
+        "Ворота Халани — песчаная буря",
+        "The Halani Gates — sandstorm"
+      ],
+      "action": [
+        "Вернитесь к буре и протрубите в рог, чтобы открыть путь.",
+        "Return to the storm and sound the horn to clear the path."
+      ],
+      "recipient": [
+        "Песчаная буря",
+        "The sandstorm"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/AncientGateKey",
+      "source": "https://poe2db.tw/us/The_Horn_of_the_Vastiri"
+    },
+    {
+      "names": [
+        "Бивни мастодонта",
+        "Mastodon Tusks"
+      ],
+      "location": [
+        "Караван Ардура",
+        "The Ardura Caravan"
+      ],
+      "action": [
+        "Передайте Зарке составляющую для восстановления Рога Вастири.",
+        "Give Zarka this component to restore the Horn of the Vastiri."
+      ],
+      "recipient": [
+        "Зарка",
+        "Zarka"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/MastodonTusks",
+      "source": "https://poe2db.tw/us/Mastodon_Tusks"
+    },
+    {
+      "names": [
+        "Пламенный рубин",
+        "The Flame Ruby"
+      ],
+      "location": [
+        "Караван Ардура",
+        "The Ardura Caravan"
+      ],
+      "action": [
+        "Передайте Зарке составляющую для восстановления Рога Вастири.",
+        "Give Zarka this component to restore the Horn of the Vastiri."
+      ],
+      "recipient": [
+        "Зарка",
+        "Zarka"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/EyeOfTheTitan",
+      "source": "https://poe2db.tw/us/The_Flame_Ruby"
+    },
+    {
+      "names": [
+        "Сущность воды",
+        "The Essence of Water"
+      ],
+      "location": [
+        "Караван Ардура",
+        "The Ardura Caravan"
+      ],
+      "action": [
+        "Передайте Зарке составляющую для восстановления Рога Вастири.",
+        "Give Zarka this component to restore the Horn of the Vastiri."
+      ],
+      "recipient": [
+        "Зарка",
+        "Zarka"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/EssenceOfTheWaterGod",
+      "source": "https://poe2db.tw/us/The_Essence_of_Water"
+    },
+    {
+      "names": [
+        "Реликвия клана Кабалы",
+        "Kabala Clan Relic"
+      ],
+      "location": [
+        "Долина Титанов",
+        "Valley of the Titans"
+      ],
+      "action": [
+        "Поместите обе реликвии кланов в медальон.",
+        "Insert both clan relics into the medallion."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/MedallionSerpentClan",
+      "source": "https://poe2db.tw/ru/Kabala_Clan_Relic"
+    },
+    {
+      "names": [
+        "Реликвия клана Солнца",
+        "Sun Clan Relic"
+      ],
+      "location": [
+        "Долина Титанов",
+        "Valley of the Titans"
+      ],
+      "action": [
+        "Поместите обе реликвии кланов в медальон.",
+        "Insert both clan relics into the medallion."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/MedallionHyenaClan",
+      "source": "https://poe2db.tw/ru/Sun_Clan_Relic"
+    },
+    {
+      "names": [
+        "Печать Третьего Договора",
+        "Sigil of the Third Pact"
+      ],
+      "location": [
+        "Долина Титанов",
+        "Valley of the Titans"
+      ],
+      "action": [
+        "Поместите знак в алтарь в Долине титанов.",
+        "Place the sigil in the altar in the Valley of the Titans."
+      ],
+      "recipient": [
+        "Алтарь реликвий",
+        "The relic altar"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/MedallionCombined",
+      "source": "https://poe2db.tw/us/Sigil_of_the_Third_Pact"
+    },
+    {
+      "names": [
+        "Вместилище личинок",
+        "Maggot Husk"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/MaggotHusk",
+      "source": "https://poe2db.tw/us/Maggot_Husk"
+    },
+    {
+      "names": [
+        "Сшитый мешок",
+        "Stitched Bladder"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/StitchedBladder",
+      "source": "https://poe2db.tw/us/Stitched_Bladder"
+    },
+    {
+      "names": [
+        "Сшитый мешок с газом",
+        "Gas Filled Bladder"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/GasFilledBladder",
+      "source": "https://poe2db.tw/us/Gas_Filled_Bladder"
+    },
+    {
+      "names": [
+        "Горящее сердце",
+        "Burning Heart"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/BurningHeart",
+      "source": "https://poe2db.tw/us/Burning_Heart"
+    },
+    {
+      "names": [
+        "Пустой сосуд джинна",
+        "Empty Decanter Djinnus"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/DjinnFlaskEmpty",
+      "source": "https://poe2db.tw/us/Empty_Decanter_Djinnus"
+    },
+    {
+      "names": [
+        "Заполненный сосуд джинна",
+        "Full Decanter Djinnus"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/DjinnFlaskFull",
+      "source": "https://poe2db.tw/us/Full_Decanter_Djinnus"
+    },
+    {
+      "names": [
+        "Прощальное письмо",
+        "Final Letter"
+      ],
+      "location": [
+        "Караван Ардура",
+        "The Ardura Caravan"
+      ],
+      "action": [
+        "Передайте письмо Шамбрин.",
+        "Give the letter to Shambrin."
+      ],
+      "recipient": [
+        "Шамбрин",
+        "Shambrin"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/SuicideNote",
+      "source": "https://poe2db.tw/ru/Final_Letter"
+    },
+    {
+      "names": [
+        "Изъеденный кристаллом череп",
+        "Gemrot Skull"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act2/SpiritDraught2",
+      "source": "https://poe2db.tw/us/Gemrot_Skull"
+    },
+    {
+      "names": [
+        "Вытяжка из яда камня",
+        "Venom Draught of Stone"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotionConsumable",
+      "source": "https://poe2db.tw/us/Venom_Draught_of_Stone"
+    },
+    {
+      "names": [
+        "Вытяжка из яда завесы",
+        "Venom Draught of the Veil"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotionConsumable2",
+      "source": "https://poe2db.tw/us/Venom_Draught_of_the_Veil"
+    },
+    {
+      "names": [
+        "Вытяжка из яда ясности",
+        "Venom Draught of Clarity"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotionConsumable3",
+      "source": "https://poe2db.tw/us/Venom_Draught_of_Clarity"
+    },
+    {
+      "names": [
+        "Вытяжка из яда затерянных",
+        "Venom Draught of the Lost"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotionConsumable4",
+      "source": "https://poe2db.tw/us/Venom_Draught_of_the_Lost"
+    },
+    {
+      "names": [
+        "Вытяжка из яда неба",
+        "Venom Draught of the Sky"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotionConsumable5",
+      "source": "https://poe2db.tw/us/Venom_Draught_of_the_Sky"
+    },
+    {
+      "names": [
+        "Вытяжка из яда трясин",
+        "Venom Draught of the Marshes"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotionConsumable6",
+      "source": "https://poe2db.tw/us/Venom_Draught_of_the_Marshes"
+    },
+    {
+      "names": [
+        "Яд трупной змеи",
+        "Corpse-snake Venom"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Отдайте яд Серви и выберите вытяжку с нужной постоянной наградой. Затем используйте вытяжку.",
+        "Give Servi the venom and choose a permanent reward draught, then use it."
+      ],
+      "recipient": [
+        "Серви",
+        "Servi"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotion",
+      "source": "https://www.poe2wiki.net/wiki/Corpse-snake_Venom"
+    },
+    {
+      "names": [
+        "Большое Ядро душ",
+        "Large Soul Core"
+      ],
+      "location": [
+        "Развалины в джунглях",
+        "Jungle Ruins"
+      ],
+      "action": [
+        "Поместите большое ядро в каменный алтарь, открывающий путь к каналам Матлан.",
+        "Power the Stone Altar with the large core to open the route to the Matlan Waterways."
+      ],
+      "recipient": [
+        "Каменный алтарь",
+        "Stone Altar"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/VaalSoulGem",
+      "source": "https://www.poe2wiki.net/wiki/Legacy_of_the_Vaal"
+    },
+    {
+      "names": [
+        "Ядро пламени",
+        "The Flame Core"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SoulCoreConsumable",
+      "source": "https://poe2db.tw/us/The_Flame_Core"
+    },
+    {
+      "names": [
+        "Храмовый идол",
+        "Temple Door Idol"
+      ],
+      "location": [
+        "Лагерь на зиккурате — вход в храм Копек",
+        "Ziggurat Encampment — entrance to the Temple of Kopec"
+      ],
+      "action": [
+        "Вернитесь к Алве и вставьте идол в дверь храма.",
+        "Return to Alva and insert the idol into the temple door."
+      ],
+      "recipient": [
+        "Дверь храма",
+        "The temple door"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/ZigguratDoorKey",
+      "source": "https://hiddenstat.gg/poe2/items/temple-door-idol"
+    },
+    {
+      "names": [
+        "Жуткое копьё Игнагдук",
+        "Ignagduk's Ghastly Spear"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Покажите Серви копьё как доказательство победы над Игнагдук.",
+        "Give Servi the spear as proof that Ignagduk is defeated."
+      ],
+      "recipient": [
+        "Серви",
+        "Servi"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/BogWitchBroom",
+      "source": "https://hiddenstat.gg/poe2/items/ignagduks-ghastly-spear"
+    },
+    {
+      "names": [
+        "Молот Камасы",
+        "The Hammer of Kamasa"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Отнесите молот Освальду после победы над Мектулом.",
+        "Return the hammer to Oswald after defeating Mektul."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/VaalForgermasterHammer",
+      "source": "https://hiddenstat.gg/poe2/items/the-hammer-of-kamasa"
+    },
+    {
+      "names": [
+        "Золотой идол",
+        "Golden Idol"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Обменяйте предмет у Освальда на награду.",
+        "Exchange the item with Oswald for a reward."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol1",
+      "source": "https://poe2db.tw/us/Golden_Idol"
+    },
+    {
+      "names": [
+        "Большой идол",
+        "Grand Idol"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Обменяйте предмет у Освальда на награду.",
+        "Exchange the item with Oswald for a reward."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol2",
+      "source": "https://poe2db.tw/us/Grand_Idol"
+    },
+    {
+      "names": [
+        "Великолепный идол",
+        "Glorious Idol"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Обменяйте предмет у Освальда на награду.",
+        "Exchange the item with Oswald for a reward."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol3",
+      "source": "https://poe2db.tw/us/Glorious_Idol"
+    },
+    {
+      "names": [
+        "Изысканный идол",
+        "Exquisite Idol"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Обменяйте предмет у Освальда на награду.",
+        "Exchange the item with Oswald for a reward."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol4",
+      "source": "https://poe2db.tw/us/Exquisite_Idol"
+    },
+    {
+      "names": [
+        "Изящный идол",
+        "Elegant Idol"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Обменяйте предмет у Освальда на награду.",
+        "Exchange the item with Oswald for a reward."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol5",
+      "source": "https://poe2db.tw/us/Elegant_Idol"
+    },
+    {
+      "names": [
+        "Исключительный идол",
+        "Exceptional Idol"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Обменяйте предмет у Освальда на награду.",
+        "Exchange the item with Oswald for a reward."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol6",
+      "source": "https://poe2db.tw/us/Exceptional_Idol"
+    },
+    {
+      "names": [
+        "Золотая эмблема",
+        "Golden Emblem"
+      ],
+      "location": [
+        "Лагерь на зиккурате",
+        "Ziggurat Encampment"
+      ],
+      "action": [
+        "Обменяйте предмет у Освальда на награду.",
+        "Exchange the item with Oswald for a reward."
+      ],
+      "recipient": [
+        "Освальд",
+        "Oswald"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol7",
+      "source": "https://poe2db.tw/us/Golden_Emblem"
+    },
+    {
+      "names": [
+        "Жертвенный кинжал",
+        "Sacrificial Dagger"
+      ],
+      "location": [
+        "Аггорат — жертвенный алтарь",
+        "Aggorat — sacrificial altar"
+      ],
+      "action": [
+        "С сердцем и кинжалом в инвентаре проведите ритуал у алтаря.",
+        "Carry both the heart and dagger and perform the ritual at the altar."
+      ],
+      "recipient": [
+        "Жертвенный алтарь",
+        "Sacrificial altar"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/AggoratDagger",
+      "source": "https://www.poe2wiki.net/wiki/Sacrificial_Heart"
+    },
+    {
+      "names": [
+        "Жертвенное сердце",
+        "Sacrificial Heart"
+      ],
+      "location": [
+        "Аггорат",
+        "Aggorat"
+      ],
+      "action": [
+        "Найдите жертвенный кинжал у алтаря и проведите ритуал с сердцем.",
+        "Find the dagger by the altar and sacrifice the heart."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SacrificialHeart",
+      "source": "https://poe2db.tw/ru/Sacrificial_Heart"
+    },
+    {
+      "names": [
+        "Череп с кристальной коркой",
+        "Gemcrust Skull"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/SpiritDraught3",
+      "source": "https://poe2db.tw/us/Gemcrust_Skull"
+    },
+    {
+      "names": [
+        "Подорожная грамота",
+        "Boat Charter"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Покажите грамоту капитану Макору у корабля, чтобы открыть плавания к островам.",
+        "Show the charter to Captain Makoru at the ship to unlock island travel."
+      ],
+      "recipient": [
+        "Макору",
+        "Makoru"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/BoatCharter",
+      "source": "https://hiddenstat.gg/poe2/quests/the-search"
+    },
+    {
+      "names": [
+        "Окутанный туманом том",
+        "Mist-shrouded Tome"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/BlindBeastSkillBook",
+      "source": "https://poe2db.tw/us/Mist-shrouded_Tome"
+    },
+    {
+      "names": [
+        "Полупереваренный сульфит",
+        "Half-Digested Sulphite"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/HalfDigestedSulphite",
+      "source": "https://poe2db.tw/us/Half-Digested_Sulphite"
+    },
+    {
+      "names": [
+        "Сульфитовая настойка",
+        "Sulphite Potion"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/DigestedSulphitePotion",
+      "source": "https://poe2db.tw/us/Sulphite_Potion"
+    },
+    {
+      "names": [
+        "Поющая жемчужина",
+        "Humming Pearl"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Отнесите жемчужину Рогу и получите награду.",
+        "Give Rog the pearl to claim the reward."
+      ],
+      "recipient": [
+        "Рог",
+        "Rog"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/SirenPearl",
+      "source": "https://poe2db.tw/us/Humming_Pearl"
+    },
+    {
+      "names": [
+        "Отсечённый коготь",
+        "Severed Talon"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/ScourgeOfTheSkiesTalons",
+      "source": "https://poe2db.tw/us/Severed_Talon"
+    },
+    {
+      "names": [
+        "Вырванные глаза",
+        "Plucked Eyeballs"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/ScourgeOfTheSkiesEyes",
+      "source": "https://poe2db.tw/us/Plucked_Eyeballs"
+    },
+    {
+      "names": [
+        "Зарастающая печень",
+        "Ever-healing Liver"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/PrisonerRegeneratingLiver",
+      "source": "https://poe2db.tw/us/Ever-healing_Liver"
+    },
+    {
+      "names": [
+        "Голосовые связки сирены",
+        "The Siren's Vocal Cords"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/SirenVocalCords",
+      "source": "https://poe2db.tw/us/The_Sirens_Vocal_Cords"
+    },
+    {
+      "names": [
+        "Губной диск Крутога",
+        "Krutog's Lip Plate"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/GoblinGiantLipDisk",
+      "source": "https://poe2db.tw/us/Krutogs_Lip_Plate"
+    },
+    {
+      "names": [
+        "Голова сирены",
+        "The Siren's Head"
+      ],
+      "location": [
+        "Назначение в текущих заданиях не подтверждено",
+        "No confirmed current quest destination"
+      ],
+      "action": [
+        "Предмет есть в данных игры, но действующая передача или применение не подтверждены. Не отдавайте его случайному персонажу; сверьтесь с активным заданием.",
+        "The item exists in game data, but no current hand-in or use is confirmed. Check the active quest rather than visiting an assumed recipient."
+      ],
+      "status": "unverified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/PetrifiedSirenHead",
+      "source": "https://poe2db.tw/us/The_Sirens_Head"
+    },
+    {
+      "names": [
+        "Акулий плавник",
+        "Shark Fin"
+      ],
+      "location": [
+        "Нгакану; после завершения акта — Кингсмарш",
+        "Ngakanu; after completing the act — Kingsmarch"
+      ],
+      "action": [
+        "Верните плавник Каймане. После завершения акта ищите её на каруийском корабле в Кингсмарше.",
+        "Give Kaimana the fin. After completing the act, find her on the Karui boat in Kingsmarch."
+      ],
+      "recipient": [
+        "Каймана",
+        "Kaimana"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/GreatWhiteOneDrop",
+      "source": "https://www.poe2wiki.net/wiki/Shark_Fin"
+    },
+    {
+      "names": [
+        "Веризиевые слитки",
+        "Verisium Ingots"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Отдайте слитки Дэннигу и заберите выкованные шипы.",
+        "Give Dannig the ingots and take the forged spikes."
+      ],
+      "recipient": [
+        "Дэнниг",
+        "Dannig"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Verisium",
+      "source": "https://www.poe2wiki.net/wiki/Verisium_Spikes"
+    },
+    {
+      "names": [
+        "Шипы из веризия",
+        "Verisium Spikes"
+      ],
+      "location": [
+        "Конец странствия",
+        "Journey’s End"
+      ],
+      "action": [
+        "Вставьте шипы в тотемы вокруг Фреи у путевой точки.",
+        "Insert the spikes into the totems around Freya near the waypoint."
+      ],
+      "recipient": [
+        "Тотемы вокруг Фреи Хартлин",
+        "Totems around Freya Hartlin"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/VerisiumSpikes",
+      "source": "https://www.poe2wiki.net/wiki/Verisium_Spikes"
+    },
+    {
+      "names": [
+        "Оборванный кусок карты",
+        "Torn Map Piece"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Отнесите фрагмент карты Дэннигу. Соберите остальные части, чтобы продолжить задание.",
+        "Give Dannig the map fragment and collect the remaining pieces to continue."
+      ],
+      "recipient": [
+        "Дэнниг",
+        "Dannig"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/MapFragment1",
+      "source": "https://poe2db.tw/us/Torn_Map_Piece"
+    },
+    {
+      "names": [
+        "Оторванный кусок карты",
+        "Ripped Map Piece"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Отнесите фрагмент карты Дэннигу. Соберите остальные части, чтобы продолжить задание.",
+        "Give Dannig the map fragment and collect the remaining pieces to continue."
+      ],
+      "recipient": [
+        "Дэнниг",
+        "Dannig"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/MapFragment2",
+      "source": "https://poe2db.tw/us/Ripped_Map_Piece"
+    },
+    {
+      "names": [
+        "Истрёпанный кусок карты",
+        "Frayed Map Piece"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Отнесите фрагмент карты Дэннигу. Соберите остальные части, чтобы продолжить задание.",
+        "Give Dannig the map fragment and collect the remaining pieces to continue."
+      ],
+      "recipient": [
+        "Дэнниг",
+        "Dannig"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/MapFragment3",
+      "source": "https://poe2db.tw/us/Frayed_Map_Piece"
+    },
+    {
+      "names": [
+        "Изодранный кусок карты",
+        "Ragged Map Piece"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Отнесите фрагмент карты Дэннигу. Соберите остальные части, чтобы продолжить задание.",
+        "Give Dannig the map fragment and collect the remaining pieces to continue."
+      ],
+      "recipient": [
+        "Дэнниг",
+        "Dannig"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/MapFragment4",
+      "source": "https://poe2db.tw/us/Ragged_Map_Piece"
+    },
+    {
+      "names": [
+        "Пустая татуировка Тахоа",
+        "Blank Tattoo of Tawhoa"
+      ],
+      "location": [
+        "Залы мёртвых",
+        "Halls of the Dead"
+      ],
+      "action": [
+        "Отнесите заготовку татуировки к тотему Хинекоры.",
+        "Bring the blank tattoo to Hinekora’s totem."
+      ],
+      "recipient": [
+        "Тотем Хинекоры",
+        "Totem of Hinekora"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/BlankTattoo1",
+      "source": "https://poe2db.tw/us/Blank_Tattoo_of_Tawhoa"
+    },
+    {
+      "names": [
+        "Пустая татуировка Тасалио",
+        "Blank Tattoo of Tasalio"
+      ],
+      "location": [
+        "Залы мёртвых",
+        "Halls of the Dead"
+      ],
+      "action": [
+        "Отнесите заготовку татуировки к тотему Хинекоры.",
+        "Bring the blank tattoo to Hinekora’s totem."
+      ],
+      "recipient": [
+        "Тотем Хинекоры",
+        "Totem of Hinekora"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/BlankTattoo2",
+      "source": "https://poe2db.tw/us/Blank_Tattoo_of_Tasalio"
+    },
+    {
+      "names": [
+        "Пустая татуировка Нгамаху",
+        "Blank Tattoo of Ngamahu"
+      ],
+      "location": [
+        "Залы мёртвых",
+        "Halls of the Dead"
+      ],
+      "action": [
+        "Отнесите заготовку татуировки к тотему Хинекоры.",
+        "Bring the blank tattoo to Hinekora’s totem."
+      ],
+      "recipient": [
+        "Тотем Хинекоры",
+        "Totem of Hinekora"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/BlankTattoo3",
+      "source": "https://poe2db.tw/us/Blank_Tattoo_of_Ngamahu"
+    },
+    {
+      "names": [
+        "Серебряная монета",
+        "Silver Coin"
+      ],
+      "location": [
+        "Залы мёртвых",
+        "Halls of the Dead"
+      ],
+      "action": [
+        "Обменяйте монету у Навали.",
+        "Exchange the coin with Navali."
+      ],
+      "recipient": [
+        "Навали",
+        "Navali"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/BlankTattoo4",
+      "source": "https://poe2db.tw/us/Silver_Coin"
+    },
+    {
+      "names": [
+        "Татуировка ловкости Тахоа",
+        "Dexterity Tattoo of Tawhoa"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Tattoo1",
+      "source": "https://poe2db.tw/us/Dexterity_Tattoo_of_Tawhoa"
+    },
+    {
+      "names": [
+        "Татуировка интеллекта Тасалио",
+        "Intelligence Tattoo of Tasalio"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Tattoo2",
+      "source": "https://poe2db.tw/us/Intelligence_Tattoo_of_Tasalio"
+    },
+    {
+      "names": [
+        "Татуировка силы Нгамаху",
+        "Strength Tattoo of Ngamahu"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Tattoo3",
+      "source": "https://poe2db.tw/us/Strength_Tattoo_of_Ngamahu"
+    },
+    {
+      "names": [
+        "Татуировка молнии Тахоа",
+        "Lightning Tattoo of Tawhoa"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Tattoo1_2",
+      "source": "https://poe2db.tw/us/Lightning_Tattoo_of_Tawhoa"
+    },
+    {
+      "names": [
+        "Татуировка холода Тасалио",
+        "Cold Tattoo of Tasalio"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Tattoo2_2",
+      "source": "https://poe2db.tw/us/Cold_Tattoo_of_Tasalio"
+    },
+    {
+      "names": [
+        "Татуировка огня Нгамаху",
+        "Fire Tattoo of Ngamahu"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Tattoo3_2",
+      "source": "https://poe2db.tw/us/Fire_Tattoo_of_Ngamahu"
+    },
+    {
+      "names": [
+        "Татуировка Хинекоры",
+        "Tattoo of Hinekora"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Tattoo4",
+      "source": "https://poe2db.tw/us/Tattoo_of_Hinekora"
+    },
+    {
+      "names": [
+        "Урок Каома",
+        "Kaom's Lesson"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/KaomTotem",
+      "source": "https://poe2db.tw/us/Kaoms_Lesson"
+    },
+    {
+      "names": [
+        "Урок Ракиаты",
+        "Rakiata's Lesson"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/RakiataTotem",
+      "source": "https://poe2db.tw/us/Rakiatas_Lesson"
+    },
+    {
+      "names": [
+        "Пузырёк святой воды",
+        "Vial of Sacred Water"
+      ],
+      "location": [
+        "Удалённые интерлюдии раннего доступа",
+        "Removed Early Access interludes"
+      ],
+      "action": [
+        "Предмет относится к старой цепочке интерлюдий, удалённой в версии 1.0. Не ищите её получателя в новых актах.",
+        "This item belongs to the old interlude questline removed in version 1.0. Its former hand-in is not part of the new acts."
+      ],
+      "status": "legacy",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Interlude/QimarWaterVial_01",
+      "source": "https://poe2db.tw/us/Vial_of_Sacred_Water"
+    },
+    {
+      "names": [
+        "Бария Йуна",
+        "Yoon's Barya"
+      ],
+      "location": [
+        "Удалённые интерлюдии раннего доступа",
+        "Removed Early Access interludes"
+      ],
+      "action": [
+        "Предмет относится к старой цепочке интерлюдий, удалённой в версии 1.0. Не ищите её получателя в новых актах.",
+        "This item belongs to the old interlude questline removed in version 1.0. Its former hand-in is not part of the new acts."
+      ],
+      "status": "legacy",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Interlude/DjinnBarya_01",
+      "source": "https://poe2db.tw/us/Yoons_Barya"
+    },
+    {
+      "names": [
+        "Бария Рангины",
+        "Rangeen's Barya"
+      ],
+      "location": [
+        "Удалённые интерлюдии раннего доступа",
+        "Removed Early Access interludes"
+      ],
+      "action": [
+        "Предмет относится к старой цепочке интерлюдий, удалённой в версии 1.0. Не ищите её получателя в новых актах.",
+        "This item belongs to the old interlude questline removed in version 1.0. Its former hand-in is not part of the new acts."
+      ],
+      "status": "legacy",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Interlude/DjinnBarya_02",
+      "source": "https://poe2db.tw/us/Rangeens_Barya"
+    },
+    {
+      "names": [
+        "Ледяные бивни",
+        "Icy Tusks"
+      ],
+      "location": [
+        "Удалённые интерлюдии раннего доступа",
+        "Removed Early Access interludes"
+      ],
+      "action": [
+        "Предмет относится к старой цепочке интерлюдий, удалённой в версии 1.0. Не ищите её получателя в новых актах.",
+        "This item belongs to the old interlude questline removed in version 1.0. Its former hand-in is not part of the new acts."
+      ],
+      "status": "legacy",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Interlude/IceTusks",
+      "source": "https://poe2db.tw/us/Icy_Tusks"
+    },
+    {
+      "names": [
+        "Загадочный флакон",
+        "Mysterious Vial"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/WaterWheelVial",
+      "source": "https://poe2db.tw/us/Mysterious_Vial"
+    },
+    {
+      "names": [
+        "Вероника",
+        "Veronica"
+      ],
+      "location": [
+        "Укрытие (Акт 5); до возвращения — Великая арена",
+        "The Hideaway (Act 5); before returning — The Grand Arena"
+      ],
+      "action": [
+        "После победы над Траксом верните Веронику Седрусу в Укрытии. Если он ещё на арене, поговорите с ним перед возвращением.",
+        "After defeating Thrax, give Veronica to Cedrus in the Hideaway. If he is still at the arena, speak to him before returning."
+      ],
+      "recipient": [
+        "Седрус",
+        "Cedrus"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/CyclopsBossDrop",
+      "source": "https://hiddenstat.gg/poe2/items/veronica"
+    },
+    {
+      "names": [
+        "Сумеречная доктрина",
+        "Twilight Doctrine"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/CradleScroll",
+      "source": "https://poe2db.tw/us/Twilight_Doctrine"
+    },
+    {
+      "names": [
+        "Приглашение Кулемака",
+        "Kulemak's Invitation"
+      ],
+      "location": [
+        "Колодец душ",
+        "Well of Souls"
+      ],
+      "action": [
+        "С приглашением в инвентаре вернитесь к Колодцу душ и выберите прыжок в колодец. Внутри предъявите приглашение у входа к боссу.",
+        "Carry the invitation to the Well of Souls and choose to jump in. Present the invitation at the boss entrance inside."
+      ],
+      "recipient": [
+        "Колодец; затем вход к Кулемаку",
+        "The well, then the entrance to Kulemak"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Abyss/AbyssPinnacleKeyQuest",
+      "source": "https://wotpack.ru/en/priglashenie-kulemaka-v-path-of-exile-2-kak-ispolzovat-i-popast-v-chernyy-sobor/"
+    },
+    {
+      "names": [
+        "Красный гриб",
+        "Red Mushroom"
+      ],
+      "location": [
+        "Вершина мерзости",
+        "Apex of Filth"
+      ],
+      "action": [
+        "Соберите все три гриба и положите их в кипящий котёл.",
+        "Collect all three mushrooms and put them in the bubbling cauldron."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/MushroomRed",
+      "source": "https://poe2db.tw/ru/Red_Mushroom"
+    },
+    {
+      "names": [
+        "Зелёный гриб",
+        "Green Mushroom"
+      ],
+      "location": [
+        "Вершина мерзости",
+        "Apex of Filth"
+      ],
+      "action": [
+        "Соберите все три гриба и положите их в кипящий котёл.",
+        "Collect all three mushrooms and put them in the bubbling cauldron."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/MushroomGreen",
+      "source": "https://poe2db.tw/ru/Green_Mushroom"
+    },
+    {
+      "names": [
+        "Синий гриб",
+        "Blue Mushroom"
+      ],
+      "location": [
+        "Вершина мерзости",
+        "Apex of Filth"
+      ],
+      "action": [
+        "Соберите все три гриба и положите их в кипящий котёл.",
+        "Collect all three mushrooms and put them in the bubbling cauldron."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/MushroomBlue",
+      "source": "https://poe2db.tw/ru/Blue_Mushroom"
+    },
+    {
+      "names": [
+        "Опутанный торс",
+        "Tangled Torso"
+      ],
+      "location": [
+        "Каэр Тарт",
+        "Caer Tarth"
+      ],
+      "action": [
+        "Прикрепите часть к чучелу. Для завершения ритуала нужны остальные части.",
+        "Attach the piece to the effigy; collect the other pieces to complete the rite."
+      ],
+      "recipient": [
+        "Чучело для Ритуала Безымянных",
+        "The effigy for the Rite of the Nameless"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/RitualPinnacleEffigyPieceQuest1",
+      "source": "https://poe2db.tw/us/Tangled_Torso"
+    },
+    {
+      "names": [
+        "Замшелая рука",
+        "Mossy Arm"
+      ],
+      "location": [
+        "Каэр Тарт",
+        "Caer Tarth"
+      ],
+      "action": [
+        "Прикрепите часть к чучелу. Для завершения ритуала нужны остальные части.",
+        "Attach the piece to the effigy; collect the other pieces to complete the rite."
+      ],
+      "recipient": [
+        "Чучело для Ритуала Безымянных",
+        "The effigy for the Rite of the Nameless"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/RitualPinnacleEffigyPieceQuest2",
+      "source": "https://poe2db.tw/us/Mossy_Arm"
+    },
+    {
+      "names": [
+        "Истрёпанная тряпка",
+        "Frayed Cloth"
+      ],
+      "location": [
+        "Каэр Тарт",
+        "Caer Tarth"
+      ],
+      "action": [
+        "Прикрепите часть к чучелу. Для завершения ритуала нужны остальные части.",
+        "Attach the piece to the effigy; collect the other pieces to complete the rite."
+      ],
+      "recipient": [
+        "Чучело для Ритуала Безымянных",
+        "The effigy for the Rite of the Nameless"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/RitualPinnacleEffigyPieceQuest3",
+      "source": "https://poe2db.tw/us/Frayed_Cloth"
+    },
+    {
+      "names": [
+        "Хрупкая рука",
+        "Brittle Arm"
+      ],
+      "location": [
+        "Каэр Тарт",
+        "Caer Tarth"
+      ],
+      "action": [
+        "Прикрепите часть к чучелу. Для завершения ритуала нужны остальные части.",
+        "Attach the piece to the effigy; collect the other pieces to complete the rite."
+      ],
+      "recipient": [
+        "Чучело для Ритуала Безымянных",
+        "The effigy for the Rite of the Nameless"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/RitualPinnacleEffigyPieceQuest4",
+      "source": "https://poe2db.tw/us/Brittle_Arm"
+    },
+    {
+      "names": [
+        "Изодранная тряпка",
+        "Ragged Cloth"
+      ],
+      "location": [
+        "Каэр Тарт",
+        "Caer Tarth"
+      ],
+      "action": [
+        "Прикрепите часть к чучелу. Для завершения ритуала нужны остальные части.",
+        "Attach the piece to the effigy; collect the other pieces to complete the rite."
+      ],
+      "recipient": [
+        "Чучело для Ритуала Безымянных",
+        "The effigy for the Rite of the Nameless"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/RitualPinnacleEffigyPieceQuest5",
+      "source": "https://poe2db.tw/us/Ragged_Cloth"
+    },
+    {
+      "names": [
+        "Начертанный Ультиматум из топей",
+        "Chimeral Inscribed Ultimatum"
+      ],
+      "location": [
+        "Храм Хаоса",
+        "Temple of Chaos"
+      ],
+      "action": [
+        "Предложите ультиматум на алтаре, чтобы начать Испытание Хаоса.",
+        "Offer the ultimatum at the altar to enter the Trial of Chaos."
+      ],
+      "recipient": [
+        "Алтарь испытания",
+        "Trial altar"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/UltimatumKeyQuest",
+      "source": "https://poe2db.tw/us/Chimeral_Inscribed_Ultimatum"
+    },
+    {
+      "names": [
+        "Учётный журнал начальника тюрьмы",
+        "Warden's Ledger"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Interlude/FrozenPrisonerSkillBook",
+      "source": "https://poe2db.tw/us/Wardens_Ledger"
+    },
+    {
+      "names": [
+        "Дар Расплавленного",
+        "Molten One's Gift"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Interlude/TitansHeart",
+      "source": "https://poe2db.tw/us/Molten_Ones_Gift"
+    },
+    {
+      "names": [
+        "Колыбель истока",
+        "Origin Cradle"
+      ],
+      "location": [
+        "Башня истока",
+        "Origin Tower"
+      ],
+      "action": [
+        "Принесите оба предмета в Башню истока и объедините их в Ядро истока.",
+        "Bring both items to the Origin Tower and combine them into the Origin Core."
+      ],
+      "recipient": [
+        "Место объединения колыбели и искры",
+        "The cradle and spark assembly"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/MothersoulEggQuest",
+      "source": "https://poe2db.tw/us/Origin_Cradle"
+    },
+    {
+      "names": [
+        "Искра истока",
+        "Origin Spark"
+      ],
+      "location": [
+        "Башня истока",
+        "Origin Tower"
+      ],
+      "action": [
+        "Принесите оба предмета в Башню истока и объедините их в Ядро истока.",
+        "Bring both items to the Origin Tower and combine them into the Origin Core."
+      ],
+      "recipient": [
+        "Место объединения колыбели и искры",
+        "The cradle and spark assembly"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/MothersoulEmbryoQuest",
+      "source": "https://poe2db.tw/us/Origin_Spark"
+    },
+    {
+      "names": [
+        "Ядро истока",
+        "Origin Core"
+      ],
+      "location": [
+        "Вершина Башни истока",
+        "Apex of the Origin Tower"
+      ],
+      "action": [
+        "Отнесите ядро на вершину башни и используйте его у механизма.",
+        "Bring the core to the top of the tower and use it at the mechanism."
+      ],
+      "recipient": [
+        "Механизм на вершине",
+        "The mechanism at the apex"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/MothersoulCombinedQuest",
+      "source": "https://poe2db.tw/us/Origin_Core"
+    },
+    {
+      "names": [
+        "Камень Разлома",
+        "Breachstone"
+      ],
+      "location": [
+        "Атлас — крепости Разлома",
+        "Atlas — Breach Strongholds"
+      ],
+      "action": [
+        "Используйте камень, чтобы открыть крепость Разлома на Атласе.",
+        "Use the stone to reveal a Breach Stronghold on the Atlas."
+      ],
+      "recipient": [
+        "Узел крепости Разлома",
+        "Breach Stronghold node"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/Breachstone",
+      "source": "https://hiddenstat.gg/poe2/items/breachstone"
+    },
+    {
+      "names": [
+        "Мешок Повелителя Разлома",
+        "Breachlord Sac"
+      ],
+      "location": [
+        "Монастырь Хранителей",
+        "Monastery of the Keepers"
+      ],
+      "action": [
+        "Отнесите мешок Спящему в Монастыре Хранителей.",
+        "Give the sac to the Dreamer at the Monastery of the Keepers."
+      ],
+      "recipient": [
+        "Спящий",
+        "The Dreamer"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/BreachPinnacleKey",
+      "source": "https://hiddenstat.gg/poe2/items/breachlord-sac"
+    },
+    {
+      "names": [
+        "Отражение Ворона",
+        "Raven's Reflection"
+      ],
+      "location": [
+        "Увядшая ива",
+        "The Withered Willow"
+      ],
+      "action": [
+        "Поместите отражение в зеркало у Увядшей ивы.",
+        "Place the reflection in the mirror at the Withered Willow."
+      ],
+      "recipient": [
+        "Зеркало",
+        "The mirror"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/DeliriumPinnacleKeyQuest",
+      "source": "https://poe2db.tw/us/Ravens_Reflection"
+    },
+    {
+      "names": [
+        "Трискелион Перекованный",
+        "The Triskelion Reforged"
+      ],
+      "location": [
+        "Развалины Кингсмарша → Упавшая звезда",
+        "Ruins of Kingsmarch → Fallen Star"
+      ],
+      "action": [
+        "Поговорите с Макору, отправьтесь к Упавшей звезде и снимите преграду с помощью Трискелиона.",
+        "Ask Makoru to take you to the Fallen Star, then use the Triskelion to dispel the barrier."
+      ],
+      "recipient": [
+        "Макору; затем преграда",
+        "Makoru; then the barrier"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ExpeditionPinnacleKeyQuest",
+      "source": "https://poe2db.tw/us/The_Triskelion_Reforged"
+    },
+    {
+      "names": [
+        "Расколовшийся Трискелион",
+        "Shattered Triskelion"
+      ],
+      "location": [
+        "Веризиевая наковальня",
+        "Verisium Anvil"
+      ],
+      "action": [
+        "Восстановите Трискелион на веризиевой наковальне.",
+        "Repair the Triskelion at the Verisium Anvil."
+      ],
+      "recipient": [
+        "Веризиевая наковальня",
+        "Verisium Anvil"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ExpeditionPinnacleKeyShardQuest",
+      "source": "https://poe2db.tw/us/Shattered_Triskelion"
+    },
+    {
+      "names": [
+        "Встреча с Хозяином",
+        "An Audience with the King"
+      ],
+      "location": [
+        "Каэр Тарт → Суть небытия на Атласе",
+        "Caer Tarth → Crux of Nothingness on the Atlas"
+      ],
+      "action": [
+        "Если задание ещё не начато, поговорите с Ифой в Каэр Тарте. Используйте приглашение, чтобы открыть Суть небытия на Атласе.",
+        "If the quest has not started, speak to Aoife in Caer Tarth, then use the invitation to reveal the Crux of Nothingness on the Atlas."
+      ],
+      "recipient": [
+        "Ифа; затем узел на Атласе",
+        "Aoife; then the Atlas node"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/RitualBossFragment",
+      "source": "https://poe2db.tw/us/An_Audience_with_the_King"
+    },
+    {
+      "names": [
+        "Голова Хозяина",
+        "Head of the King"
+      ],
+      "location": [
+        "Каэр Тарт",
+        "Caer Tarth"
+      ],
+      "action": [
+        "Отдайте голову Ифе как доказательство победы.",
+        "Give Aoife the head as proof of victory."
+      ],
+      "recipient": [
+        "Ифа",
+        "Aoife"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/RitualPinnacleKeyQuest",
+      "source": "https://poe2db.tw/us/Head_of_the_King"
+    },
+    {
+      "names": [
+        "Журнал Макору",
+        "Makoru's Logbook"
+      ],
+      "location": [
+        "Узел журнала Экспедиции на Атласе",
+        "Logbook Expedition node on the Atlas"
+      ],
+      "action": [
+        "Используйте журнал на соответствующем узле Экспедиции в Атласе.",
+        "Use the logbook at the corresponding Expedition node on the Atlas."
+      ],
+      "recipient": [
+        "Узел Экспедиции",
+        "Expedition node"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ExpeditionQuestLogbook1",
+      "source": "https://poe2db.tw/us/Makorus_Logbook"
+    },
+    {
+      "names": [
+        "Журнал Вораны",
+        "Vorana's Logbook"
+      ],
+      "location": [
+        "Узел журнала Экспедиции на Атласе",
+        "Logbook Expedition node on the Atlas"
+      ],
+      "action": [
+        "Используйте журнал на соответствующем узле Экспедиции в Атласе.",
+        "Use the logbook at the corresponding Expedition node on the Atlas."
+      ],
+      "recipient": [
+        "Узел Экспедиции",
+        "Expedition node"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ExpeditionQuestLogbook2",
+      "source": "https://poe2db.tw/us/Voranas_Logbook"
+    },
+    {
+      "names": [
+        "Журнал Утреда",
+        "Uhtred's Logbook"
+      ],
+      "location": [
+        "Узел журнала Экспедиции на Атласе",
+        "Logbook Expedition node on the Atlas"
+      ],
+      "action": [
+        "Используйте журнал на соответствующем узле Экспедиции в Атласе.",
+        "Use the logbook at the corresponding Expedition node on the Atlas."
+      ],
+      "recipient": [
+        "Узел Экспедиции",
+        "Expedition node"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ExpeditionQuestLogbook3",
+      "source": "https://poe2db.tw/us/Uhtreds_Logbook"
+    },
+    {
+      "names": [
+        "Журнал Олрота",
+        "Olroth's Logbook"
+      ],
+      "location": [
+        "Узел журнала Экспедиции на Атласе",
+        "Logbook Expedition node on the Atlas"
+      ],
+      "action": [
+        "Используйте журнал на соответствующем узле Экспедиции в Атласе.",
+        "Use the logbook at the corresponding Expedition node on the Atlas."
+      ],
+      "recipient": [
+        "Узел Экспедиции",
+        "Expedition node"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ExpeditionQuestLogbook4",
+      "source": "https://poe2db.tw/us/Olroths_Logbook"
+    },
+    {
+      "names": [
+        "Путешествие на восток",
+        "Journey to the East"
+      ],
+      "location": [
+        "Развалины Кингсмарша",
+        "Ruins of Kingsmarch"
+      ],
+      "action": [
+        "Отнесите книгу Дэннигу.",
+        "Give the book to Dannig."
+      ],
+      "recipient": [
+        "Дэнниг",
+        "Dannig"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/OneHundredWaysToWeaveALore",
+      "source": "https://poe2db.tw/us/Journey_to_the_East"
+    },
+    {
+      "names": [
+        "Опустевшая руна маны",
+        "Depleted Mana Rune"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Накопите не менее 10 000 текущей маны и щёлкните руну правой кнопкой мыши. Переполняющая мана тоже подходит. Заряженную руну отнесите Фарроу.",
+        "Reach at least 10,000 current Mana and right-click the rune. Overflowed Mana counts. Take the charged rune to Farrow."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/DepletedManaRune",
+      "source": "https://mobalytics.gg/poe-2/profile/dreamcore/guides/poe-2-how-to-craft-runeseeker-s-call"
+    },
+    {
+      "names": [
+        "Насыщенная руна маны",
+        "Infused Mana Rune"
+      ],
+      "location": [
+        "Кингсмарш",
+        "Kingsmarch"
+      ],
+      "action": [
+        "Отдайте насыщенную руну Фарроу рядом с Дэннигом, чтобы получить награду.",
+        "Give the infused rune to Farrow next to Dannig to claim the reward."
+      ],
+      "recipient": [
+        "Фарроу",
+        "Farrow"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/InfusedManaRune",
+      "source": "https://mobalytics.gg/poe-2/profile/dreamcore/guides/poe-2-how-to-craft-runeseeker-s-call"
+    },
+    {
+      "names": [
+        "Голова Рууна",
+        "The Head of Vruun"
+      ],
+      "location": [
+        "Монастырь Хранителей",
+        "Monastery of the Keepers"
+      ],
+      "action": [
+        "Передайте голову Эйлит в Монастыре Хранителей.",
+        "Give the head to Ailith at the Monastery of the Keepers."
+      ],
+      "recipient": [
+        "Эйлит",
+        "Ailith"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/BreachVruunHead",
+      "source": "https://poe2db.tw/us/The_Head_of_Vruun"
+    },
+    {
+      "names": [
+        "Дар Олроту",
+        "Olroth's Boon"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/LogbookQuestRune1",
+      "source": "https://poe2db.tw/us/Olroths_Boon"
+    },
+    {
+      "names": [
+        "Дар Воране",
+        "Vorana's Boon"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/LogbookQuestRune2",
+      "source": "https://poe2db.tw/us/Voranas_Boon"
+    },
+    {
+      "names": [
+        "Дар Утреду",
+        "Uhtred's Boon"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/LogbookQuestRune3",
+      "source": "https://poe2db.tw/us/Uhtreds_Boon"
+    },
+    {
+      "names": [
+        "Дар Медведю",
+        "Medved's Boon"
+      ],
+      "location": [
+        "В инвентаре",
+        "In your inventory"
+      ],
+      "action": [
+        "Щёлкните предмет правой кнопкой мыши в инвентаре, чтобы получить его награду.",
+        "Right-click the item in your inventory to claim its reward."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/LogbookQuestRune4",
+      "source": "https://poe2db.tw/us/Medveds_Boon"
+    },
+    {
+      "names": [
+        "Первая печатка Севиры",
+        "Sevira's First Signet"
+      ],
+      "location": [
+        "Сангуарское святилище",
+        "The Sanguar Sanctuary"
+      ],
+      "action": [
+        "Соберите три печатки и поместите их в пасти стражей, открыв путь к Севире.",
+        "Collect all three signets and place them in the guardians’ mouths to open the way to Sevira."
+      ],
+      "recipient": [
+        "Стражи, связанные кровью",
+        "Bloodbound Guardians"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ConquerorsEzomyteKeyQuest",
+      "source": "https://hiddenstat.gg/poe2/items/seviras-first-signet"
+    },
+    {
+      "names": [
+        "Вторая печатка Севиры",
+        "Sevira's Second Signet"
+      ],
+      "location": [
+        "Сангуарское святилище",
+        "The Sanguar Sanctuary"
+      ],
+      "action": [
+        "Соберите три печатки и поместите их в пасти стражей, открыв путь к Севире.",
+        "Collect all three signets and place them in the guardians’ mouths to open the way to Sevira."
+      ],
+      "recipient": [
+        "Стражи, связанные кровью",
+        "Bloodbound Guardians"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ConquerorsMarakethKeyQuest",
+      "source": "https://hiddenstat.gg/poe2/items/seviras-first-signet"
+    },
+    {
+      "names": [
+        "Третья печатка Севиры",
+        "Sevira's Third Signet"
+      ],
+      "location": [
+        "Сангуарское святилище",
+        "The Sanguar Sanctuary"
+      ],
+      "action": [
+        "Соберите три печатки и поместите их в пасти стражей, открыв путь к Севире.",
+        "Collect all three signets and place them in the guardians’ mouths to open the way to Sevira."
+      ],
+      "recipient": [
+        "Стражи, связанные кровью",
+        "Bloodbound Guardians"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Endgame/ConquerorsKaruiKeyQuest",
+      "source": "https://hiddenstat.gg/poe2/items/seviras-first-signet"
+    },
+    {
+      "names": [
+        "Молоток для перековки",
+        "Reforging Hammer"
+      ],
+      "location": [
+        "Лагерь Клирфелл",
+        "Clearfell Encampment"
+      ],
+      "action": [
+        "Отнесите молоток Варрику, чтобы продолжить задание о перековке.",
+        "Give Varric the hammer to continue the reforging quest."
+      ],
+      "recipient": [
+        "Варрик",
+        "Varric"
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/ReforgingHammer",
+      "source": "https://hiddenstat.gg/poe2/items/reforging-hammer"
+    },
+    {
+      "names": [
+        "Малое Ядро душ",
+        "Small Soul Core"
+      ],
+      "location": [
+        "Машинариум Джиквани",
+        "Jiquani’s Machinarium"
+      ],
+      "recipient": [
+        "Каменный алтарь",
+        "Stone Altar"
+      ],
+      "action": [
+        "Вставьте малое ядро в каменный алтарь у закрытого прохода.",
+        "Insert the small core into a Stone Altar at a locked passage."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGem",
+      "source": "https://poe2db.tw/us/Small_Soul_Core"
+    },
+    {
+      "names": [
+        "Среднее Ядро душ",
+        "Medium Soul Core"
+      ],
+      "location": [
+        "Святилище Джиквани",
+        "Jiquani’s Sanctum"
+      ],
+      "recipient": [
+        "Генераторы",
+        "Generators"
+      ],
+      "action": [
+        "Найдите два средних ядра и включите ими два генератора.",
+        "Find two medium cores and power the two generators."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium",
+      "source": "https://poe2db.tw/us/Medium_Soul_Core"
+    },
+    {
+      "names": [
+        "Ядро мороза",
+        "Frost Core"
+      ],
+      "location": [
+        "Расплавленные залы",
+        "The Molten Vault"
+      ],
+      "recipient": [
+        "Поток расплава",
+        "Molten Flow"
+      ],
+      "action": [
+        "Используйте ядро у потока расплава, чтобы остудить его и создать проход.",
+        "Use the core at the molten flow to cool it and form a crossing."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act3/FrostCore1",
+      "source": "https://poe2db.tw/us/Frost_Core"
+    },
+    {
+      "names": [
+        "Ключ от часовни",
+        "Chapel Key"
+      ],
+      "location": [
+        "Заброшенная тюрьма",
+        "Abandoned Prison"
+      ],
+      "recipient": [
+        "Дверь часовни",
+        "Chapel Door"
+      ],
+      "action": [
+        "Откройте часовню ключом в том же экземпляре тюрьмы. Внутри находится Богиня правосудия.",
+        "Unlock the chapel in this prison instance to reach the Goddess of Justice."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/PrisonKey",
+      "source": "https://poe2db.tw/us/Chapel_Key"
+    },
+    {
+      "names": [
+        "Лопата",
+        "Shovel"
+      ],
+      "location": [
+        "Текущий остров (Акт 4)",
+        "Current island (Act 4)"
+      ],
+      "recipient": [
+        "Зарытые сокровища",
+        "Buried Treasure"
+      ],
+      "action": [
+        "Используйте лопату у отмеченного места с зарытым сокровищем на этом острове.",
+        "Use the shovel at a Buried Treasure spot on this island."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act4/Shovel",
+      "source": "https://poe2db.tw/us/Shovel"
+    },
+    {
+      "names": [
+        "Медальон Атзири",
+        "Atziri's Medallion"
+      ],
+      "location": [
+        "Храм Атзири — вход в покои Атзири",
+        "Atziri’s Temple — entrance to Atziri’s Chambers"
+      ],
+      "recipient": [
+        "Сокровищница Атзири",
+        "Atziri’s Vault"
+      ],
+      "action": [
+        "Принесите медальон к входу в покои Атзири: он открывает сокровищницу и соседние царские сундуки.",
+        "Bring the medallion to the entrance of Atziri’s Chambers to open her vault and the nearby Royal Troves."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Incursion/AtziriBossVaultKey",
+      "source": "https://poe2db.tw/us/Atziris_Medallion"
+    },
+    {
+      "names": [
+        "Ключ моряка",
+        "Seafarer's Key"
+      ],
+      "location": [
+        "Гавань Ориата — корабль «Прекрасная Марилен»",
+        "Oriath Harbour — The Fair Marylene"
+      ],
+      "recipient": [
+        "Запертый сундук на корабле",
+        "Locked chest aboard the ship"
+      ],
+      "action": [
+        "Откройте сундук на корабле ключом, найденным в этой же области.",
+        "Use the key to open the chest on the ship in this area."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/HarbourBoatshedKey",
+      "source": "https://poe2db.tw/us/Seafarers_Key"
+    },
+    {
+      "names": [
+        "Бюст Волла",
+        "Bust of Voll"
+      ],
+      "location": [
+        "Особняк Верховного жреца — обеденный зал",
+        "Estate of the High Templar — Dining Hall"
+      ],
+      "recipient": [
+        "Пьедестал с соответствующим именем",
+        "Plinth with the matching name"
+      ],
+      "action": [
+        "Установите бюст на пьедестал с тем же именем. Для продолжения нужны все четыре бюста.",
+        "Place the bust on the plinth bearing the same name; all four are needed to proceed."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/DominusBust1",
+      "source": "https://poe2db.tw/us/Bust_of_Voll"
+    },
+    {
+      "names": [
+        "Бюст Макерия",
+        "Bust of Maxarius"
+      ],
+      "location": [
+        "Особняк Верховного жреца — обеденный зал",
+        "Estate of the High Templar — Dining Hall"
+      ],
+      "recipient": [
+        "Пьедестал с соответствующим именем",
+        "Plinth with the matching name"
+      ],
+      "action": [
+        "Установите бюст на пьедестал с тем же именем. Для продолжения нужны все четыре бюста.",
+        "Place the bust on the plinth bearing the same name; all four are needed to proceed."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/DominusBust2",
+      "source": "https://poe2db.tw/us/Bust_of_Maxarius"
+    },
+    {
+      "names": [
+        "Бюст Сператуса",
+        "Bust of Speratus"
+      ],
+      "location": [
+        "Особняк Верховного жреца — обеденный зал",
+        "Estate of the High Templar — Dining Hall"
+      ],
+      "recipient": [
+        "Пьедестал с соответствующим именем",
+        "Plinth with the matching name"
+      ],
+      "action": [
+        "Установите бюст на пьедестал с тем же именем. Для продолжения нужны все четыре бюста.",
+        "Place the bust on the plinth bearing the same name; all four are needed to proceed."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/DominusBust3",
+      "source": "https://poe2db.tw/us/Bust_of_Speratus"
+    },
+    {
+      "names": [
+        "Бюст Галлио",
+        "Bust of Gallio"
+      ],
+      "location": [
+        "Особняк Верховного жреца — обеденный зал",
+        "Estate of the High Templar — Dining Hall"
+      ],
+      "recipient": [
+        "Пьедестал с соответствующим именем",
+        "Plinth with the matching name"
+      ],
+      "action": [
+        "Установите бюст на пьедестал с тем же именем. Для продолжения нужны все четыре бюста.",
+        "Place the bust on the plinth bearing the same name; all four are needed to proceed."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Act5/DominusBust4",
+      "source": "https://poe2db.tw/us/Bust_of_Gallio"
+    },
+    {
+      "names": [
+        "Заряд в сгнившей сумке",
+        "Rotten Satchel Charge"
+      ],
+      "location": [
+        "Текущая область",
+        "Current area"
+      ],
+      "recipient": [
+        "Зарытые сокровища",
+        "Buried Treasure"
+      ],
+      "action": [
+        "Примените заряд у зарытого сокровища в этом экземпляре области.",
+        "Use the charge at Buried Treasure in this instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "source": "https://poe2db.tw/us/Rotten_Satchel_Charge"
+    },
+    {
+      "names": [
+        "Ключ от аванпоста",
+        "Outpost Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act1MissionChestKey",
+      "source": "https://poe2db.tw/us/Outpost_Key"
+    },
+    {
+      "names": [
+        "Ключ от сокровищницы",
+        "Treasury Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act1PrisonTreasuryKey",
+      "source": "https://poe2db.tw/us/Treasury_Key"
+    },
+    {
+      "names": [
+        "Ключ от сангуарской сокровищницы",
+        "Sanguar Vault Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/PinnacleCastleTreasuryKey",
+      "source": "https://poe2db.tw/us/Sanguar_Vault_Key"
+    },
+    {
+      "names": [
+        "Ключ от сокровищницы Лазарина",
+        "Lazarin Vault Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/MarakethCastleTreasuryKey",
+      "source": "https://poe2db.tw/us/Lazarin_Vault_Key"
+    },
+    {
+      "names": [
+        "Ключ от сокровищницы Морокуа",
+        "Morukoa Vault Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/KaruiCastleTreasuryKey",
+      "source": "https://poe2db.tw/us/Morukoa_Vault_Key"
+    },
+    {
+      "names": [
+        "Ключ от сокровищницы Ратмира",
+        "Rathmire Vault Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/EzomyteCastleTreasuryKey",
+      "source": "https://poe2db.tw/us/Rathmire_Vault_Key"
+    },
+    {
+      "names": [
+        "Ключ от склада",
+        "Hutch Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act1VillageOffenceTreasuryKey",
+      "source": "https://poe2db.tw/us/Hutch_Key"
+    },
+    {
+      "names": [
+        "Ключ бандитов",
+        "Bandit Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act2CaravanTreasuryKey",
+      "source": "https://poe2db.tw/us/Bandit_Key"
+    },
+    {
+      "names": [
+        "Ключ от ворот",
+        "Gate Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act2FaridunGatesTreasuryKey",
+      "source": "https://poe2db.tw/us/Gate_Key"
+    },
+    {
+      "names": [
+        "Ключ от водохранилища",
+        "Reservoir Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act2FaridunQimahTreasuryKey",
+      "source": "https://poe2db.tw/us/Reservoir_Key"
+    },
+    {
+      "names": [
+        "Змеиный ключ",
+        "Serpent Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act2SerpentClanTreasuryKey",
+      "source": "https://poe2db.tw/us/Serpent_Key"
+    },
+    {
+      "names": [
+        "Азакский ключ",
+        "Azak Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act3CarverTreasuryKey",
+      "source": "https://poe2db.tw/us/Azak_Key"
+    },
+    {
+      "names": [
+        "Ритуальный ключ",
+        "Ritual Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act3PictRitualTreasuryKey",
+      "source": "https://poe2db.tw/us/Ritual_Key"
+    },
+    {
+      "names": [
+        "Ключ культистов",
+        "Cultist's Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act3PictVillageTreasuryKey",
+      "source": "https://poe2db.tw/us/Cultists_Key"
+    },
+    {
+      "names": [
+        "Ключ родичей",
+        "Kinfolk Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act4GoblinCampTreasuryKey",
+      "source": "https://poe2db.tw/us/Kinfolk_Key"
+    },
+    {
+      "names": [
+        "Ключ каруи",
+        "Karui Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act4KaruiOffenceTreasuryKey",
+      "source": "https://poe2db.tw/us/Karui_Key"
+    },
+    {
+      "names": [
+        "Ключ Заблудших",
+        "Lost Men Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act4LostMenRitualTreasuryKey",
+      "source": "https://poe2db.tw/us/Lost_Men_Key"
+    },
+    {
+      "names": [
+        "Ключ от крипты",
+        "Crypt Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act1NobleCemeteryTreasuryKey",
+      "source": "https://poe2db.tw/us/Crypt_Key"
+    },
+    {
+      "names": [
+        "Ключ от поместья",
+        "Estate Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act5EstateSiegeTreasuryKey",
+      "source": "https://poe2db.tw/us/Estate_Key"
+    },
+    {
+      "names": [
+        "Ключ от сторожевой башни",
+        "Watchtower Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act5LighthouseTreasuryKey",
+      "source": "https://poe2db.tw/us/Watchtower_Key"
+    },
+    {
+      "names": [
+        "Храмовый ключ",
+        "Temple Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act5TemplesTreasuryKey",
+      "source": "https://poe2db.tw/us/Temple_Key"
+    },
+    {
+      "names": [
+        "Ключ от каменоломни",
+        "Quarry Key"
+      ],
+      "location": [
+        "Текущая область сражения Завоевателей",
+        "Current Conquerors battle area"
+      ],
+      "recipient": [
+        "Запертая сокровищница или наградной сундук",
+        "Locked treasury or reward chest"
+      ],
+      "action": [
+        "Откройте соответствующую сокровищницу этим ключом в той же области. Ключ местный: не выходите из экземпляра до использования.",
+        "Open the matching treasury with this key in the same area. Use it before leaving the instance."
+      ],
+      "status": "verified",
+      "instanceLocal": true,
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/Act5QuarryTreasuryKey",
+      "source": "https://poe2db.tw/us/Quarry_Key"
+    },
+    {
+      "names": [
+        "Древний переломный фрагмент",
+        "Ancient Crisis Fragment"
+      ],
+      "location": [
+        "Горящий монолит",
+        "The Burning Monolith"
+      ],
+      "recipient": [
+        "Запертая дверь",
+        "Locked door"
+      ],
+      "action": [
+        "Вставьте фрагмент в соответствующую дверь Горящего монолита. Для полного доступа соберите все три разных фрагмента кризиса.",
+        "Insert the fragment into its matching door in the Burning Monolith. Collect all three different crisis fragments for full access."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/Pinnacle/BurningMonolithKey1Quest",
+      "source": "https://poe2db.tw/us/Ancient_Crisis_Fragment"
+    },
+    {
+      "names": [
+        "Истёртый переломный фрагмент",
+        "Faded Crisis Fragment"
+      ],
+      "location": [
+        "Горящий монолит",
+        "The Burning Monolith"
+      ],
+      "recipient": [
+        "Запертая дверь",
+        "Locked door"
+      ],
+      "action": [
+        "Вставьте фрагмент в соответствующую дверь Горящего монолита. Для полного доступа соберите все три разных фрагмента кризиса.",
+        "Insert the fragment into its matching door in the Burning Monolith. Collect all three different crisis fragments for full access."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/Pinnacle/BurningMonolithKey2Quest",
+      "source": "https://poe2db.tw/us/Faded_Crisis_Fragment"
+    },
+    {
+      "names": [
+        "Выцветший переломный фрагмент",
+        "Weathered Crisis Fragment"
+      ],
+      "location": [
+        "Горящий монолит",
+        "The Burning Monolith"
+      ],
+      "recipient": [
+        "Запертая дверь",
+        "Locked door"
+      ],
+      "action": [
+        "Вставьте фрагмент в соответствующую дверь Горящего монолита. Для полного доступа соберите все три разных фрагмента кризиса.",
+        "Insert the fragment into its matching door in the Burning Monolith. Collect all three different crisis fragments for full access."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/Pinnacle/BurningMonolithKey3Quest",
+      "source": "https://poe2db.tw/us/Weathered_Crisis_Fragment"
+    },
+    {
+      "names": [
+        "Алая медь",
+        "Sanguar Resin"
+      ],
+      "aliases": [
+        "Crimson Copper"
+      ],
+      "location": [
+        "Верстак для перековки",
+        "Reforging Bench"
+      ],
+      "action": [
+        "Примените материал к оружию или колчану, затем улучшите выбранное свойство на верстаке для перековки.",
+        "Apply the material to a weapon or quiver, then upgrade the selected modifier at the Reforging Bench."
+      ],
+      "status": "verified",
+      "metadata": "Metadata/Items/QuestItems/Gallows/Conquerors/CrimsonIron",
+      "source": "https://hiddenstat.gg/poe2/items/sanguar-resin"
+    }
+  ]
+}

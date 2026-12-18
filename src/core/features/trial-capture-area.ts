@@ -1,4 +1,4 @@
-export type TrialCaptureArea={left:number;top:number;width:number;height:number;aspect:number};
+export type TrialCaptureArea={left:number;top:number;width:number;height:number;aspect:number;automatic?:boolean};
 export function validTrialCaptureArea(raw:unknown):raw is TrialCaptureArea {
  if(!raw||typeof raw!=='object')return false;const a=raw as TrialCaptureArea;
  return [a.left,a.top,a.width,a.height,a.aspect].every(Number.isFinite)&&a.left>=0&&a.top>=0&&a.width>0&&a.height>0&&a.left+a.width<=1.000001&&a.top+a.height<=1.000001&&a.aspect>=.3&&a.aspect<=6;

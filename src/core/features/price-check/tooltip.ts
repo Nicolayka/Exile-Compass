@@ -112,11 +112,13 @@ export function buildTooltip(item: Record<string, any>, note: string | null, lan
     const description = typeof mod === 'string' ? mod : typeof mod?.description === 'string' ? mod.description : '';
     if (description.trim()) lines.push({ text: stripBilingual(description, lang), kind: 'mod', affix: 'implicit' });
   }
-  for (const mod of item.explicitMods ?? []) {
-    const description = typeof mod.description === 'string' ? mod.description : '';
-    if (description === '') continue;
-    const affix = listingAffix(Array.isArray(mod.mods) ? mod.mods : [])?.kind;
-    lines.push({ text: stripBilingual(description, lang), kind: 'mod', ...(affix ? { affix } : {}) });
+  for (const field of ['explicitMods', 'craftedMods', 'fracturedMods', 'desecratedMods', 'enchantMods']) {
+    for (const mod of Array.isArray(item[field]) ? item[field] : []) {
+      const description = typeof mod === 'string' ? mod : typeof mod?.description === 'string' ? mod.description : '';
+      if (!description.trim()) continue;
+      const affix = listingAffix(Array.isArray(mod?.mods) ? mod.mods : [])?.kind;
+      lines.push({ text: stripBilingual(description, lang), kind: 'mod', ...(affix ? { affix } : {}) });
+    }
   }
 
   const skills = (item.grantedSkills ?? [])
